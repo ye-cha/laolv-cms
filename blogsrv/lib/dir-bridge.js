@@ -1,7 +1,7 @@
 'use strict';
 
 const BLOG_API = (process.env.BLOG_API || 'http://dirsrv:3611').replace(/\/$/, '');
-const BLOG_WEB = (process.env.BLOG_PUBLIC_ORIGIN || 'https://blog.laolv.org').replace(/\/$/, '');
+const BLOG_WEB = String(process.env.BLOG_PUBLIC_ORIGIN || '').replace(/\/$/, '');
 
 const TIMEOUT = 900;
 let cache = { at: 0, val: null };
