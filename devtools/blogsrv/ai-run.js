@@ -1,7 +1,7 @@
 'use strict';
 
 
-const AI = require('../lib/ai-content');
+const AI = require('../../blogsrv/lib/ai-content');
 
 const AV = process.argv.slice(2);
 const CMD = AV[0] || 'help';

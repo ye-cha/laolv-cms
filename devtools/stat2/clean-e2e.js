@@ -21,7 +21,7 @@ const d2 = r('DELETE FROM sessions WHERE vid LIKE ?', V);
 const d3 = r("DELETE FROM agg_day WHERE dim='path' AND key=?", T_PATH);
 const d4 = r("DELETE FROM agg_day WHERE dim='region' AND key=''");
 
-const T = require('../lib/time');
+const T = require('../../stat2/lib/time');
 let d5 = 0;
 for (const t of T.existingTables(db)) d5 += (r(`DELETE FROM ${t} WHERE path=?`, T_PATH) || 0);
 

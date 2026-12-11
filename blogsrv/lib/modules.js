@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/modules.js (6e4e2157d8fb) — 不要直接改这个文件，改 shared/modules.js 后跑 node shared/gen-modules.js */
 'use strict';
 
 
@@ -108,8 +108,6 @@ const MODULES = {
         hideWith: ['corp'], kinds: ['blog'] },
       
       { key: 'blogset', href: '/admin/blog', label: '博客设置', icon: 'settings', group: '内容', minRole: 'author', tenantOnly: true, kinds: ['blog'] },
-      
-      { key: 'member', href: '/admin/member', label: '会员与付费墙', icon: 'member', group: '内容', minRole: 'author', kinds: ['blog'] },
       
       { key: 'comments', href: '/admin/comments', label: '评论', icon: 'comment', group: '内容', badge: 'pendingComments', minRole: 'editor', onlyWith: ['blog'], kinds: ['blog'] },
       

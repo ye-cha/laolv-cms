@@ -4,7 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const md = require('../lib/md');
+const md = require('../../blogsrv/lib/md');
 
 const REF = path.join(__dirname, '..', '_ref', 'md-php.jsonl');
 const showN = (() => {

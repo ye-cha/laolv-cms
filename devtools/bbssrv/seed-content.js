@@ -4,8 +4,8 @@
 const path = require('path');
 const crypto = require('crypto');
 
-const DB = require('../lib/db');
-const MD = require('../lib/md');
+const DB = require('../../bbssrv/lib/db');
+const MD = require('../../bbssrv/lib/md');
 const { THREADS } = require('./seed/threads');
 const { known } = require('./seed/personas');
 

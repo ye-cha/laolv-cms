@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const D = require('../lib/db');
+const D = require('../../blogsrv/lib/db');
 
 
 const argv = process.argv.slice(2);

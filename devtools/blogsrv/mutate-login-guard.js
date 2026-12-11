@@ -63,7 +63,7 @@ const MUTS = [
       return g.replace(A, "  if (ip && un) out.push(['pair', 'pair:' + ip]);   /* MUTANT M3：漏了 un */");
     },
     
-    server: s => s.replace("require('./lib/login-guard')", "require('./lib/login-guard.mut')"),
+    server: s => s.replace("require('../../blogsrv/lib/login-guard')", "require('./lib/login-guard.mut')"),
   },
 ];
 

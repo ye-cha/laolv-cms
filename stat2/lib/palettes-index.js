@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/palettes-build.js (497b65d22cbb) — 不要直接改这个文件，改 blogsrv/themes/palettes/_index.json 后跑 node shared/gen-shell.js */
 'use strict';
 
 module.exports = {

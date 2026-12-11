@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/nav.json (0ce81bd1c64d) + shared/chrome.js (bce061a4de3b) — 不要直接改这个文件，改 shared/nav.json / shared/chrome.js 后跑 node shared/gen-nav.js */
 'use strict';
 
 const CHANNELS = require('./nav.data.json').channels;

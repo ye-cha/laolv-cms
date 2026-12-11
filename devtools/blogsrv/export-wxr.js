@@ -3,8 +3,8 @@
 
 const fs = require('fs');
 const path = require('path');
-const D = require('../lib/db');
-const MD = require('../lib/md');
+const D = require('../../blogsrv/lib/db');
+const MD = require('../../blogsrv/lib/md');
 
 
 const argv = process.argv.slice(2);

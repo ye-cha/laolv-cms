@@ -1,7 +1,7 @@
-
+/* AUTO-GENERATED from blogsrv/public (4b191859835a) — 不要直接改这个文件。
+ * 改图标：先跑 blogsrv/tools/make-favicon.js 生成整套，再跑 node shared/gen-icons.js */
 
 'use strict';
-
 const FILES = {
   "/favicon.ico": [
     "image/x-icon",
@@ -75,7 +75,6 @@ const FILES = {
 
 const cache = new Map();
 
-
 function get(p) {
   const hit = FILES[p];
   if (!hit) return null;
@@ -83,8 +82,6 @@ function get(p) {
   if (!buf) { buf = Buffer.from(hit[1], 'base64'); cache.set(p, buf); }
   return { type: hit[0], body: buf };
 }
-
-
 
 const V = '4b191859835a';
 const HEAD_LINKS = [
@@ -94,7 +91,6 @@ const HEAD_LINKS = [
   '<meta name="theme-color" content="#1690ff">',
 ].join('\n');
 
-
 function serve(res, pathname) {
   const f = get(pathname);
   if (!f) return false;
@@ -102,7 +98,6 @@ function serve(res, pathname) {
   const h = {
     'Content-Type': f.type,
     'Content-Length': f.body.length,
-    
     'ETag': etag,
     'Cache-Control': 'public, max-age=604800',
   };

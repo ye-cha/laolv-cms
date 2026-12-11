@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/shell.js (8804e1d98d37) — 不要直接改这个文件，改 shared/shell.js 后跑 node shared/gen-shell.js */
 'use strict';
 
 const CH = require('./chrome');

@@ -3,7 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const D = require('../lib/db');
+const D = require('../../dirsrv/lib/db');
 
 const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };

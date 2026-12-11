@@ -1,7 +1,7 @@
 'use strict';
 
 
-const G = require('../lib/login-guard');
+const G = require('../../blogsrv/lib/login-guard');
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {

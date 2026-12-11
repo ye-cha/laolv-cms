@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/skins.js (2601dbca5851) — 不要直接改这个文件，改 shared/skins.js 后跑 node shared/gen-shell.js */
 'use strict';
 
 const SKINS = {

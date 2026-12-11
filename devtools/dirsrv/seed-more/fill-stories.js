@@ -1,7 +1,7 @@
 'use strict';
 
 
-const D = require('../../lib/db');
+const D = require('../../../dirsrv/lib/db');
 const STORIES = require('./stories');
 
 function main() {

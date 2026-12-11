@@ -3,8 +3,8 @@
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('fs');
 const path = require('path');
-const S = require('../lib/sources.json');
-const T = require('../lib/time');
+const S = require('../../stat2/lib/sources.json');
+const T = require('../../stat2/lib/time');
 
 const argv = process.argv.slice(2);
 const APPLY = argv.includes('--apply');

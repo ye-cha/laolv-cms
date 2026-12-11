@@ -1,15 +1,15 @@
 'use strict';
 
 
-const D = require('../../lib/db');
-const R = require('../../lib/rss');
+const D = require('../../../dirsrv/lib/db');
+const R = require('../../../dirsrv/lib/rss');
 const TAGS = require('./tags');
 
 const FILES = ['a-tech', 'b-design', 'c-think', 'd-life'];
 const CONCURRENCY = 6;
 
 
-const SNIFF = require('../../lib/sniff');
+const SNIFF = require('../../../dirsrv/lib/sniff');
 const sniffProgram = SNIFF.sniffProgram;
 const sniffLang = SNIFF.sniffLang;
 
@@ -194,7 +194,7 @@ async function main() {
   console.log(`库内：已收录 ${st.approved} 个站、${st.articles} 篇文章、${st.tags} 个标签`);
 
   if (grab) {
-    const W = require('../../lib/worker');
+    const W = require('../../../dirsrv/lib/worker');
     const r = await W.runOnce(120);
     console.log('抓取：', JSON.stringify({
       checked: r.checked, ok: r.ok, suspect: r.suspect, dead: r.dead, added: r.added,

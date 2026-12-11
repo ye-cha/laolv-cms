@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/theme.js (d31b646d2a03) — 不要直接改这个文件，改 shared/theme.js 后跑 node shared/gen-shell.js */
 'use strict';
 
 

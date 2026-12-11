@@ -11,11 +11,11 @@ if (!V1_FILE || !V2_FILE) {
   process.exit(1);
 }
 
-const dbm = require('../lib/db');
-const T = require('../lib/time');
-const attr = require('../lib/attr');
-const agg = require('../lib/agg');
-const sess = require('../lib/session');
+const dbm = require('../../stat2/lib/db');
+const T = require('../../stat2/lib/time');
+const attr = require('../../stat2/lib/attr');
+const agg = require('../../stat2/lib/agg');
+const sess = require('../../stat2/lib/session');
 
 
 const v1 = new DatabaseSync(V1_FILE, { readOnly: true });
@@ -172,7 +172,7 @@ try {
     }
     for (const [siteId, rows] of bySite) {
       const site = siteMap.get(siteId);
-      const res = require('../lib/ingest').ingest(v2, rows, site);
+      const res = require('../../stat2/lib/ingest').ingest(v2, rows, site);
       stat.rows += rows.length;
       stat.sessions += res.sessions || 0;
     }

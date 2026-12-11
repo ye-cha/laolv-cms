@@ -1,8 +1,8 @@
 'use strict';
 
 
-const WORKER = require('../lib/worker');
-const D = require('../lib/db');
+const WORKER = require('../../dirsrv/lib/worker');
+const D = require('../../dirsrv/lib/db');
 
 (async () => {
   const limit = Number(process.argv[2] || 60);

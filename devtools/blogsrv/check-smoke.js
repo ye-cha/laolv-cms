@@ -10,7 +10,7 @@ const BASE = (process.env.BASE || 'https://test.xuecha.org').replace(/\/$/, '');
 
 function smokeLangs() {
   try {
-    const D = require('../lib/db');
+    const D = require('../../blogsrv/lib/db');
     const list = (D.languages ? D.languages() : ['zh']) || ['zh'];
     const def = (D.DEFAULT_LANG || 'zh');
     

@@ -4,9 +4,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const dbm = require('../lib/db');
-const T = require('../lib/time');
-const mask = require('../lib/mask');
+const dbm = require('../../stat2/lib/db');
+const T = require('../../stat2/lib/time');
+const mask = require('../../stat2/lib/mask');
 
 const args = process.argv.slice(2);
 const APPLY = args.includes('--apply');
@@ -107,7 +107,7 @@ if (rollbackFile) {
     }
     db.exec('COMMIT');
   } catch (e) { db.exec('ROLLBACK'); console.error('回滚失败，已回滚事务:', e.message); process.exit(1); }
-  const agg0 = require('../lib/agg');
+  const agg0 = require('../../stat2/lib/agg');
   for (const k of touched) {
     const i = k.indexOf('|');
     agg0.refreshDayTotal(db, k.slice(i + 1), k.slice(0, i), tzOf(k.slice(i + 1)), true);
@@ -237,8 +237,8 @@ console.log(`删除假会话：${delSessions} 个`);
 
 let nDay = 0;
 if (updVisits || delSessions) {
-  require('../lib/session').clearSessionCache();
-  const agg = require('../lib/agg');
+  require('../../stat2/lib/session').clearSessionCache();
+  const agg = require('../../stat2/lib/agg');
   for (const k of touched) {
     const i = k.indexOf('|');
     const day = k.slice(0, i);

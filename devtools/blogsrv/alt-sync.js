@@ -4,8 +4,8 @@
 const path = require('path');
 const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite');
-const A = require('../lib/admin-db');
-const M = require('../lib/media-name');
+const A = require('../../blogsrv/lib/admin-db');
+const M = require('../../blogsrv/lib/media-name');
 
 const DB_FILE = process.env.CONTENT_DB || path.join(__dirname, '..', 'data', 'content.db');
 const APPLY = process.argv.includes('--apply');

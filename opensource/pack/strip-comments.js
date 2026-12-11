@@ -235,6 +235,9 @@ function main() {
   for (const f of files) {
     let src;
     try { src = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
+
+    if (/AUTO-GENERATED from /.test(src)) continue;
+
     let out = null;
     if (isJs(f)) out = stripJs(src);
     else if (isCss(f)) out = stripCss(src);

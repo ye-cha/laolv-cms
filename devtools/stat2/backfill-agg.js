@@ -2,9 +2,9 @@
 
 
 
-const dbm = require('../lib/db');
-const agg = require('../lib/agg');
-const T = require('../lib/time');
+const dbm = require('../../stat2/lib/db');
+const agg = require('../../stat2/lib/agg');
+const T = require('../../stat2/lib/time');
 
 const args = process.argv.slice(2);
 const APPLY = args.includes('--apply');

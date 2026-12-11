@@ -27,7 +27,7 @@ if (!fs.existsSync(FILE)) {
 
 if (DBN) process.env.BBS_DB = path.resolve(DBN);
 
-const IMPORT = require('../lib/import');
+const IMPORT = require('../../bbssrv/lib/import');
 
 const text = fs.readFileSync(FILE, 'utf8');
 const opt = { from: FROM };

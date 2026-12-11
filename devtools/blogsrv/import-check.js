@@ -23,8 +23,8 @@ const copy = path.join(tmp, 'content.db');
 fs.copyFileSync(SRC, copy);
 process.env.CONTENT_DB = copy;
 
-const I = require('../lib/import-pack');
-const A = require('../lib/admin-db');
+const I = require('../../blogsrv/lib/import-pack');
+const A = require('../../blogsrv/lib/admin-db');
 
 
 const MIG = require(path.join(DIRSRV, 'lib', 'migrate'));
@@ -131,7 +131,7 @@ catch (e) { threw = e.message; }
 ok('坏包：缺 meta.json 有提示', /meta\.json/.test(threw), threw);
 
 
-const ADMIN_IMP = require('../lib/admin-import');
+const ADMIN_IMP = require('../../blogsrv/lib/admin-import');
 const mkCtx = (qs) => ({
   url: new URL('http://x/admin/import' + (qs || '')),
   me: { id: 1, username: 'laolv', role: 'admin' },
@@ -156,9 +156,9 @@ ok('预览：显示老链接条数', pv.body.includes('条老链接'));
 try { fs.unlinkSync(tokenPath); } catch (e) {  }
 
 
-const TIME = require('../lib/time');
-const VIEWS = require('../lib/views');
-const ADMINLIB = require('../lib/admin');
+const TIME = require('../../blogsrv/lib/time');
+const VIEWS = require('../../blogsrv/lib/views');
+const ADMINLIB = require('../../blogsrv/lib/admin');
 
 eq('time：UTC 02:30 → 北京 10:30', TIME.bj('2026-11-20 02:30:00'), '2026-11-20 10:30:00');
 eq('time：UTC 18:00 → 北京**次日** 02:00（跨日）', TIME.bj('2026-11-20 18:00:00'), '2026-11-21 02:00:00');

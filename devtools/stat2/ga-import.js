@@ -25,8 +25,8 @@ if (!want || (!file && !clear)) {
   process.exit(2);
 }
 
-const dbm = require('../lib/db');
-const GA = require('../lib/ga-import');
+const dbm = require('../../stat2/lib/db');
+const GA = require('../../stat2/lib/ga-import');
 
 
 const db = dbm.openDb(DBFILE);

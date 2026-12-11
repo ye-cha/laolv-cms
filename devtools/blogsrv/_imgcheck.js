@@ -2,7 +2,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const { size } = require('../lib/img-size');
+const { size } = require('../../blogsrv/lib/img-size');
 
 const dir = process.argv[2] || '/app/data/uploads';
 const files = [];

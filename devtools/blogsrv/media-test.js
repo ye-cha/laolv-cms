@@ -3,7 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const M = require('../lib/media-name');
+const M = require('../../blogsrv/lib/media-name');
 
 let pass = 0; const fails = [];
 const ok = (cond, label, extra) => {

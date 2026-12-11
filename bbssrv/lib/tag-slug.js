@@ -1,4 +1,4 @@
-
+/* ⚠ 本文件由 shared/gen-tags.js 生成，改请改 shared/tag-slug.js（hash 02d1a0b4f44d） */
 'use strict';
 
 const MAX = 40;

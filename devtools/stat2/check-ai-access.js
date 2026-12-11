@@ -12,7 +12,7 @@ const DELAY = Math.max(100, parseInt(val('delay', '300'), 10) || 300);
 const domains = args.filter(a => !a.startsWith('--') && a !== val('delay')) ;
 if (!domains.length) domains.push('liulanqi.com', 'www.51puer.com');
 
-const S = require('../lib/sources.json');
+const S = require('../../stat2/lib/sources.json');
 
 
 const UA_TEMPLATES = {

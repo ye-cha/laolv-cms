@@ -85,7 +85,7 @@ let child = null;
 
   
   process.env.BBS_DB = DBF;
-  const IMPORT = require('../lib/import');
+  const IMPORT = require('../../bbssrv/lib/import');
 
   
   {

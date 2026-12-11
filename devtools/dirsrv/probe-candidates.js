@@ -1,7 +1,7 @@
 'use strict';
 
 
-const { probe } = require('../lib/check');
+const { probe } = require('../../dirsrv/lib/check');
 
 
 const CANDIDATES = [

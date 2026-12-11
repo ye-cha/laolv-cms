@@ -1,6 +1,6 @@
 'use strict';
 
-const { stripComments } = require('../lib/html-strip');
+const { stripComments } = require('../../blogsrv/lib/html-strip');
 const vm = require('vm');
 
 const T = [

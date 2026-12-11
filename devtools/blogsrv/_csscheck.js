@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { minifyCss } = require('../lib/theme-css');
+const { minifyCss } = require('../../blogsrv/lib/theme-css');
 
 const THEMES = ['laolv', 'teadoc', 'teabook'];
 let fails = 0;

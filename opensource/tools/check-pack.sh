@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-ASSETS="${1:-$(cd "$(dirname "$0")/../dist/_assets" && pwd)}"
+ASSETS="${1:-${ASSETS:-$(cd "$(dirname "$0")/../dist/_assets" 2>/dev/null && pwd)}}"
 BASE="${BASE:-/opt/laolv-open/gate}"
 MIN_AVAIL_MB="${MIN_AVAIL_MB:-350}"
 DEADLINE="${DEADLINE:-90}"
@@ -40,25 +40,44 @@ brand_check() {
   if [ -n "$bad" ]; then echo "$bad"; else echo ok; fi
 }
 
+say "资产目录：${ASSETS:-（空）}"
+if [ -z "${ASSETS:-}" ] || [ ! -d "$ASSETS" ]; then
+  say "FAIL：资产目录不存在（ASSETS=${ASSETS:-空}）—— 这项不算通过，是这一轮根本没跑"
+  exit 2
+fi
+for k in blog forum stat corp; do
+  if [ ! -f "$ASSETS/laolv-$k-1.1.0.tgz" ]; then
+    say "FAIL：缺资产 laolv-$k-1.1.0.tgz"
+    exit 2
+  fi
+done
+
 for k in blog forum stat corp; do
   a=$(avail)
   if [ "$a" -lt "$MIN_AVAIL_MB" ]; then
-    add "$k" "FAIL" "内存只剩 ${a}MB，跳过即不通过"
+    add "$k" "结论" "FAIL"
+    add "$k" "原因" "内存只剩 ${a}MB，跳过即不通过"
     continue
   fi
 
   rm -rf "$BASE/$k"
   mkdir -p "$BASE/$k"
-  tar xzf "$ASSETS/laolv-$k-1.1.0.tgz" -C "$BASE/$k" --strip-components=1
+  if ! tar xzf "$ASSETS/laolv-$k-1.1.0.tgz" -C "$BASE/$k" --strip-components=1 2>/tmp/gp.tar; then
+    add "$k" "结论" "FAIL"
+    add "$k" "原因" "解包失败：$(tail -1 /tmp/gp.tar)"
+    continue
+  fi
   ( cd "$BASE/$k" && ./laolvctl init >/tmp/gp.init 2>&1 )
   if [ ! -f "$BASE/$k/.env" ]; then
-    add "$k" "FAIL" "init 没生成 .env：$(tail -1 /tmp/gp.init)"
+    add "$k" "结论" "FAIL"
+    add "$k" "原因" "init 没生成 .env：$(tail -1 /tmp/gp.init)"
     continue
   fi
 
   ( cd "$BASE/$k" && $DOCKER compose up -d >/tmp/gp.up 2>&1 )
   if [ $? -ne 0 ]; then
-    add "$k" "FAIL" "compose up 失败：$(tail -2 /tmp/gp.up | tr '\n' ' ')"
+    add "$k" "结论" "FAIL"
+    add "$k" "原因" "compose up 失败：$(tail -2 /tmp/gp.up | tr '\n' ' ')"
     continue
   fi
 
@@ -93,7 +112,13 @@ say ""
 say "包 | 项 | 结果"
 for r in "${ROWS[@]}"; do say "$r" | tr '|' '\t'; done
 
-fails=$(printf '%s\n' "${ROWS[@]}" | grep -c "|FAIL$")
+fails=$(printf '%s\n' "${ROWS[@]}" | awk -F'|' '$NF=="FAIL"' | wc -l)
+passes=$(printf '%s\n' "${ROWS[@]}" | awk -F'|' '$2=="结论" && $NF=="PASS"' | wc -l)
 say ""
-say "结论：$([ "$fails" = 0 ] && echo "全部通过" || echo "$fails 项失败")"
-[ "$fails" = 0 ]
+say "四包结论 PASS ${passes}/4，失败行 ${fails} 项"
+if [ "$fails" = 0 ] && [ "$passes" = 4 ]; then
+  say "结论：四个包全部通过"
+  exit 0
+fi
+say "结论：不通过（0 项通过不是通过；跳过、解包失败、起不来都算失败）"
+exit 1

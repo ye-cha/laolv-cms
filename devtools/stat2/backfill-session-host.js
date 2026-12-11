@@ -2,8 +2,8 @@
 
 
 const path = require('path');
-const dbm = require('../lib/db');
-const T = require('../lib/time');
+const dbm = require('../../stat2/lib/db');
+const T = require('../../stat2/lib/time');
 
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'stats.db');
 const BATCH = 300;

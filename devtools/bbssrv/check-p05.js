@@ -97,7 +97,7 @@ const CAT_SLUG = (() => {
   const B = { a: baseCnt(u0), a2: baseCnt(u0b), b: baseCnt(u1), c: baseCnt(u2) };
 
   
-  const TRUST = require('../lib/trust');
+  const TRUST = require('../../bbssrv/lib/trust');
   const p0 = TRUST.profile(u0.username);
   const p1 = TRUST.profile(u1.username);
   check('T1', p0.level === 0 && p0.maxLinks === 0 && p1.level === 1,

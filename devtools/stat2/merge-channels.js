@@ -12,7 +12,7 @@ if (!fs.existsSync(DB)) { console.error('找不到库：' + DB); process.exit(1)
 const { DatabaseSync } = require('node:sqlite');
 const db = new DatabaseSync(DB);
 
-const T = require('../lib/time');
+const T = require('../../stat2/lib/time');
 
 
 const MAIN = 'cd4df9c5';                 

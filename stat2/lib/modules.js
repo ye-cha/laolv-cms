@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/modules.js (6e4e2157d8fb) — 不要直接改这个文件，改 shared/modules.js 后跑 node shared/gen-modules.js */
 'use strict';
 
 

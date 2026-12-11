@@ -4,11 +4,11 @@
 
 const fs = require('fs');
 const path = require('path');
-const dbm = require('../lib/db');
-const T = require('../lib/time');
-const agg = require('../lib/agg');
-const attr = require('../lib/attr');
-const mask = require('../lib/mask');
+const dbm = require('../../stat2/lib/db');
+const T = require('../../stat2/lib/time');
+const agg = require('../../stat2/lib/agg');
+const attr = require('../../stat2/lib/attr');
+const mask = require('../../stat2/lib/mask');
 
 const args = process.argv.slice(2);
 const APPLY = args.includes('--apply');
