@@ -210,16 +210,36 @@ function cmdInit() {
     console.error('找不到 ' + src + ' —— 这个目录不完整，重新解压发行包。');
     process.exit(1);
   }
-  if (fs.existsSync(dst) && !flag('force')) {
-    console.error('.env 已经存在（' + dst + '）。');
-    console.error('要重新生成请加 --force —— 注意：会覆盖现有密钥，已经跑起来的站会对不上。');
-    process.exit(1);
-  }
 
-  let txt = fs.readFileSync(src, 'utf8');
+  // .env 的三种状态，分别对待：
+  //   ① 不存在          → 用 .env.example 当模板生成
+  //   ② 存在但密钥还是空的（模板副本 / 只改了端口域名）→ 就地补密钥，**保留你已经改过的行**
+  //   ③ 存在且已有密钥  → 拒绝，除非 --force（换了密钥，已经跑起来的站会对不上）
+  // 之所以要管 ②：README 一直写「cp .env.example .env」再 init，如果这里一刀切拒绝，
+  // 用户照文档抄的第一步就跑不通 —— 文档教的操作必须能跑通。
+  const KEYS = ['CHANNEL_ADMIN_KEY', 'BBS_ADMIN_KEY', 'STAT_SALT'];
+  const blankOf = (text) => KEYS.filter(k => {
+    const m = text.match(new RegExp('^' + k + '=(.*)$', 'm'));
+    return !m || m[1].trim() === '';
+  });
+
+  let txt;
+  if (fs.existsSync(dst) && !flag('force')) {
+    const cur = fs.readFileSync(dst, 'utf8');
+    const blank = blankOf(cur);
+    if (!blank.length) {
+      console.error('.env 已经存在，而且三个密钥都填过（' + dst + '）。');
+      console.error('要重新生成请加 --force —— 注意：会覆盖现有密钥，已经跑起来的站会对不上。');
+      process.exit(1);
+    }
+    console.log('沿用已有的 .env，只补还没填的项：' + blank.join(' / '));
+    txt = cur;
+  } else {
+    txt = fs.readFileSync(src, 'utf8');
+  }
   const made = [];
 
-  for (const k of ['CHANNEL_ADMIN_KEY', 'BBS_ADMIN_KEY', 'STAT_SALT']) {
+  for (const k of KEYS) {
     const v = crypto.randomBytes(24).toString('hex');
     const re = new RegExp('^' + k + '=.*$', 'm');
     if (re.test(txt)) { txt = txt.replace(re, k + '=' + v); made.push(k); }

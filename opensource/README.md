@@ -23,10 +23,12 @@
 
 ```bash
 tar xzf laolv-blog-1.1.0.tgz && cd laolv-blog-1.1.0
-cp .env.example .env
-./laolvctl init          # 填三个随机密钥、安装目录，.env 权限 600
+./laolvctl init          # 从 .env.example 生成 .env，三个密钥随机，权限 600
 docker compose up -d
 ```
+
+`init` 自己会生成 `.env`，不需要先 `cp`。如果你想先改端口或域名再初始化，也可以
+`cp .env.example .env` 改完再跑 `./laolvctl init` —— 它只补还空着的密钥，**不会覆盖你改过的行**。
 
 起来后打开 `http://127.0.0.1:8082/`，第一次会引导建管理员账号。之后所有管理都在这一个后台里。
 

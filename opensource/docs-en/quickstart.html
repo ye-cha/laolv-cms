@@ -45,12 +45,13 @@
   <h2>2. Unpack and initialise</h2>
   <pre><code>tar xzf laolv-blog-1.1.0.tgz
 cd laolv-blog-1.1.0
-cp .env.example .env
 ./laolvctl init</code></pre>
 
-  <p><code>init</code> asks for the install directory, generates the random secrets that
-  have no safe default, writes them into <code>.env</code> and sets the file mode to
-  <code>600</code>. It refuses to overwrite an existing <code>.env</code>.</p>
+  <p><code>init</code> writes <code>.env</code> from <code>.env.example</code>, generates the random
+  secrets that have no safe default, records the install directory and sets the file mode to
+  <code>600</code>. No <code>cp</code> step is needed. If you changed ports or domains in a copy of
+  the template first, <code>init</code> keeps your edits and only fills the blank keys — it refuses
+  to touch a <code>.env</code> that already has secrets.</p>
 
   <p>The two secrets worth knowing about:</p>
   <ul>

@@ -82,12 +82,27 @@ for k in blog forum stat corp; do
     continue
   fi
   add "$k" "README" "ok"
+  ok=1
+
+  # 判据一：文档里写的「先 cp .env.example .env 再 init」必须能跑通。
+  # 起因：init 原来看到 .env 已存在就 exit 1，而 README 第一步就是 cp —— 用户照抄必失败。
+  ( cd "$BASE/$k" && cp .env.example .env && ./laolvctl init >$TMP.init2 2>&1 )
+  if [ -f "$BASE/$k/.env" ] && grep -q '^CHANNEL_ADMIN_KEY=[0-9a-f]\{20,\}' "$BASE/$k/.env"; then
+    add "$k" "cp 后 init" "ok"
+  else
+    add "$k" "cp 后 init" "FAIL（文档第一步跑不通：$(tail -1 $TMP.init2)）"
+    ok=0
+  fi
+
+  # 判据二：主路径「没有 .env，直接 init」也要能生成
+  rm -f "$BASE/$k/.env"
   ( cd "$BASE/$k" && ./laolvctl init >$TMP.init 2>&1 )
   if [ ! -f "$BASE/$k/.env" ]; then
     add "$k" "结论" "FAIL"
     add "$k" "原因" "init 没生成 .env：$(tail -1 $TMP.init)"
     continue
   fi
+  add "$k" "直接 init" "ok"
 
   ( cd "$BASE/$k" && $DOCKER compose up -d >$TMP.up 2>&1 )
   if [ $? -ne 0 ]; then
@@ -103,7 +118,6 @@ for k in blog forum stat corp; do
     corp) P1="8086:/login:200" P2="8086:/:200" ;;
   esac
 
-  ok=1
   for spec in "$P1" "$P2"; do
     IFS=: read -r port path want <<<"$spec"
     r=$(probe "$port" "$path" "$want") || ok=0

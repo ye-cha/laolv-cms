@@ -23,10 +23,13 @@ Install the one you need. Add another later with one click in the admin panel â€
 
 ```bash
 tar xzf laolv-blog-1.1.0.tgz && cd laolv-blog-1.1.0
-cp .env.example .env
-./laolvctl init          # random keys + install dir, .env mode 600
+./laolvctl init          # writes .env from the template: random keys + install dir, mode 600
 docker compose up -d
 ```
+
+`init` creates `.env` itself â€” no `cp` needed. If you want to change ports or domains first,
+you can `cp .env.example .env`, edit it, then run `./laolvctl init`: it only fills the keys
+that are still blank and never overwrites lines you changed.
 
 Open `http://127.0.0.1:8082/`; the first run creates the administrator account.
 Everything else is managed from that single admin panel.
