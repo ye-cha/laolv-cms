@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# 四包独立验收：每个包单独解压 → init → up → 探活 → 品牌检查 → down -v
-# 用法：sudo ./check-pack.sh /path/to/assets
 set -uo pipefail
 
 ASSETS="${1:-$(cd "$(dirname "$0")/../dist/_assets" && pwd)}"
