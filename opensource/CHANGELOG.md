@@ -12,19 +12,22 @@
 
 首个开源版本。
 
-### 发版当天修掉的两个"第一步就卡住"
+### 发版当天修掉的三个"第一步就卡住"
 
 端到端验收获客（从 Release 公开链接下载 → 解压 → init → 起容器）抓出来的，
 不在真实下载安装这条路上跑一遍是看不见的：
 
+- **发行包里缺 `stat2/data` 这类空目录，`up` 直接失败**。每个壳都把程序目录只读挂到
+  `/app`，再把数据目录嵌套挂到 `/app/data`；嵌套挂载要求目标已存在，而 `/app` 是只读的，
+  新建不了，于是报 `make mountpoint "/app/data": read-only file system`。
+  git 不存空目录，`stat2/.gitignore` 里又写着 `data/`（连目录一起排掉），
+  所以打包时这几个占位目录丢了。现在改成 `data/*` + `!data/.gitkeep`，注释里写清了原因。
 - **`./laolvctl init` 现在会先说要 Node 22+**。之前 README 只写这一句命令，
   没装 Node 的人执行会得到 `env: 'node': No such file or directory`，卡在第一步。
   两份 README 都补上了前提，并给了一条等价的 Docker 命令（把仓库根挂进容器跑）。
 - **`laolvctl init` 在容器里必须显式给 `LAOLV_SRC`**。容器里算出来的仓库根是容器内路径
-  （如 `/w`），写进 `.env` 后宿主机上不存在，接下来 `docker compose up` 会报
-  `make mountpoint "/app/data": read-only file system` —— 报错完全看不出跟路径有关。
-  现在在容器里检测到这种情况直接停下并给出改法，宿主机上则会对账
-  `blogsrv/ bbssrv/ stat2/ accountd/` 四个目录，缺一个就不写。
+  （如 `/w`），写进 `.env` 后宿主机上不存在。现在在容器里检测到这种情况直接停下并给出改法；
+  宿主机上则会对账 `blogsrv/ bbssrv/ stat2/ accountd/` 四个目录，缺一个就不写。
 
 ### 一个内核 + 四个壳
 

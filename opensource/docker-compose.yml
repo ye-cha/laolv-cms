@@ -33,10 +33,17 @@ name: laolv
 
 x-app: &app
   # ★ 为什么不是直接用 node:22-bookworm-slim：
-  #   下面有 `read_only: true`（与线上七个站同一套安全基线），rootfs 只读时
-  #   runc **不能新建挂载点** —— 报 mkdirat /app/data: read-only file system，
-  #   四个壳一个都起不来。所以先用 opensource/Dockerfile 把 /app 与 /app/data
-  #   烤进镜像，挂载点本来就在，就不需要新建。镜像里不装任何依赖。
+  #   每个壳都把**程序目录以只读方式**挂到 /app：
+  #     - ${LAOLV_SRC}/stat2:/app:ro
+  #     - ${LAOLV_DATA}/stat:/app/data:rw      ← 嵌套在上面的只读挂载里
+  #   嵌套挂载要求 `/app/data` 这个目标**已经存在**；不存在时 runc 要新建，
+  #   而上层是只读的，于是报：
+  #     make mountpoint "/app/data": mkdirat ... read-only file system
+  #   ★★ 这句话曾经被归因成"`read_only: true` 导致不能建挂载点"，是错的：
+  #      宿主机上 /app 是那次**只读 bind**，跟 read_only 无关（read_only 只影响 rootfs）。
+  #      所以真正的前提是：**仓库里必须有 stat2/data 这类空目录**（见 stat2/.gitignore，
+  #      git 不存空目录，用 .gitkeep 占位，就是给 /app/data 当挂载点用的）。
+  #      镜像里也顺手建了 /app 与 /app/data，覆盖"没挂程序目录"的用法。镜像里不装任何依赖。
   build:
     context: .
     dockerfile: Dockerfile

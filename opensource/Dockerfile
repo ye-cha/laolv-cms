@@ -3,15 +3,21 @@
 # -----------------------------------------------------------------------------
 # 这个镜像只做一件事：**把挂载点先建好**。
 #
-# ★★ 为什么必须有它（2026-12-11 G1 闸门抓出来的）：
-#    compose 里四个服务都带 `read_only: true`（与线上七个站同一套安全基线）。
-#    rootfs 只读时，runc **不能在容器根里新建挂载点**，于是
-#      `error mounting "/opt/laolv-open/data/accountd" to rootfs at "/app/data":
-#       mkdirat ... /app/data: read-only file system`
-#    —— 四个壳一个都起不来，`docker compose up` 100% 失败。
+# ★★ 为什么必须有它（2026-12-11 端到端验收获客修正过的结论）：
+#    compose 里每个壳都这么挂：
+#      - ${LAOLV_SRC}/stat2:/app:ro            ← 程序目录，只读
+#      - ${LAOLV_DATA}/stat:/app/data:rw       ← 数据目录，嵌套在上面那个只读挂载里
+#    **嵌套挂载的目标必须先存在**：不存在时 runc 要在上层的只读 bind 里新建目录，
+#    于是报
+#      `error mounting ".../data/stat" to rootfs at "/app/data":
+#       make mountpoint "/app/data": mkdirat ... read-only file system`
+#    四个壳一个都起不来，`docker compose up` 100% 失败。
 #
-#    解法不是把 read_only 关掉（那是拿安全换能跑，等于把基线拆了），
-#    而是把 `/app` 与 `/app/data` 先烤进镜像：挂载点本来就在，就不需要新建。
+#    ★ 这条报错曾经被归因成 "read_only: true 导致不能建挂载点"，**是错的** ——
+#      那次 /app 本身就是只读 bind，跟 read_only 无关。真正的修法有两条，两条都要：
+#      ① 仓库里必须有 `stat2/data` 这类空目录（git 不存空目录，用 .gitkeep 占位）；
+#      ② 镜像里把 /app 与 /app/data 先建好，覆盖"程序目录没有挂进来"的用法。
+#      关掉 read_only 不是解法（那是拿安全换能跑）。
 #
 # ★ 镜像里不装任何依赖：四个程序都只用 node 内置模块（node:sqlite / http 等），
 #   所以没有 `npm ci` 这一步 —— 也就不存在"构建要联网"的问题。

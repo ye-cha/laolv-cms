@@ -1,4 +1,10 @@
-data/
+# ★ 不能写成 `data/`：那会把目录本身排掉，git 又不存空目录，
+#   于是发行包里就没有 stat2/data —— 而 compose 把本目录以只读方式挂到 /app，
+#   再往里挂 /app/data 时需要在只读挂载里新建目录，直接失败：
+#     make mountpoint "/app/data": mkdirat ... read-only file system
+#   所以：只排内容，保留目录（.gitkeep 就是给 /app/data 当挂载点用的空目录占位）。
+data/*
+!data/.gitkeep
 tmp-site/
 shot-*.png
 preview-*.png
