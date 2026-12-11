@@ -380,6 +380,18 @@ function channelsCatalog(all) {
   return { version: VERSION, channels: c };
 }
 
+function pruneEmpty(dir, keep) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    const p = path.join(dir, e.name);
+    pruneEmpty(p, keep);
+    if (keep.has(e.name)) continue;
+    if (fs.readdirSync(p).length === 0) fs.rmdirSync(p);
+  }
+}
+
+const KEEP_EMPTY = new Set(['data']);
+
 function cpTree(from, to, skip) {
   const st = fs.statSync(from);
   if (st.isDirectory()) {
@@ -453,6 +465,7 @@ function buildChannel(ch) {
 
   fs.mkdirSync(path.join(root, 'channels'), { recursive: true });
   fs.writeFileSync(path.join(root, 'channels', 'catalog.json'), JSON.stringify(channelsCatalog(channelSha()), null, 2) + '\n');
+  pruneEmpty(root, KEEP_EMPTY);
   return root;
 }
 
@@ -481,6 +494,7 @@ function buildChannelPackage(ch) {
     ports: ch.services.map(s => ({ service: s.name, iport: s.iport, envPort: s.port, defaultPort: s.defaultPort })),
     src: 'src',
   }, null, 2) + '\n');
+  pruneEmpty(root, KEEP_EMPTY);
   return root;
 }
 
