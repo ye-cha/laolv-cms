@@ -1,15 +1,5 @@
-/* AUTO-GENERATED from bbssrv/public/bbs.css (a90b860b1e)
-   —— 不要直接改这个文件：改 bbssrv/public/bbs.css 后跑 node tools/gen-forum-css.js
 
-   三处改造（详见 tools/gen-forum-css.js 注释）：
-   ① 每个选择器加 .bbs-forum 前缀 —— 避免 body / * / .layout / .side-card / .pager
-      这类通用名污染文章页与专题页（页面照样 200，只有肉眼看得出坏了）；
-   ② :root 收敛成 .bbs-forum 作用域，且删掉色板已有的变量 ——
-      色值全部走 shared/tokens.css 别名 + 色板覆盖，换色系论坛自动跟着变；
-   ③ body/html → .bbs-forum，* → .bbs-forum, .bbs-forum *。
-*/
-/* 论坛自己的尺寸/阴影/语义色。色值一律来自 shared/tokens.css 的别名 + 色板，
-   这里不写死 —— 换色系时论坛必须跟着变（bbs 自己踩过"九套色系只对博客生效"）。 */
+
 .bbs-forum{
   --gutter: clamp(20px, 1.7vw, 26px);
   --sh-sm: 0 1px 2px rgba(16,24,40,.04);
@@ -99,21 +89,14 @@
 .bbs-forum .sidebar-left, .bbs-forum .sidebar-right{
   position:sticky;top:calc(var(--hd-all, 95px) + 22px);
   display:flex;flex-direction:column;gap:12px;
-  /* ★★ 2026-11-24 老吕：「论坛又出现了拖动条」—— 就是这里。
-     原来写的是 `scrollbar-width: thin` 外加一条 6px 宽的 `::-webkit-scrollbar`
-     和可见的 thumb，等于**故意给侧栏留了一条细滚动条**（右栏溢出 302px，条一直在）。
-     规范是「要能滚，但**不许出现**拖动条」——"细"不等于"没有"：
-     6px 的灰条在纯白页面上照样一眼看见，而且侧栏是贴边的最后一块，
-     条一出现就像页面被切了一刀。现在彻底隐藏，滚动能力一点不减：
-     滚轮 / 触控板 / 触屏 / 键盘全部照常，只是不画轨道。 */
+  
   max-height:calc(100vh - var(--hd-all, 95px) - 44px);overflow-y:auto;
-  scrollbar-width:none;      /* Firefox */
-  -ms-overflow-style:none;   /* 旧 Edge / IE */
+  scrollbar-width:none;      
+  -ms-overflow-style:none;   
 }
 .bbs-forum .sidebar-left::-webkit-scrollbar, .bbs-forum .sidebar-right::-webkit-scrollbar{display:none}
 .bbs-forum .side-card{
-  /* 灰底卡片（博客侧栏口径：正文区是"纸"，侧栏是"卡片"）。
-     目标站是白卡 + 灰页底，我们的页底是纯白，白卡就只剩一圈边框 —— 用灰卡才对得上博客。 */
+  
   background:var(--card);border:1px solid var(--box-line);border-radius:var(--r);
   padding:12px;
 }
@@ -425,8 +408,7 @@
   display:block;width:100%;height:440px;
   padding:14px 16px;border:0;outline:none;resize:none;
   background:#fff;color:var(--ink);
-  /* 等宽字体栈里没有中文 → 汉字会落到系统默认，跨平台字形不一致；
-     末尾补中文兜底。字号 16px：iOS Safari 对 <16px 输入框聚焦会放大整页。 */
+  
   font-family:var(--font-mono),"PingFang SC","Microsoft YaHei","Noto Sans SC",monospace;
   font-size:16px;line-height:1.8;tab-size:2;
   overflow-y:auto;
@@ -517,7 +499,7 @@
 .bbs-forum .post-acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
 .bbs-forum .act{
   font-size:13px;color:var(--ink-3);background:none;border:0;padding:0;
-  /* 显式写全栈，不用 inherit：<button> 的内置样式在部分浏览器里会覆盖继承值 */
+  
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",
     "PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;
   cursor:pointer;
@@ -787,8 +769,7 @@
 .bbs-forum .mbtn.ok:hover{border-color:var(--ok)}
 .bbs-forum .mod-move{display:inline-flex;align-items:center;gap:4px}
 .bbs-forum .mod-move select{
-  /* 16px 是 iOS 输入控件的下限（<16px 聚焦会放大页面）。高度跟着抬到 30，
-     否则 16px 字塞进 26px 的框里上下会被裁。 */
+  
   height:30px;min-width:104px;max-width:180px;padding:0 5px;font:inherit;font-size:16px;
   border:1px solid var(--warm-line);border-radius:var(--r-sm);
   background:#fff;color:var(--ink-2);
@@ -815,7 +796,7 @@
 }
 .bbs-forum .pref-row:last-child{border-bottom:0}
 .bbs-forum .pref-row input{
-  /* 16px 是关键：iOS 上小于 16px 的表单控件聚焦会放大整页（这条在后台踩过） */
+  
   width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--brand);
 }
 .bbs-forum .pref-text{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -1006,7 +987,7 @@
 .bbs-forum .user-head-acts .btn{width:100%}}
 .bbs-forum .guide{
   position:relative;margin:0 0 16px;padding:18px 20px 14px;
-  background:var(--brand-dim,#f2f7ff);   /* --brand-dim 存在，会跟着色系走 */
+  background:var(--brand-dim,#f2f7ff);   
   border:1px solid var(--brand-line,#d6e4ff);border-radius:var(--r,10px);
 }
 .bbs-forum .guide-h{margin:0 0 12px;font-size:15px;font-weight:700;color:var(--ink,#1f2328)}
@@ -1040,10 +1021,7 @@
 @media (max-width:640px){.bbs-forum .guide{padding:16px 14px 12px}
 .bbs-forum .guide-why{display:block;margin:2px 0 0}
 .bbs-forum .guide-cats{margin:6px 0 0;display:flex}}
-/* ── 作用域化补偿（AUTO，勿手改；见 tools/gen-forum-css.js）─────────────
-   前缀化把 .bbs-forum a 抬到 0,1,1，会盖掉 shared/blocks.css 的
-   .btn-primary{color:#fff}（0,1,0）→ 深红字压深红底（1.05:1，看不见）。
-   这里用 0,2,1 重新钉住按钮文字色。 */
+
 .bbs-forum a.btn, .bbs-forum a.btn-primary {
   color: #fff !important;
 }
@@ -1056,6 +1034,6 @@
 .bbs-forum a.btn-ghost:hover, .bbs-forum a.btn.ghost:hover {
   color: var(--brand-ink) !important;
 }
-/* 顶栏（深底）里的按钮本来就是白字，别被上面两条改回去 */
+
 .bbs-forum .topbar-actions a.btn-primary { color: #fff !important; }
 

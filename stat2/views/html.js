@@ -153,7 +153,7 @@ function originOf(site) {
   const s = (typeof site === 'string') ? { domain: site } : (site || {});
   const bu = String(s.base_url || '').trim().replace(/\/$/, '');
   if (/^https?:\/\//i.test(bu)) return bu;
-  if (bu) return 'http://' + bu;            // 只填了 host:port 时补 http
+  if (bu) return 'http://' + bu;            
   const d = String(s.domain || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   if (!d) return '';
   return (/:\d+$/.test(d) ? 'http://' : 'https://') + d;
@@ -164,7 +164,9 @@ function pageLink(site, path, opt = {}) {
   let full;
   if (/^https?:\/\//i.test(raw)) full = raw;
   else {
-    const base = originOf(site);
+    
+    const host = String(opt.host || '').trim().toLowerCase();
+    const base = originOf(host ? { domain: host } : site);
     full = base ? `${base}${raw.startsWith('/') ? '' : '/'}${raw}` : raw;
   }
   const label = opt.pathOnly ? raw : full.replace(/^https?:\/\//, '');
@@ -175,7 +177,7 @@ function pageLink(site, path, opt = {}) {
 const SEARCH_SERP = {
   baidu: 'https://www.baidu.com/s?wd=',
   so360: 'https://www.so.com/s?q=',
-  so: 'https://www.so.com/s?q=',            // 早期数据里的写法
+  so: 'https://www.so.com/s?q=',            
   sogou: 'https://www.sogou.com/web?query=',
   sm: 'https://m.sm.cn/s?q=',
   toutiao: 'https://so.toutiao.com/search?keyword=',
@@ -243,7 +245,7 @@ function refPath(ref, pages, times) {
   return `<span class="ms-refpath" title="${esc('来路页面：' + full + more)}">${esc(shown)}</span>`;
 }
 
-const DEAD_JUMP_RE = /^\/(link|clck|ck\/a|redirect|url)\/?$/i;   // 实测点开是空白/纯跳转
+const DEAD_JUMP_RE = /^\/(link|clck|ck\/a|redirect|url)\/?$/i;   
 function serpLink(engine, term, ref) {
   const q = String(term == null ? '' : term).trim();
   const raw = String(ref == null ? '' : ref);
@@ -254,7 +256,7 @@ function serpLink(engine, term, ref) {
       let hasTerm = false;
       try { hasTerm = decodeURIComponent(u.search).includes(q); } catch (e) { hasTerm = raw.includes(encodeURIComponent(q)); }
       if (!dead && hasTerm && safeExternal(raw)) return u.href;
-    } catch (e) { /* 不是合法地址就退回模板 */ }
+    } catch (e) {  }
   }
   return searchUrl(engine, q);
 }

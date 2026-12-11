@@ -1,24 +1,10 @@
 'use strict';
-/**
- * 论坛视图：HTML 结构与类名**逐字照 bbs.laolv.org**（2026-11-30）
- * ---------------------------------------------------------------------------
- * 老吕：「应该用 bbs.laolv.org 的论坛该色系，之前的抗日论坛除数据其他都不要。」
- *
- * 为什么不是 require('../../bbssrv/views/list.js')：
- *   七站是七个独立容器，blogsrv 里没有 bbssrv 的目录（铁律 8：产物必须自包含）。
- *   实测在容器内 require 跨服务路径直接抛错 → 论坛回退旧样式。
- *
- * 所以这里把 bbssrv 的渲染逻辑搬成一份自包含实现：
- *   · DOM 结构、类名、aria、层级 1:1 照 bbssrv/views/{list,topic}.js；
- *   · 文案用中文字面量（本站是中文站，不需要那套 9 语言表）；
- *   · 样式由 tools/gen-forum-css.js 从 bbssrv/public/bbs.css 生成（.bbs-forum 作用域）。
- * ★ 改这里之前先看 bbssrv 对应文件：两边结构必须同步，否则同一个产品两套论坛会长歪。
- */
+
 
 const esc = (v) => String(v == null ? '' : v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/* 与 bbssrv/lib/time 的 full/day/rel 同口径（东八区、无时区串不交 Date.parse） */
+
 function full(sec) {
   if (!sec) return '';
   const d = new Date(Number(sec) * 1000);
@@ -41,22 +27,19 @@ function rel(sec, now) {
   return day(sec);
 }
 
-/* 头像：与 bbssrv/views/layout.js 的 avatar() 同一算法（名字哈希取色相，
-   这样同一个用户在两个站颜色一致，不会"换了站像换了人"）。 */
+
 function avatar(name, size, tone) {
   const s = String(name || '访');
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
   const sat = tone === 'muted' ? 16 : 42;
   const light = tone === 'muted' ? 93 : 90;
-  /* ★ muted 字色原来 40%，实测最差只有 3.96:1（对比度闸门按 360 个色相全扫过）。
-     降到 36% → 最差 4.70；正常档 28% 本来就 5.15，不动。
-     （2026-11-30，tools/check-contrast.js） */
+  
   const fg = tone === 'muted' ? 36 : 28;
   return `<span class="av" style="width:${size}px;height:${size}px;background:hsl(${h},${sat}%,${light}%);color:hsl(${h},${sat + 2}%,${fg}%);font-size:${Math.round(size * 0.45)}px">${esc(s.slice(0, 1))}</span>`;
 }
 
-/* ── 列表（照 bbssrv/views/list.js）────────────────────────────────────── */
+
 const SORTS = [
   ['latest', '最新'],
   ['new', '新帖'],
@@ -155,7 +138,7 @@ function listBody(o) {
     + rows + pager(o.page || 1, o.total || 1, o.base || '/forum.html');
 }
 
-/* ── 主题页（照 bbssrv/views/topic.js）────────────────────────────────── */
+
 function actsHtml(p) {
   return `<div class="post-acts">
       <a class="act" href="#reply">回复</a>

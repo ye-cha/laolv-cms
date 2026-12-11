@@ -42,7 +42,7 @@ function ipVidList(w) {
     const vids = rows.map(r => r.vid).filter(Boolean);
     f._ipVids = vids.length <= 500 ? vids : null;
   } catch (e) {
-    f._ipVids = null;   // 查失败就退回子查询，不让筛选整体报错
+    f._ipVids = null;   
   }
   return f._ipVids;
 }
@@ -50,7 +50,7 @@ function ipVidList(w) {
 function vidInClause(w) {
   const vids = ipVidList(w);
   if (vids === null) return null;
-  if (!vids.length) return { sql: '0', args: [] };   // 命中 0 个：直接假条件，别让 SQL 空转
+  if (!vids.length) return { sql: '0', args: [] };   
   return { sql: `IN (${vids.map(() => '?').join(',')})`, args: vids };
 }
 
@@ -78,7 +78,7 @@ function clampWindow(w) {
   const T = require('./time');
   const to = w.to;
   const from = Math.max(w.from, to - FILTER_MAX_DAYS * T.DAY);
-  if (from <= w.from) return w;          // 本来就没超，不动
+  if (from <= w.from) return w;          
 
   w.clamp = { askedDays: w.days, days: FILTER_MAX_DAYS, from, to };
   w.from = from;

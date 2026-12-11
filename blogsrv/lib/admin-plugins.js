@@ -1,20 +1,5 @@
 'use strict';
-/* ============================================================================
-   后台 · 插件页（2026-12-03 · B2）
-   ----------------------------------------------------------------------------
-   老吕：「插件的实现，和用户选择插件的第一放置位置。举例子，店铺地址插件、
-          默认放联系我们页面；简易统计系统默认不显示、勾选就能使用。」
 
-   这一页要回答客户的四个问题，缺一个他就会来问：
-     ① 这是什么？（manifest.desc）
-     ② 现在开没开？（enabled，★ 默认值来自 enabledByDefault）
-     ③ 开在哪？（slot，下拉只能选 manifest.allowed 里的）
-     ④ 关了会不会丢东西？（不会。数据在原表，重开就回来）
-
-   ★ 版式分两栏：左边"已启用"、右边"可选"。
-     客户进来先看自己开了什么，而不是面对十个陌生名字。
-     ★ 默认关的插件在"可选"里，一句话说明"勾上会发生什么"。
-   ========================================================================== */
 
 const P = require('./plugins');
 
@@ -24,7 +9,7 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-/** 设置项的输入框（按 manifest.settings 的 t 生成） */
+
 function field(x, val) {
   const v = val == null ? '' : String(val);
   const id = 'ps_' + esc(x.k);
@@ -36,8 +21,7 @@ function field(x, val) {
     return `<div class="afield tight">${lab}<select id="${id}" name="s_${esc(x.k)}">${opts}</select></div>`;
   }
   if (x.t === 'switch') {
-    /* ★ switch 必须有同名 hidden：不勾选时浏览器根本不提交这个字段，
-       开关就永远关不掉（企业站踩过一次）。 */
+    
     return `<div class="afield tight"><label class="achk">
       <input type="hidden" name="s_${esc(x.k)}" value="">
       <input type="checkbox" name="s_${esc(x.k)}" value="1"${v === '1' ? ' checked' : ''}> ${esc(x.label || x.k)}
@@ -66,10 +50,10 @@ function card(s) {
     : `<p class="amuted asmall" style="margin:0 0 10px">
         位置固定：<b>${esc(P.slotLabel(s.slot))}</b></p>`;
 
-  /* ★ 用 s.schema（字段定义），不是 s.settings（客户填的值）—— 两个都叫 settings 会撞 */
+  
   const settingFields = (s.schema || []).map(x => field(x, (s.settings || {})[x.k])).join('');
 
-  /* 后台自定义区（店铺地址要能加门店，统计要能清空） */
+  
   let custom = '';
   try {
     const mod = require('./../plugins/' + m.dir + '/index.js');
@@ -142,23 +126,19 @@ ${err ? `<div class="anote err">${esc(err)}</div>` : ''}
   return { title: '插件', active: 'plugins', body, wide: true, currentPath: '/admin/corp/plugin' };
 }
 
-/**
- * 处理插件的 POST（保存 / 门店增删 / 清空统计）。
- * ★ 一切都从这个函数走，页面里不散写业务逻辑 ——
- *   插件多了以后，五六个入口各写一遍校验必然不一致。
- */
+
 function handlePluginPost(C, body, me) {
   const key = String(body.plugin || '').trim();
   const op = String(body.op || 'save').trim();
   const m = P.manifest(key);
   if (!m) return { redirect: '/admin/corp/plugin?err=' + encodeURIComponent('没有这个插件') };
 
-  /* ── 保存（启用 / 位置 / 设置）── */
+  
   if (op === 'save') {
-    /* enabled 用"同名 hidden + checkbox"：不勾时 hidden 提交空串 → 关 */
+    
     const enabled = String(body.enabled || '') === '1';
 
-    /* settings 收集：只收 manifest 声明过的键（manifest 里叫 settings，那是字段定义） */
+    
     const settings = {};
     for (const x of (m.settings || [])) {
       const v = body['s_' + x.k];
@@ -172,7 +152,7 @@ function handlePluginPost(C, body, me) {
     };
   }
 
-  /* ── 店铺地址：加 / 删 ── */
+  
   if (key === 'store-address' && (op === 'store-add' || op === 'store-del')) {
     const SA = require('./../plugins/store-address');
     SA.ensure();
@@ -202,7 +182,7 @@ function handlePluginPost(C, body, me) {
     return { redirect: '/admin/corp/plugin?msg=' + encodeURIComponent('已添加门店') + '#pl-store-address' };
   }
 
-  /* ── 简易统计：清空 ── */
+  
   if (key === 'simple-stat' && op === 'stat-clear') {
     require('./../plugins/simple-stat').ensure();
     try {
@@ -213,9 +193,7 @@ function handlePluginPost(C, body, me) {
     }
   }
 
-  /* ── 四个"图片列表"型插件的增删（2026-12-03 · B8）──────────────────
-     ★ 它们的后台操作结构完全一样（加一条 / 删一条），所以用一张表驱动，
-       不写四套 if。新增同类插件时只要在 TABLE 里加一行。 */
+  
   const LISTY = {
     gallery: { table: 'plugin_gallery', add: 'gal-add', del: 'gal-del', cols: ['url', 'caption'] },
     'cert-wall': { table: 'plugin_cert', add: 'cert-add', del: 'cert-del', cols: ['url', 'caption'] },
@@ -224,13 +202,13 @@ function handlePluginPost(C, body, me) {
   };
   const spec = LISTY[key];
   if (spec && (op === spec.add || op === spec.del)) {
-    try { require('./../plugins/' + key).ensure(); } catch (e) { /* 表已存在 */ }
+    try { require('./../plugins/' + key).ensure(); } catch (e) {  }
     const d = require('./admin-db').open();
     if (op === spec.del) {
       d.prepare('DELETE FROM ' + spec.table + ' WHERE id=?').run(Number(body.id) || 0);
       return { redirect: '/admin/corp/plugin?msg=' + encodeURIComponent('已删除') + '#pl-' + key };
     }
-    /* 加：只收声明的列；空串也存（空串的行在渲染时按"没数据"跳过） */
+    
     const vals = spec.cols.map(c => String(body[c] == null ? '' : body[c]).trim().slice(0, 400));
     const ph = spec.cols.map(() => '?').join(',');
     d.prepare('INSERT INTO ' + spec.table + ' (' + spec.cols.join(',') + ',sort,on_) VALUES (' + ph + ',?,1)')

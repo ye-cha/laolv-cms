@@ -42,7 +42,7 @@ BBS_ADMIN_KEY=<openssl rand -hex 24> node server.js     # → http://127.0.0.1:3
 | `BBS_BASE` | 空 | 子路径部署时的前缀（`/bbs`）。空 = 站点在根路径 |
 | `BBS_NO_CHAN` | 关 | 设 `1`：顶栏**整条频道导航不渲染**（单站部署用） |
 
-> ★ `BBS_SITE_NAME` 的默认值故意保留原样。生产站没设这个变量，
+> ★ `BBS_SITE_NAME` 的默认值故意保留原样。生产站（bbs.laolv.org）没设这个变量，
 > 靠的就是默认值 —— 把默认值改成中性的，等于给生产站改名。所以开源版由
 > `docker-compose.yml` 显式传 `BBS_SITE_NAME=${BBS_SITE_NAME:-论坛}`，生产不走 compose，不受影响。
 

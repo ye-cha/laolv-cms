@@ -1,34 +1,26 @@
-/* 首页样式 —— 宣发页，与后台完全独立 */
+
 
 body.hp-body {
   display: block; background: #fff; margin: 0;
   color: var(--ink); font-size: 15px; line-height: 1.7;
 
-  /* ★★ 2026-11-24 修一个 M2 引入的回归：
-     admin.css 的 :root 把 --wrap 定成 100%（统计**后台**是全屏工具，这是刻意的），
-     而落地页跟后台共用一个样式入口 —— 于是落地页的公用顶栏读到 100%，
-     变成满宽：1920 下顶栏文字在 x=12、内容在 x=320，**同一页内错开 308px**。
-     在 body 上覆盖回来：落地页是阅读/宣发页，跟另外六个频道一样 1600。
-     （特异性 0,1,1 > :root 的 0,1,0，写在最后所以稳。）
-     后台页面不受影响：它没有 .hp-body 这个 class。 */
+  
   --wrap: 1600px;
   --pad:  clamp(24px, 2.6vw, 44px);
 }
 
-/* 落地页也要有自己的窄屏档 —— admin.css 给的 12px 是"后台贴边"的量，
-   用在宣发页上文字会顶到屏幕边。三档与 shared/tokens.css 保持同值。 */
+
 @media (max-width: 1180px) { body.hp-body { --pad: 20px; } }
 @media (max-width: 640px)  { body.hp-body { --pad: 16px; } }
 .hp-body * { box-sizing: border-box; }
 .hp-body a { text-decoration: none; }
 
-/* ---------- 顶栏 ---------- */
-/* 顶栏：满宽亮蓝条（SimpX / 博客头部同一套）。原来是白底毛玻璃 ——
-   那个白条和博客的蓝条并排放，同一个品牌会有两种头，所以统一成蓝。 */
+
+
 .hp-nav {
   position: sticky; top: 0; z-index: 30;
   display: flex; align-items: center; gap: 30px;
-  /* 顶栏是满宽蓝条，内容跟首页容器同宽同位置（用 --wrap） */
+  
   height: 56px;
   padding: 0 max(var(--pad), calc((100vw - var(--wrap)) / 2));
   background: var(--brand);
@@ -39,8 +31,7 @@ body.hp-body {
   flex: 0 0 auto; text-decoration: none;
 }
 .hp-logo:hover { color: #fff; text-decoration: none; }
-/* 品牌标识：与博客头部、统计后台同一份 svg（/mark-white.svg，白色笔画 + 透明底）。
-   2026-11-23 老吕指出"现在有 logo 了"—— 三处界面统一用这张图，不再各自画方块字。 */
+
 .hp-logo img { display: block; width: 30px; height: 30px; flex: 0 0 auto; }
 .hp-navlinks { display: flex; gap: 4px; flex: 1; }
 .hp-navlinks a {
@@ -48,22 +39,20 @@ body.hp-body {
   border-radius: var(--r); font-size: 14px; color: rgba(255,255,255,.9);
 }
 .hp-navlinks a:hover { background: rgba(255,255,255,.2); color: #fff; text-decoration: none; }
-/* 频道条（2026-11-24 需求 5）：顶上一条竖线把它和右侧"老吕 / 进入后台"分开。
-   不加这条线时，一行读起来是「… 常见问题 博客 统计 论坛 源码 老吕 [进入后台]」，
-   频道和账号挤成一组，看不出哪个是"去别的站"、哪个是"关于我"。 */
+
 .hp-ch { position: relative; margin-right: 12px; }
 .hp-ch::after {
   content: ''; position: absolute; right: -12px; top: 50%; transform: translateY(-50%);
   width: 1px; height: 16px; background: rgba(255, 255, 255, .3);
 }
 .hp-navactions { display: flex; gap: 8px; align-items: center; }
-/* 已登录时顶栏那个人名：白字、不抢按钮的视线 */
+
 .hp-who {
   max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 13.5px; color: rgba(255, 255, 255, .9);
 }
 
-/* 按钮：蓝底上的主按钮是**白底蓝字**（在蓝条里再放蓝按钮就看不见了） */
+
 .hp-btn {
   display: inline-flex; align-items: center; justify-content: center;
   height: 38px; padding: 0 18px; border-radius: var(--r);
@@ -76,13 +65,13 @@ body.hp-body {
 .hp-btn.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
 .hp-btn.ghost:hover { background: var(--box); color: var(--ink); border-color: var(--box-line); }
 .hp-btn.lg { height: 46px; padding: 0 26px; font-size: 15px; }
-/* 顶栏里的按钮：白底蓝字 */
+
 .hp-navactions .hp-btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
 .hp-navactions .hp-btn.ghost:hover { background: rgba(255,255,255,.2); color: #fff; border-color: #fff; }
 .hp-navactions .hp-btn:not(.ghost) { background: #fff; color: var(--brand-deep); border-color: #fff; }
 .hp-navactions .hp-btn:not(.ghost):hover { background: var(--brand-dim); color: var(--brand-deep); }
 
-/* ---------- hero ---------- */
+
 .hp-hero {
   display: flex; align-items: center; gap: 56px;
   max-width: var(--wrap); margin: 0 auto; padding: 78px var(--pad) 64px;
@@ -104,7 +93,7 @@ body.hp-body {
 .hp-hero-sub { font-size: 16px; color: var(--ink2); line-height: 1.85; margin: 0 0 30px; }
 .hp-hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .hp-hero-note { font-size: 12.5px; color: var(--ink3); margin: 0; }
-/* 名额与审核：这是用户做决定前必须看到的一句，给足对比度，不做成灰字 */
+
 .hp-hero-quota {
   font-size: 12.5px; color: var(--ink3); margin: 8px 0 0;
   display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
@@ -113,7 +102,7 @@ body.hp-body {
 }
 .hp-hero-quota b { color: #b45309; font-weight: 700; }
 
-/* mock 面板：纯 CSS + 内联 SVG，不加载图片 */
+
 .hp-hero-visual { flex: 0 0 430px; }
 .hp-mock {
   background: #fff; border: 1px solid var(--box-line); border-radius: var(--r-lg);
@@ -147,7 +136,7 @@ body.hp-body {
 .dot.g { background: #12b76a; }
 .dot.y { background: #f79009; }
 
-/* ---------- 真实数据条 ---------- */
+
 .hp-stats {
   max-width: var(--wrap); margin: 0 auto 8px; padding: 26px var(--pad);
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px;
@@ -160,7 +149,7 @@ body.hp-body {
 }
 .hp-stats span { font-size: 12.5px; color: var(--ink3); }
 
-/* ---------- 区块通用 ---------- */
+
 .hp-sec { max-width: var(--wrap); margin: 0 auto; padding: 72px var(--pad); }
 .hp-sec-alt { background: var(--box); max-width: none; padding-left: 0; padding-right: 0; }
 .hp-sec-alt > * { max-width: var(--wrap); margin-left: auto; margin-right: auto; padding-left: var(--pad); padding-right: var(--pad); }
@@ -170,7 +159,7 @@ body.hp-body {
 }
 .hp-sec-head p { font-size: 15px; color: var(--ink2); margin: 0; line-height: 1.75; }
 
-/* ---------- 功能卡 ---------- */
+
 .hp-feats {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
   gap: 1px; background: var(--line2); border: 1px solid var(--line2); border-radius: var(--r-lg); overflow: hidden;
@@ -184,7 +173,7 @@ body.hp-body {
 .hp-feat h3 { font-size: 15.5px; font-weight: 700; margin: 0 0 8px; color: var(--ink); }
 .hp-feat p { font-size: 13.5px; color: var(--ink2); line-height: 1.75; margin: 0; }
 
-/* ---------- 承诺 ---------- */
+
 .hp-promises {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 28px 40px;
@@ -200,7 +189,7 @@ body.hp-body {
 }
 .hp-promise p { font-size: 13.5px; color: var(--ink2); margin: 0; padding-left: 20px; line-height: 1.75; }
 
-/* ---------- 三步 ---------- */
+
 .hp-steps {
   list-style: none; margin: 0; padding: 0;
   display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px;
@@ -224,7 +213,7 @@ body.hp-body {
   color: var(--ink2); word-break: break-all;
 }
 
-/* ---------- FAQ ---------- */
+
 .hp-faq { max-width: 780px; }
 .hp-faq details {
   border-bottom: 1px solid var(--line2); padding: 18px 0;
@@ -245,38 +234,29 @@ body.hp-body {
 }
 .hp-faq details p b { color: var(--ink); }
 
-/* ---------- 底部 CTA ---------- */
-/* ★ 2026-11-24：原来这里的 padding 写死 24px、内部 h2/p 不限宽 ——
-   1920 视口下一行 1872px，那句「不需要手机号，不需要信用卡，也没有付费墙…」
-   横跨整屏，眼睛找不到下一行的行首。全文其它区块都限宽 1600 / 760，
-   只有这一块漏了，是查"页面宽度一致"时量出来的（不是看出来的）。 */
+
+
 .hp-cta {
   text-align: center; padding: 72px var(--pad) 80px;
   background: linear-gradient(170deg, #f2f8ff 0%, #fff 100%);
   border-top: 1px solid var(--line2);
 }
-/* 居中短句的行宽上限：38em ≈ 38 个汉字（与正文同一口径，见 shared/blocks.css） */
+
 .hp-cta h2 { font-size: 27px; font-weight: 700; margin: 0 auto 12px; max-width: 22em; color: var(--ink); letter-spacing: -.3px; }
 .hp-cta p { font-size: 15px; color: var(--ink2); margin: 0 auto 26px; max-width: 38em; }
 .hp-cta .hp-btn { margin: 0 auto; }
 
-/* 首页自己的内容宽度
-   后台改成了全屏（--wrap: 100%），但首页是阅读/宣发页：大标题和正文行
-   一行铺到 1920 会很难读（一行 60 个汉字以上眼睛找不到行首）。
-   ★ 2026-11-24：--wrap-home(1280) 已废弃，改用统一的 --wrap(1600)。
-     七个频道宽度必须一样（老吕问"频道的页面宽度一致"），
-     留一个只给首页用的宽度变量就是给分叉留口子。 */
 
-/* ---------- 页脚 ---------- */
-/* 页脚：与博客、后台页脚同一个深蓝 #1a56b8 + 顶部 3px 品牌蓝线。
-   原来用亮蓝 #3f81f0，和顶栏同色 → 上下两块一样重，页面像被两个蓝条夹住。 */
+
+
+
 .hp-foot { background: var(--foot-bg, #1a56b8); border-top: 3px solid var(--brand); color: rgba(255,255,255,.92); }
 .hp-foot-inner {
   max-width: var(--wrap); margin: 0 auto; padding: 52px var(--pad) 40px;
   display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px;
 }
 .hp-foot .hp-logo { color: #fff; margin-bottom: 12px; }
-/* .72 混色后约 4.4:1，13px 小字偏暗；深色底上文字宁可比设计稿亮一点 */
+
 .hp-foot-brand p { font-size: 13px; line-height: 1.85; margin: 0; color: rgba(255,255,255,.86); }
 .hp-foot-col h5 {
   font-size: 12.5px; font-weight: 700; color: #fff; margin: 0 0 12px;
@@ -289,12 +269,9 @@ body.hp-body {
 .hp-foot-bottom {
   max-width: var(--wrap); margin: 0 auto; padding: 18px var(--pad) 26px;
   border-top: 1px solid rgba(255,255,255,.24);
-  /* 左对齐而不是两端撑开：宽屏下 space-between 会把两段推到相隔 1500px，
-     看着像两块不相干的内容（老吕的截图就是一条 3500px 宽的窄条）。 */
+  
   display: flex; justify-content: flex-start; gap: 12px 36px; flex-wrap: wrap;
-  /* ★ 这里原来是 color: var(--ink3)（#626c7a）—— 白底页脚时代留下的。
-     底色换成 #1a56b8 后，灰字对深蓝只有 1.31:1，等于看不见（老吕 2026-11-23 指出"底部字都看不清"）。
-     深色底上的次级文字一律用半透明白：0.86 混色后约 6.5:1，13px 也读得清。 */
+  
   font-size: 13px; color: rgba(255,255,255,.86);
 }
 .hp-foot-bottom a {
@@ -305,7 +282,7 @@ body.hp-body {
 }
 .hp-foot-bottom a:hover { text-decoration-color: currentColor; }
 
-/* ---------- 响应式 ---------- */
+
 @media (max-width: 960px) {
   .hp-hero { flex-direction: column; align-items: flex-start; padding: 52px 24px 48px; gap: 40px; }
   .hp-hero-visual { flex: none; width: 100%; max-width: 430px; }
@@ -314,7 +291,7 @@ body.hp-body {
 }
 @media (max-width: 640px) {
   .hp-nav { gap: 14px; padding: 0 16px; }
-  .hp-navlinks { display: none; }        /* 手机上不做汉堡菜单，直接收起，避免挡内容 */
+  .hp-navlinks { display: none; }        
   .hp-navactions .hp-btn.ghost { display: none; }
   .hp-hero h1 { font-size: 27px; }
   .hp-hero-sub { font-size: 15px; }

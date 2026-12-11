@@ -4,7 +4,7 @@ const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
 
 const DB_FILE = process.env.CONTENT_DB || path.join(__dirname, '..', 'data', 'content.db');
-const PER_PAGE = 10;          // 与老站 core/Front.php 的 PER_PAGE 一致
+const PER_PAGE = 10;          
 const DEFAULT_LANG = 'zh';
 
 let db = null;
@@ -60,25 +60,7 @@ function num(name, dflt) {
   return Number.isFinite(n) ? n : dflt;
 }
 
-/* ============================================================================
-   多语言总闸（2026-12-08 老吕：「博客、茶企等所有的翻译功能先都不要」）
-   ----------------------------------------------------------------------------
-   这是**唯一出口**：语言切换器、`/en/` 前缀路由、编辑器翻译面板、
-   sitemap 的 hreflang、后台「多语言」页，全部读这一个函数。
-   关掉之后一律只有中文，库里 `site.languages` 写什么都不再起作用
-   （否则客户/脚本改一下库值，界面上又长出一半翻译功能，前后不一致）。
 
-   ★ 为什么用常量而不是 option：老吕说的是"先都不要"，是产品决定，不是配置。
-     做成 option 就变成"每个站可能不一样"，而菜单是共用的 ——
-     菜单里那个「多语言」入口没法按站隐藏。常量一挡，全站一致。
-
-   ★★ 2026-12-11 已改为 true：laolv.org 换新系统时，老吕确认要「先把老系统的
-      翻译移过来再切换」。翻译数据本来就在库里（8 语 × 142 篇，逐行 hash 与旧库
-      一致），所以这一步只是**把闸打开**，不是搬数据。
-      生产 laolv.org 现在 9 语言全开（/en/ /ja/ /tw/ /ko/ /fr/ /es/ /ru/ /ar/ 均 200，
-      sitemap 11647 个 hreflang）。
-      ★ 本地这份必须与生产一致，否则从本地部署一次就会把多语悄悄关掉。
-   ========================================================================== */
 const I18N_ON = true;
 
 function languages() {
@@ -89,66 +71,28 @@ function languages() {
   } catch (e) { return [DEFAULT_LANG]; }
 }
 
-/** 多语言是否开启（别的模块要判就用这个，别各自读常量） */
+
 function i18nOn() { return I18N_ON; }
 
 
-/* ============================================================================
-   已发布条件 —— 从 2026-12-04 起**同时承担多租户隔离**（茶客 chake.org）
-   ----------------------------------------------------------------------------
-   原来是普通字符串 `"status='publish' AND deleted_at IS NULL"`，本文件里 30 处查询
-   都用 `${PUB()}` / `${PUB('c')}` 把它拼进 SQL。
 
-   多租户要的是"每一条查询都自动只读当前博客的内容"。所以这里做成**函数**：
-   拼 SQL 的那一刻才知道"此刻这条请求属于哪个博客"，条件随之生成。
-
-   ★ 为什么不是逐个函数加参数：
-     要改 30 处签名 + 所有调用方，漏一处就是内容串站。
-     而串站是**静默**的：页面 200、没报错，只有翻到第三页才发现"这文章不是我的"。
-     做成公共条件，新写的查询只要用了 PUB 就自动正确。
-
-   ★★★ 必须传别名（2026-12-04 踩过）：`metas` 也补了 `blog_id`，
-     只要 JOIN 里同时出现 contents 和 metas，**不带别名的 `blog_id` 就是
-     `ambiguous column name: blog_id` → 整页 500**（首页/标签/归档/搜索全挂）。
-     所以：`FROM contents WHERE ${PUB()}` 用空别名，`JOIN … c` 时一律 `${PUB('c')}`。
-
-   ★ `blogId()===0` 表示聚合页（blog.chake.org），此时**不加**隔离条件 ——
-     那是全站唯一允许跨租户读的地方。
-   ========================================================================== */
 function _blogCond(alias) {
   let B = null;
   try { B = require('./blog-host'); } catch (e) { return ''; }
   let id = 1;
   try { id = B.blogId(); } catch (e) { id = 1; }
-  if (!id) return '';                       // 0 = 聚合页，不隔离
+  if (!id) return '';                       
   const p = alias ? alias + '.' : '';
   return ` AND ${p}blog_id=${Number(id) || 1}`;
 }
 
-/**
- * 已发布 + 属于当前博客。
- * @param {string} [alias] contents 的别名（`'c'`）；只有 contents 一张表时留空。
- */
+
 function PUB(alias) {
   const p = alias ? alias + '.' : '';
   return `${p}status='publish' AND ${p}deleted_at IS NULL` + _blogCond(alias);
 }
 
-/**
- * 分类/标签的隔离条件。
- *
- * ★ 为什么 meta 也要隔离：文章过滤干净了，但 `allTags()` 会把**所有**标签摊开
- *   （包括零引用的）。不隔离的话，A 的博客里能看到 B 自建的标签名 —— 不是文章泄漏，
- *   但同样是"别人家的东西出现在我这儿"。categories() 同理。
- * ★ 用 COALESCE：ALTER TABLE 补的列可能留在 NULL 上（老 SQLite / 手工导入的场景），
- *   而 `blog_id = 1` 匹配不到 NULL，会让分类页突然空掉。
- *
- * ★★ `blog_id = 0` 表示**全站共享目录**（2026-12-04）：
- *   分类与标签在茶客里是平台级中文茶类目（绿茶/白茶/青茶…），
- *   YeCha 当年就是 user_id=0 的公共表。给每个博客复制一份 11 个分类，
- *   等于把平台目录变成"每人一套"，以后改一个类目名要改 10 行、必然改漏。
- *   ⇒ 目录共享、文章严格隔离。这条边界必须写在这里，不能靠"记得"。
- */
+
 function _metaCond(alias) {
   let B = null;
   try { B = require('./blog-host'); } catch (e) { return ''; }
@@ -160,16 +104,7 @@ function _metaCond(alias) {
   return ` AND (COALESCE(${p}blog_id, 1) = ${n} OR COALESCE(${p}blog_id, 0) = 0)`;
 }
 
-/**
- * 缓存键前缀：当前博客作用域 + 调用方给的后缀。
- *
- * ★★★★★ 为什么要有它（2026-12-04）：多租户上线后，凡是在**进程内缓存**
- *   又只按 lang / 页码分键的地方，都会变成"串站"来源，而且症状极其隐蔽 ——
- *   页面 200、不报错，只是 A 的博客里出现 B 的链接或数字，**过 30~60 秒自己又好了**。
- *   已经踩过两次：`navCounts()`（数字串站）、`aboutHref()`/`footerPages()`
- *   （页脚的「关于」和自定义页面串站）。同一类错不许犯第三次。
- *   ⇒ 新增任何模块级 Map 缓存，键一律 `${D.cacheKey(x)}`。
- */
+
 function cacheKey(suffix) {
   let B = null, id = 1, agg = false;
   try { B = require('./blog-host'); } catch (e) { B = null; }
@@ -247,10 +182,7 @@ function metaBySlug(type, slug, lang) {
   const exact = d.prepare('SELECT * FROM metas WHERE type=? AND slug=?').get(type, slug);
   if (exact) return exact;
 
-  /* ★ 回落到 ID 形式 `t42` / `c5`（2026-12-05）。
-     中文名字的标签拿不出 ASCII slug，它的 URL 就是 `t<id>`。
-     ★ 顺序必须是「先原名精确匹配、再认 ID」：反过来的话，一个真叫 `t42`
-       的标签会被 ID 抢走（极罕见，但顺序对了就不用解释这件事）。 */
+  
   const m = /^([tc])(\d+)$/.exec(String(slug || ''));
   if (m) {
     const row = d.prepare('SELECT * FROM metas WHERE id=?').get(Number(m[2]));
@@ -264,7 +196,7 @@ function metaBySlug(type, slug, lang) {
       if (o && o[lang] === slug) {
         return d.prepare('SELECT * FROM metas WHERE id=?').get(x.id);
       }
-    } catch (e) { /* 坏 JSON 跳过 */ }
+    } catch (e) {  }
   }
   return null;
 }
@@ -275,27 +207,11 @@ function metaName(meta, lang) {
   try {
     const o = JSON.parse(meta.names_i18n || '{}');
     if (o && o[lang]) return o[lang];
-  } catch (e) { /* ignore */ }
+  } catch (e) {  }
   return meta.name_en || meta.name || '';
 }
 
-/**
- * 标签/分类在**地址栏里**的 slug（2026-12-05 老吕）：
- * 「不能出现这样的链接（/tag/%E9%9A%8F%E7%AC%94/），要么是ID，要么是slug（用户填入）。」
- *
- * ★★ 只在这里做 ASCII 化，**不动 `shared/tag-slug.js`**。那个函数是三家共用的
- *    «标签身份»（dirsrv 的 `tags.slug` 是 UNIQUE，靠它做跨频道同 tag 匹配），
- *    改成 ASCII 会让中文标签 slug 变空 → 论坛那边中文标签直接建不出来。
- *    地址难看是「显示层」的问题，就该在显示层解决。
- *
- * 口径：
- *   · 存的是 ASCII（`greentea`、用户手填的 `my-tag`）→ 原样用
- *   · 存的是中文（老数据 400 多条）→ 回落到 `t<id>` / `c<id>`
- *   · 已经是 `t42` → ASCII 正则放行，原样返回（幂等，不叠前缀）
- *
- * ★ 老数据**不迁移**：老链接 `/tag/%E8%8C%B6.../` 靠 `metaBySlug` 的精确匹配还能开，
- *   新生成的链接一律走 `t<id>`。迁移反而会把老链接变成 404，得再补 301，不划算。
- */
+
 function metaSlug(meta, lang) {
   if (!meta) return '';
   let raw = meta.slug || '';
@@ -303,7 +219,7 @@ function metaSlug(meta, lang) {
     try {
       const o = JSON.parse(meta.slug_i18n || '{}');
       if (o && o[lang]) raw = o[lang];
-    } catch (e) { /* ignore */ }
+    } catch (e) {  }
   }
   const ascii = String(raw)
     .normalize('NFKC')
@@ -314,8 +230,7 @@ function metaSlug(meta, lang) {
     .slice(0, 60)
     .replace(/-+$/, '');
   if (ascii) return ascii;
-  /* 拿不出 ASCII → ID 形式。`type` 缺省按 tag 处理（调用方几乎都是标签/分类，
-     而分类的老数据 slug 本来就已经是 ASCII，走不到这里）。 */
+  
   if (!meta.id) return '';
   return (meta.type === 'category' ? 'c' : 't') + meta.id;
 }
@@ -342,35 +257,10 @@ function listByMeta(metaId, lang, page) {
   return { rows: rows.map(r => ({ ...r, lang })), total, page: p, perPage: PER_PAGE, pages: Math.max(1, Math.ceil(total / PER_PAGE)) };
 }
 
-/**
- * 取某个分类下的文章。
- *
- * `opts.asc` 决定方向（2026-11-26 加）：
- *   · 默认 DESC（最新在前）—— 博客的分类页、侧栏"最新"都是这个语义
- *   · asc=true（最早在前）—— **文档站的目录树**要这个
- *
- * ★ 为什么文档站必须升序：老站的文章不是"随笔"，是**一条教学路径** ——
- *   茶是什么？ → 何为茶艺？ → 怎么看茶艺师？ → 怎么泡茶？ → …
- *   作者写的时候就是按这个顺序发的（published_at 升序恰好等于教学顺序，
- *   实测：1月31 茶是什么 → 2月20 如何学茶）。
- *   用"最新在前"会把它变成一个倒着的目录，读者从"如何学茶"开始读，
- *   第一步就是最后一课 —— 这不是排版问题，是把内容用错了。
- */
+
 function topByMeta(metaId, lang, limit, opts) {
   const d = open();
-  /**
-   * ★★ 上限从 50 提到 1000（2026-11-26）
-   *
-   * 原来是 `Math.min(50, …)` —— 调用方传 999（"要全部"）也只拿到 50 条。
-   * 现在学茶入门 15 篇看不出问题，但**第 51 篇会被静默吞掉**：
-   * 目录树、章节篇数、序号全都会缺，而页面 200、没有任何报错。
-   * 这正是"以后加文章序号要自动增加"的隐患 ——
-   * 序号本身是 `i+1` 自动生成的，真正会坏的是**超出上限的篇目不显示**。
-   *
-   * 1000 是防呆上限（不是分页大小）：一章几百篇足够，
-   * 同时挡住"传个 1e9 把整个库捞进内存"这种手滑。
-   * 需要分页的地方仍然走 listByMeta，不用这个函数。
-   */
+  
   const n = Math.max(1, Math.min(1000, limit | 0 || 10));
   const dir = (opts && opts.asc) ? 'ASC' : 'DESC';
 
@@ -419,10 +309,7 @@ let _navAt = 0;
 let _navKey = '';
 function navCounts() {
   const now = Date.now();
-  /* ★★★ 缓存必须按博客分键（2026-12-04 多租户）。
-   * 原来只有一个槽位：A 博客的侧栏数字会被 B 博客读走 ——
-   * 症状是"我的博客首页写着别人的文章数"，而且过 30 秒自己又好了。
-   * 这是单站改多站最典型的缓存串站，闸门里专门有一项测它。 */
+  
   let key = '1';
   try {
     const B = require('./blog-host');
@@ -453,18 +340,7 @@ function navCounts() {
 }
 
 
-/**
- * 全部标签（标签索引页用）。
- *
- * ★★ 2026-11-27 修正：原来直接调 `tags(lang, 100000)`，而 tags() 带
- *   `HAVING cnt > 0`（那是**侧栏**要的：只列有内容的标签，按热度排）。
- *   结果标签索引页只显示 205 个（还因 type='post' 过滤掉 5 个 → 200 个），
- *   而老站显示 **212 个**（全部，含零引用的 7 个）。
- *
- * ★ 索引页的职责是"把站里所有的标签摊开给你看"，包括那些暂时还没挂文章的
- *   （作者先建好标签、文章还没写）。过滤掉它们会让作者以为"标签没建成"。
- *   零引用的排在最后（cnt=0 自然排尾），不影响热度感。
- */
+
 function allTags(lang) {
   const d = open();
   return d.prepare(`SELECT m.*, COUNT(c.id) AS cnt
@@ -478,16 +354,7 @@ function allTags(lang) {
     .map(m => ({ ...m, name: metaName(m, lang), urlSlug: metaSlug(m, lang) }));
 }
 
-/**
- * 词条的结构化字段（2026-12-01）
- * ---------------------------------------------------------------------------
- * 老吕：「有很多内容都是薄内容，把这些做全」，参考站 krzzjn.com 的人物/战役
- * 都有"生卒、籍贯、职务、参战"这类**结构化字段**，而不是只有一段描述。
- *
- * 存在 fields 表，命名前缀 `fact_`，例如 fact_birth / fact_role。
- * 只返回 fact_ 开头的，其余（orig_slug、category、protected…）不混进来。
- * ★ 字段为空就**不返回**（调用方按"有才渲染"处理），不要留空行占位。
- */
+
 function factsOf(contentId) {
   const out = {};
   try {
@@ -498,7 +365,7 @@ function factsOf(contentId) {
       if (!n.startsWith('fact_') || !v) continue;
       out[n.slice(5)] = v;
     }
-  } catch (e) { /* 没有 fields 表（非 kangri 站）→ 返回空 */ }
+  } catch (e) {  }
   return out;
 }
 
@@ -513,23 +380,13 @@ function metasOf(contentId, lang) {
 }
 
 
-/**
- * 同一批文章里的上一篇 / 下一篇（2026-11-26，为 teadoc 对齐老站而加）。
- *
- * 老站的文章页底部有 `← 上一篇 / 下一篇 →`，读者靠它顺着读下去 ——
- * 这是文档站的核心用法（文档是**一条路径**，不是一堆散篇）。
- *
- * 排序基准：同一个主分类内按 `published_at` 升序。
- * ★ 不用全站顺序：跨分类的前后篇没有意义（"杂文"的上一篇跑到"纸上谈茶"
- *   读起来是断的）。只在一个分类内才有"顺着读"这件事。
- * ★ 没有分类的文章（page 或未归类）返回空，前端就不渲染那一条。
- */
+
 function adjacentOf(contentId, lang) {
   const d = open();
   const id = Number(contentId) || 0;
   if (!id) return { prev: null, next: null };
 
-  // 取这篇的主分类（`order` 最小的那个 —— 与侧栏文章树的分组一致）
+  
   const cat = d.prepare(`SELECT m.id, m.slug FROM relationships r JOIN metas m ON m.id=r.meta_id
     WHERE r.content_id=? AND m.type='category' ORDER BY m."order", m.id LIMIT 1`).get(id);
   if (!cat) return { prev: null, next: null };
@@ -547,18 +404,8 @@ function adjacentOf(contentId, lang) {
     return { prev: rows[i - 1] ? map(rows[i - 1]) : null, next: rows[i + 1] ? map(rows[i + 1]) : null };
   }
 
-  /* 外语页：标题取 poly_contents 的译文，顺序仍按中文主表的发布时间
-     （译文之间没有独立的时间线，用主表排才稳定） */
-  /* ★★ `${PUB()}` 是裸的（`status='publish' AND deleted_at IS NULL`），
-     这里 **JOIN 了 poly_contents，它也有 status 列** → SQLite 报
-     `ambiguous column name: status`，整页 500。
-
-     2026-11-26 真踩了这一次：中文分支没 JOIN 就没事，我测中文过了、
-     外语路径没测 → 上线后 198 个外语 URL 全 500。
-     和上一轮"部署漏文件"是同一类错：**改了共用路径，只验了其中一条分支**。
-
-     凡是 JOIN 了带 status 的表，一律写 `${PUB('c')}`（本文件其它地方就是这么写的，
-     我这一处漏了）。 */
+  
+  
   const rows = d.prepare(`SELECT c.id, c.published_at, p.title, p.slug
     FROM contents c
     JOIN relationships r ON r.content_id=c.id
@@ -705,13 +552,7 @@ function search(q, lang, page, opts) {
   }
   const plan = n1 && n2 ? 'phrase+gram' : n1 ? 'phrase' : n2 ? 'gram' : 'none';
 
-  /* ★ 付费墙排除（2026-12-12，P2-2）。
-     搜索是在 `content` 上做 LIKE 的 —— 也就是说，**正文里的词能命中**。
-     不排掉的话，搜一个只出现在付费墙内的词，这篇文章会出现在结果里：
-     等于把"某篇付费文章提到了 X"这件事免费送出去。
-     ★ 在内存里过滤而不是拼进 SQL：这里本来就 `ORDER BY score DESC` 全量取，
-       再拼一段 `NOT IN (?,?,…)` 会随文章数增长把 SQL 撑爆。
-       total 用的是过滤后的长度，所以"共 N 条结果"不会把看不见的算进去。 */
+  
   const ban = new Set(((opts && opts.exclude) || []).map(Number));
   const all = [...merged.values()]
     .filter(r => !ban.has(Number(r.id)))
@@ -743,19 +584,12 @@ function latest(lang, n) {
 
 module.exports = {
   open, reload, options, opt, optL, num, languages, i18nOn,
-  /* ★ PUB 必须导出（2026-12-04）：`feed.js` / `layout.js` / `views.js` 里有十几处
-     手写 SQL 直接查 contents，绕过了本文件的 30 处改造 —— 那些地方就是内容串站的口子。
-     导出之后，凡是查 contents 的地方都该拼 `D.PUB()`，不许再手写
-     `status='publish' AND deleted_at IS NULL`。 */
+  
   PUB,
-  /* ★ blogCond / metaCond 也导出（2026-12-04 博主后台）：
-     `admin-db.js` 是**另一条读路径**（写操作也走它），它不经过 PUB。
-     后台不加隔离的后果比前台严重得多：博主在「文章」里看见主站 266 篇，
-     点进去还能改、能删。所以后台必须拼**同一份**条件 —— 各写一份必然分叉。 */
+  
   blogCond: _blogCond,
   metaCond: _metaCond,
-  /* ★ cacheKey 必须导出（2026-12-04）：任何模块级 Map 缓存都要按博客分键，
-     否则就是"串站且自愈"的隐蔽 bug。详见上面 cacheKey 的注释。 */
+  
   cacheKey,
   listPosts, findBySlug, translations,
   metaBySlug, metaName, metaSlug, listByMeta, topByMeta, categories, tags, allTags, metasOf, factsOf,

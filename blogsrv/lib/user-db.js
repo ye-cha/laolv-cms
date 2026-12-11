@@ -115,7 +115,7 @@ function remember(me) {
          avatar=excluded.avatar, updated_at=excluded.updated_at`
     ).run(uid, String(me.username || '').slice(0, 120), String(me.nickname || me.username || '').slice(0, 120),
       String(me.avatar || '').slice(0, 300), now());
-  } catch (e) { /* 镜像失败不影响任何主流程 */ }
+  } catch (e) {  }
 }
 
 function findUidsByName(name) {
@@ -163,11 +163,7 @@ function listFavs(uid, limit = 200) {
   } catch (e) { return []; }
 }
 
-/* ★★ 计数与列表必须同口径（2026-12-11，P1-4 闸门抓出来的）：
-   原来这里只数 favorites 表，而 listFavs 会 JOIN contents 且只留 status='publish'。
-   于是侧栏徽标显示 3、点进去只有 2 条 —— 用户第一反应是"我的收藏丢了"。
-   计数存在的意义就是"点进去能看到这么多条"，所以两个口径必须逐字一致：
-   同样的 JOIN、同样的条件。 */
+
 function countFavs(uid) {
   try {
     return D.open().prepare(
@@ -196,7 +192,7 @@ function rememberView(uid, contentId) {
       `INSERT INTO user_views (user_id, content_id, viewed_at) VALUES (?,?,?)
        ON CONFLICT(user_id, content_id) DO UPDATE SET viewed_at=excluded.viewed_at`
     ).run(u, c, now());
-  } catch (e) { /* 见上：记录失败不影响阅读 */ }
+  } catch (e) {  }
 }
 
 function listViews(uid, limit = 30) {
@@ -347,7 +343,7 @@ function countUnread(uid) {
 function markAllRead(uid) {
   try {
     ensure().prepare('UPDATE notifications SET is_read=1 WHERE user_id=? AND is_read=0').run(Number(uid));
-  } catch (e) { /* 失败不报错：用户再点一次就行 */ }
+  } catch (e) {  }
 }
 
 
@@ -414,7 +410,7 @@ function counts(ids) {
         GROUP BY comment_id`
     ).all();
     for (const r of rows) out.set(Number(r.comment_id), { up: r.up || 0, down: r.down || 0 });
-  } catch (e) { /* 表不存在就都算 0，评论区不能因此坏掉 */ }
+  } catch (e) {  }
   return out;
 }
 
@@ -428,7 +424,7 @@ function myVotes(ids, voter) {
         WHERE voter=? AND comment_id IN (${list.join(',')})`
     ).all(voter);
     for (const r of rows) out.set(Number(r.comment_id), Number(r.value));
-  } catch (e) { /* 同上 */ }
+  } catch (e) {  }
   return out;
 }
 

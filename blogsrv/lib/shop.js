@@ -1,27 +1,5 @@
 'use strict';
-/* ============================================================================
-   交易内核（2026-12-03 · B5）
-   ----------------------------------------------------------------------------
-   老吕：「在线交易肯定要做，wordpress 最赚钱的插件和主题都是在线商店，
-          这也是我要变现的。」
 
-   ★★★ 一句话架构：**交易内核共用一套，只有"收钱那一步"按渠道分叉。**
-     商品 / 库存 / 优惠 / 订单 / 退款 / 对账 —— 全部与渠道无关，只有一份实现。
-     支付适配器只负责"把二维码给他 / 跳过去 / 收回调"，不认识订单表以外的东西。
-
-   ★★★ 三条不许破的规矩（每一条都是钱的事）：
-     1. **金额一律整数分**。0.1 + 0.2 !== 0.3，浮点在钱上是事故。
-     2. **库存三列 + 条件更新**。stock / stock_reserved / 可用 = stock - reserved。
-        下单用 `WHERE stock - stock_reserved >= ?` 抢锁，影响行数 0 就是超卖。
-     3. **回调先落库再处理**。pay_events 唯一索引挡住重复，
-        业务只认 pay_sessions.status 的跃迁。
-
-   ★★ 合规（见文档 4.6）：这一层**只做软件对接**。
-     钱从买家直接到部署方的商户号，我们不代收、不代付、不分账。
-     所以订单表里**故意没有** settle_to / owner_id / platform_fee 这类字段 ——
-     有它们就说明有人在设计"替别人收钱"，那是二清。
-     tools/check-shop-tenant.js 会扫这三个名字。
-   ========================================================================== */
 
 const ADB = () => require('./admin-db');
 
@@ -31,11 +9,6 @@ function ensureSchema() {
   if (_ready) return;
   const d = ADB().open();
   d.exec(`
-    /* ── 商品库存（单独一张小表，只放交易需要的三个数）───────────────
-       ★ 为什么商品价格在 content_values 而库存在这里：
-         价格是"内容的一部分"（前台要展示、要排序、要进列表），
-         库存是"交易状态"（会被下单/支付/退款频繁改，而且必须能原子更新）。
-         放一起会让"改价格"和"扣库存"抢同一行锁，高峰期直接互相等。 */
     CREATE TABLE IF NOT EXISTS product_stock (
       content_id  INTEGER PRIMARY KEY,
       stock       INTEGER NOT NULL DEFAULT 0,
@@ -43,7 +16,6 @@ function ensureSchema() {
       updated_at  TEXT
     );
 
-    /* ── 订单主表 ───────────────────────────────────────────────────── */
     CREATE TABLE IF NOT EXISTS orders (
       id              INTEGER PRIMARY KEY AUTOINCREMENT,
       order_no        TEXT NOT NULL UNIQUE,
@@ -72,10 +44,6 @@ function ensureSchema() {
     CREATE INDEX IF NOT EXISTS ix_orders_st  ON orders(status, id DESC);
     CREATE INDEX IF NOT EXISTS ix_orders_usr ON orders(user_id, id DESC);
 
-    /* ── 订单项（下单那一刻的快照）─────────────────────────────────────
-       ★ 必须存 title 与 price 的快照：商品改价、改名、下架之后，
-         历史订单要还原成"当时买的是什么、多少钱"。
-         只存 content_id 的话，客户三年前的订单会显示今天的新价格。 */
     CREATE TABLE IF NOT EXISTS order_items (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       order_id   INTEGER NOT NULL,
@@ -90,7 +58,6 @@ function ensureSchema() {
     );
     CREATE INDEX IF NOT EXISTS ix_oi_order ON order_items(order_id);
 
-    /* ── 支付会话（一个订单可以有多条：换渠道、超时重开）─────────────── */
     CREATE TABLE IF NOT EXISTS pay_sessions (
       id               INTEGER PRIMARY KEY AUTOINCREMENT,
       order_id         INTEGER NOT NULL,
@@ -107,7 +74,6 @@ function ensureSchema() {
     CREATE UNIQUE INDEX IF NOT EXISTS ux_ps_out ON pay_sessions(channel, out_trade_no);
     CREATE INDEX IF NOT EXISTS ix_ps_order ON pay_sessions(order_id);
 
-    /* ── 回调原文（★ 先落库再处理）──────────────────────────────────── */
     CREATE TABLE IF NOT EXISTS pay_events (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       channel    TEXT NOT NULL,
@@ -121,7 +87,6 @@ function ensureSchema() {
     );
     CREATE UNIQUE INDEX IF NOT EXISTS ux_pe ON pay_events(channel, event_key);
 
-    /* ── 退款 ───────────────────────────────────────────────────────── */
     CREATE TABLE IF NOT EXISTS refunds (
       id         INTEGER PRIMARY KEY AUTOINCREMENT,
       order_id   INTEGER NOT NULL,
@@ -138,13 +103,7 @@ function ensureSchema() {
   _ready = true;
 }
 
-/* ── 状态机（写死，不许扩展）───────────────────────────────────────────
-   pending 待付 → paid 已付 → shipped 已发 → done 完成
-   pending → closed 关闭（超时/客户取消）
-   paid → refunding 退款中 → refunded 已退
-   ★ 只有 pending 能关闭；paid 之后只能退款。
-     允许"已付直接关闭"就等于允许"付了钱不给货也不退"，那是纠纷。
-   ──────────────────────────────────────────────────────────────────── */
+
 const STATUS = {
   pending: { label: '待付款', next: ['paid', 'closed'] },
   paid: { label: '已付款', next: ['shipped', 'refunding'] },
@@ -160,17 +119,17 @@ function canGo(from, to) {
   return !!(s && s.next.includes(to));
 }
 
-/* ── 单号 ─────────────────────────────────────────────────────────────── */
+
 
 function orderNo() {
-  /* 展示给客户的单号：日期 + 6 位随机。不用自增 id —— 客户能据此猜出月销量。 */
+  
   const d = new Date(Date.now() + 8 * 3600 * 1000);
   const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
   const rnd = String(Math.floor(Math.random() * 900000) + 100000);
   return ymd + '-' + rnd;
 }
 
-/* ── 库存 ─────────────────────────────────────────────────────────────── */
+
 
 function stockOf(contentId) {
   ensureSchema();
@@ -201,16 +160,7 @@ function setStock(contentId, n) {
   } catch (e) { return { ok: false, err: e && e.message }; }
 }
 
-/**
- * 抢库存（下单）。
- *
- * ★★★ 这是整个交易系统里**唯一**必须原子操作的地方。
- *   两个人同时点最后一件：
- *     先查后改 → 两个都查到"还有 1"，两个都下单成功 → **超卖**。
- *     条件更新 → 一条 UPDATE，数据库保证只有一个能改了行 → 另一个影响行数 0。
- *
- * @returns {{ok:boolean, short?:number[]}} ok=false 时 short 是缺货的 content_id
- */
+
 function reserve(items) {
   ensureSchema();
   const d = ADB().open();
@@ -222,11 +172,11 @@ function reserve(items) {
       const id = Number(it.content_id) || 0;
       const qty = Math.max(1, Math.floor(Number(it.qty) || 1));
       if (!id) continue;
-      /* 没有库存行的商品 = 不限库存（虚拟商品/服务）。不建行就当作"管够"。 */
+      
       const has = d.prepare('SELECT content_id FROM product_stock WHERE content_id=?').get(id);
       if (!has) continue;
 
-      /* ★ 条件更新：可用不足就改不动，changes=0 */
+      
       const r = d.prepare(`UPDATE product_stock SET reserved = reserved + ?, updated_at = ?
         WHERE content_id = ? AND stock - reserved >= ?`).run(qty, now, id, qty);
       if (!r.changes) { short.push(id); break; }
@@ -235,20 +185,12 @@ function reserve(items) {
     d.exec('COMMIT');
     return { ok: true };
   } catch (e) {
-    try { d.exec('ROLLBACK'); } catch (e2) { /* 已在外 */ }
+    try { d.exec('ROLLBACK'); } catch (e2) {  }
     return { ok: false, short: [], err: e && e.message };
   }
 }
 
-/**
- * 支付成功：reserved 转成实扣（stock 减、reserved 减）。
- *
- * ★★ `inTx`：调用方已经开了事务时必须传 true（2026-12-03 踩到）。
- *   SQLite 不支持嵌套事务，内层再 BEGIN 会报
- *   **"cannot commit - no transaction is active"** —— 而这条错是内层 COMMIT 报的，
- *   外层 ROLLBACK 之后订单状态没改、库存也没动，
- *   表现是"点了发货没反应，日志里一句看不懂的错"。
- */
+
 function commitStock(items, inTx) {
   ensureSchema();
   const d = ADB().open();
@@ -261,8 +203,7 @@ function commitStock(items, inTx) {
       if (!id) continue;
       const has = d.prepare('SELECT content_id FROM product_stock WHERE content_id=?').get(id);
       if (!has) continue;
-      /* ★ reserved 可能因为重复回调已经减过，用 MAX(0,…) 兜住，不让它变负数。
-         负数会让"可用 = stock - reserved"虚高，等于凭空多出货。 */
+      
       d.prepare(`UPDATE product_stock SET
         stock = MAX(0, stock - ?),
         reserved = MAX(0, reserved - ?),
@@ -271,12 +212,12 @@ function commitStock(items, inTx) {
     if (!inTx) d.exec('COMMIT');
     return { ok: true };
   } catch (e) {
-    if (!inTx) { try { d.exec('ROLLBACK'); } catch (e2) { /* 已在外 */ } }
+    if (!inTx) { try { d.exec('ROLLBACK'); } catch (e2) {  } }
     return { ok: false, err: e && e.message };
   }
 }
 
-/** 关闭订单：只释放锁定，不动 stock。`inTx` 同上。 */
+
 function releaseStock(items, inTx) {
   ensureSchema();
   const d = ADB().open();
@@ -293,14 +234,14 @@ function releaseStock(items, inTx) {
     if (!inTx) d.exec('COMMIT');
     return { ok: true };
   } catch (e) {
-    if (!inTx) { try { d.exec('ROLLBACK'); } catch (e2) { /* 已在外 */ } }
+    if (!inTx) { try { d.exec('ROLLBACK'); } catch (e2) {  } }
     return { ok: false, err: e && e.message };
   }
 }
 
-/* ── 金额工具（只在这里算钱）─────────────────────────────────────────── */
 
-/** "88.5" / "¥88.5" / 88.5 → 8850 分 */
+
+
 function yuanToFen(v) {
   const s = String(v == null ? '' : v).replace(/[^\d.\-]/g, '');
   if (!s) return 0;
@@ -309,25 +250,17 @@ function yuanToFen(v) {
   return Math.round(n * 100);
 }
 
-/** 8850 分 → "88.50" */
+
 function fenToYuan(fen) {
   const n = Number(fen) || 0;
   return (n / 100).toFixed(2);
 }
 
-/* ── 订单 ─────────────────────────────────────────────────────────────── */
+
 
 const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 
-/**
- * 下单。
- *
- * @param {{items:[{content_id,qty,price,title,sku,spec,kind}], ship:{...}, coupon, remark, user_id, ip, ua}} o
- * @returns {{ok, order_no, order_id, short?, err?}}
- *
- * ★ 顺序很重要：先算钱 → 抢库存 → 写订单。任何一步失败都回滚库存。
- *   反过来（先写订单再抢库存）会出现"有订单但没货"的记录，客户投诉时查不清。
- */
+
 function createOrder(o) {
   ensureSchema();
   const opt = o || {};
@@ -335,7 +268,7 @@ function createOrder(o) {
   if (!items.length) return { ok: false, err: '购物车是空的' };
 
   const d = ADB().open();
-  /* ① 算钱：全部用分 */
+  
   let goods = 0;
   const rows = items.map(x => {
     const price = Math.max(0, Math.floor(Number(x.price) || 0));
@@ -349,17 +282,17 @@ function createOrder(o) {
     };
   });
   const ship = Math.max(0, Math.floor(Number(opt.amount_ship) || 0));
-  /* 优惠：由 coupons 模块算好传进来（这里只校验不超过商品小计） */
+  
   const discount = Math.min(goods, Math.max(0, Math.floor(Number(opt.amount_discount) || 0)));
   const total = Math.max(0, goods + ship - discount);
 
-  /* ② 抢库存 —— 失败立刻回，不写订单 */
+  
   const r = reserve(rows);
   if (!r.ok) {
     return { ok: false, err: '库存不足', short: r.short || [], err2: r.err };
   }
 
-  /* ③ 写订单 + 订单项（一个事务，缺一条就是脏数据） */
+  
   try {
     d.exec('BEGIN IMMEDIATE');
     const no = orderNo();
@@ -387,8 +320,8 @@ function createOrder(o) {
     d.exec('COMMIT');
     return { ok: true, order_id: orderId, order_no: no, amount_total: total };
   } catch (e) {
-    try { d.exec('ROLLBACK'); } catch (e2) { /* 已在外 */ }
-    /* ★ 订单没写成，库存必须还回去 —— 不然这件货永远卡在"已锁定但没人买" */
+    try { d.exec('ROLLBACK'); } catch (e2) {  }
+    
     releaseStock(rows);
     return { ok: false, err: '下单失败：' + (e && e.message) };
   }
@@ -436,14 +369,7 @@ function listOrders(q) {
   return { rows, total, page, per, pages: Math.max(1, Math.ceil(total / per)) };
 }
 
-/**
- * 改订单状态。
- *
- * ★★★ 这里是"付了钱没减库存"的唯一防线：
- *   pending → paid 这一个跃迁必须在**一个事务**里同时做完四件事：
- *     ① 改 status ② 减 stock ③ 减 reserved ④ 写 paid_at
- *   缺一项就会出现"钱收了、库存没动"（越卖越多）或"库存动了、状态没改"（重复收钱）。
- */
+
 function setStatus(orderId, to, extra) {
   ensureSchema();
   const id = Number(orderId) || 0;
@@ -460,7 +386,7 @@ function setStatus(orderId, to, extra) {
 
   try {
     d.exec('BEGIN IMMEDIATE');
-    /* 条件更新：只有当前状态还是 cur.status 才改（防并发：两个人同时点发货） */
+    
     const sets = ['status=?'];
     const args = [to];
     if (to === 'paid') { sets.push('paid_at=?', 'amount_paid=?', 'channel=?'); args.push(t, Number(ex.amount_paid) || cur.amount_total, String(ex.channel || cur.channel || '')); }
@@ -476,15 +402,15 @@ function setStatus(orderId, to, extra) {
 
     const items = d.prepare('SELECT content_id,qty FROM order_items WHERE order_id=?').all(id);
 
-    /* ★ 传 true：已经在上面 BEGIN IMMEDIATE 里了，内层不能再开事务 */
+    
     if (to === 'paid') commitStock(items, true);
     if (to === 'closed' && cur.status === 'pending') releaseStock(items, true);
-    /* 退款：默认不回滚库存（客户可能已经拆封）；要回滚由调用方显式加库存 */
+    
 
     d.exec('COMMIT');
     return { ok: true };
   } catch (e) {
-    try { d.exec('ROLLBACK'); } catch (e2) { /* 已在外 */ }
+    try { d.exec('ROLLBACK'); } catch (e2) {  }
     return { ok: false, err: e && e.message };
   }
 }

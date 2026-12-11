@@ -1,19 +1,6 @@
-/* laolv style · 色系：墨 Ink（黑）
-   ----------------------------------------------------------------------------
-   只覆盖色 token 与**两处排版口味**（正文衬线、列表标题常驻下划线），
-   结构一行都不改 —— 版式还是 themes/laolv/theme.css。
 
-   与其它色系的差别不只是"变黑"：
-     · 纸不是纯白（#fdfcfa），纯白在夜里刺眼
-     · 顶栏与页脚转墨色（--head-bg / --foot-bg 两个变量就是为它留的；
-       不能把 .hd 绑在 --brand 上 —— --brand 在墨色系里是朱砂，不是底）
-     · 正文用衬线（汉字在衬线里更像印刷），界面仍用无衬线
-     · 唯一的高饱和留给朱砂，一屏不超过五六处
-
-   实测：--brand-ink #8c2f24 在纸底 8.04:1；白字在 #232019 上 13.5:1。
-*/
 :root {
-  /* 纸与墨 */
+  
   --bg:        #fdfcfa;
   --panel:     #fffefc;
   --card:      #fffefc;
@@ -23,14 +10,14 @@
   --ink3:      #6f6a61;
   --ink4:      #a09a90;
 
-  /* 线：偏暖的灰，冷灰在纸上发青 */
+  
   --line:      #e7e3db;
   --line-dot:  #ddd8cf;
   --line2:     #f0ece4;
   --line3:     #f6f2ea;
   --box-line:  #e7e3db;
 
-  /* 朱砂：品牌色从蓝换成朱，只用于可点与强调 */
+  
   --brand:      #a63a2b;
   --brand-deep: #8c2f24;
   --brand-ink:  #8c2f24;
@@ -40,12 +27,12 @@
   --brand-soft: rgba(166, 58, 43, .03);
   --brand-line: rgba(166, 58, 43, .18);
 
-  /* 顶栏与页脚：墨色，不是朱砂 */
+  
   --head-bg:    #232019;
   --foot-bg:    #232019;
   --cover-grad: linear-gradient(135deg, #f6f1e8, #e9e2d5);
 
-  /* 暖色降一档，避免和朱砂撞 */
+  
   --warm:      #8a5a14;
   --warm-dim:  #fdf6e6;
   --warm-line: #eadfc4;
@@ -54,7 +41,6 @@
                 "Times New Roman", serif;
 }
 
-/* ── 身份卡封面：蓝渐变在纸墨里没有位置，换成比卡片略深的纸 + 暖灰点阵 ── */
 .au-cover {
   background:
     radial-gradient(circle at 1px 1px, rgba(120, 105, 88, .17) 1px, transparent 0) 0 0 / 10px 10px,
@@ -62,7 +48,6 @@
 }
 .au-av { box-shadow: 0 0 0 4px #fffefc; background: #fffefc; }
 
-/* ── 正文：衬线 + 更松的行距（16 字/行以下别用衬线，17.5px 是下限） ── */
 .article-content, .article-inner .content {
   font-family: Georgia, "Times New Roman", "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
   font-size: 17.5px;
@@ -73,7 +58,6 @@
 .article-content h2 { border-bottom: 1px solid var(--line2); padding-bottom: .35em; }
 .article-content h2, .article-content h3 { font-family: var(--font-sans); }
 
-/* ── 列表标题：常驻细下划线，静止态就看得出可点 ── */
 .post .post-title a, .post-title a {
   color: var(--ink);
   border-bottom: 1px solid var(--line);
@@ -83,7 +67,6 @@
   border-bottom-color: var(--brand);
 }
 
-/* ── 标签：从米黄改成纸色描边，把唯一的高饱和留给朱砂 ── */
 .tag, .chip {
   background: #fffefc;
   border-color: var(--line);
@@ -95,14 +78,12 @@
   color: var(--brand-ink);
 }
 
-/* ── 引用块跟着换：去掉蓝虚线框，改左侧实线 ── */
 .article-content blockquote, .article-content .quote {
   border-left: 3px solid var(--line);
   background: transparent;
   color: var(--ink2);
 }
 
-/* ── 打印：墨与纸，去掉一切装饰 ── */
 @media print {
   .hd, .ft, .article-side, .sidebar, .pager { display: none !important; }
   body { background: #fff; }

@@ -1,10 +1,7 @@
-/* AUTO-GENERATED from blogsrv/public (4b191859835a) — 不要直接改这个文件。
- * 改图标：先跑 blogsrv/tools/make-favicon.js 生成整套，再跑 node shared/gen-icons.js */
+
 
 'use strict';
-/** 图标与品牌标记（生成物，见文件头）。
- *  key = 对外路径，value = [Content-Type, base64]
- */
+
 const FILES = {
   "/favicon.ico": [
     "image/x-icon",
@@ -78,7 +75,7 @@ const FILES = {
 
 const cache = new Map();
 
-/** 取二进制（首次访问解码，之后常驻） */
+
 function get(p) {
   const hit = FILES[p];
   if (!hit) return null;
@@ -87,11 +84,8 @@ function get(p) {
   return { type: hit[0], body: buf };
 }
 
-/** 所有图标 <link> —— 四站 head 里必须是同一份，手机加到桌面的图标才会一样 */
-/* ★ 带 ?v= 是必须的：图标是固定路径，浏览器和 CDN 都会长期缓存。
-   2026-11-24 换图标时，统计站的 /favicon.ico 被边缘节点按旧的 max-age=604800
-   一直发旧的（返回的还是 svg），用户看到的仍是错图标。带版本号等于换了个新地址，
-   两层缓存都绕开。 */
+
+
 const V = '4b191859835a';
 const HEAD_LINKS = [
   '<link rel="icon" href="/favicon.ico?v=' + V + '" sizes="48x48">',
@@ -100,10 +94,7 @@ const HEAD_LINKS = [
   '<meta name="theme-color" content="#1690ff">',
 ].join('\n');
 
-/**
- * 接管图标请求：命中返回 true（已写出响应），未命中返回 false 让调用方继续路由。
- * 各站调用点放在静态资源分支最前面一行即可。
- */
+
 function serve(res, pathname) {
   const f = get(pathname);
   if (!f) return false;
@@ -111,7 +102,7 @@ function serve(res, pathname) {
   const h = {
     'Content-Type': f.type,
     'Content-Length': f.body.length,
-    // 换图时文件名不变，用 ETag + 一周缓存兜住；带 ?v= 时视为永久
+    
     'ETag': etag,
     'Cache-Control': 'public, max-age=604800',
   };

@@ -1,35 +1,9 @@
 'use strict';
-/* ============================================================================
-   茶客 · 七类茶业主体落地页（2026-12-07 老吕第 3 条：「直接 /chalou，这种」）
-   ----------------------------------------------------------------------------
-   七个短地址，一页讲清一件事：
 
-     /chaqi      茶企      品牌 / 厂牌        产品库 + 询价收件箱
-     /chachang   茶厂      初制 / 精制        批次与溯源
-     /chadian    茶店      零售 / 批发        库存 + 会员
-     /chaguan    茶馆      散座为主           茶位预约 + 茶单
-     /chalou     茶楼      包间为主           包间排期 + 开台 + 最低消费
-     /chahuosuo  茶会所    会员制             活动报名 + 存茶
-     /charen     茶人      个人 / 工作室      个人站 + 茶评 + 课程
-
-   ★★ 三条写法上的约定（都是踩过之后定的）：
-     ① 不吹。每个功能后面必须标状态：现在就能用 / 在建 / 不做。
-        「不做」也要写出来 —— 让人等到一半才发现没有，比一开始就不给更伤。
-     ② 流程按真实门店的动线排，每一步写清「在哪儿点」，
-        不是罗列功能名。茶楼那十步，就是一间店的真实一天。
-     ③ 数字必须能验证：5 套版式、5 类内容、4 张表单全是**现算**的
-        （THEMES.length / TYPES / forms()），不写死在文案里。
-        文案里写死的数字，改代码的人一定会忘。
-
-   ★ 为什么不把七页做成七个函数：文案占九成，模板只占一成。
-     一份模板 + 七组数据，改版式只改一处；复制七份的话，
-     改一个间距要改七次，漏一处就七个页面长得不一样。
-   ========================================================================== */
 
 const { esc } = require('./md');
 
-/* ── 现算的三个数字 ────────────────────────────────────────────────────
-   ★ 每个 try 单独包：某天 corp 模块报错，不该让整页 500 —— 少一个数字而已。 */
+
 function counts() {
   const out = { themes: 0, types: 0, forms: 0 };
   try { out.themes = (require('./corp-theme').THEMES || []).length; } catch (e) { out.themes = 0; }
@@ -38,22 +12,20 @@ function counts() {
     out.types = Object.keys(C.TYPES || {}).length;
     out.forms = (C.forms(true) || [])
       .filter(f => f && f.key && !String(f.key).startsWith('_')).length;
-  } catch (e) { /* 保持 0，下面按 0 隐藏 */ }
+  } catch (e) {  }
   return out;
 }
 
-/* ── 状态标记 ────────────────────────────────────────────────────────────
-   have 现在就能用 · soon 在建 · no 不做
-   ★ 三个都写文字，不只靠颜色 —— 色弱的人、黑白打印都还看得懂。 */
+
 const ST = {
   have: { t: '现在就能用', c: 'have' },
   soon: { t: '在建', c: 'soon' },
   no: { t: '不做', c: 'no' },
 };
 
-/* ── 七组文案 ───────────────────────────────────────────────────────────── */
+
 const SEGS = [
-  /* ═══ 1. 茶企 ═══════════════════════════════════════════════════════ */
+  
   {
     key: 'chaqi', name: '茶企', tag: '品牌方',
     kicker: '品牌 / 厂牌 · 10–200 人',
@@ -92,7 +64,7 @@ const SEGS = [
     end: { h: '先把三款主打茶录进去', p: '不用先想好版面。开完进去，录三款茶、写一段介绍，站就能发给客户了。' },
   },
 
-  /* ═══ 2. 茶厂 ═══════════════════════════════════════════════════════ */
+  
   {
     key: 'chachang', name: '茶厂', tag: '初制 / 精制',
     kicker: '初制 / 精制 · 20–300 人',
@@ -131,7 +103,7 @@ const SEGS = [
     end: { h: '把今年春茶录进去试试', p: '一个批次录完，你就知道明年该留哪些字段了。录错能改，删了能恢复。' },
   },
 
-  /* ═══ 3. 茶店 ═══════════════════════════════════════════════════════ */
+  
   {
     key: 'chadian', name: '茶店', tag: '零售 / 批发',
     kicker: '零售 / 批发 · 1–10 人',
@@ -174,7 +146,7 @@ const SEGS = [
     end: { h: '先把在卖的十款上上去', p: '十款就够了 —— 客户进来能翻，比「敬请期待」强一百倍。' },
   },
 
-  /* ═══ 4. 茶馆 ═══════════════════════════════════════════════════════ */
+  
   {
     key: 'chaguan', name: '茶馆', tag: '散座为主',
     kicker: '散座为主 · 1–3 店',
@@ -222,7 +194,7 @@ const SEGS = [
     end: { h: '先免费开个门面页', p: '茶位预约、点单、储值已经在同一个后台里了：先建台位，再打开 /booking 给自己订一次试试。' },
   },
 
-  /* ═══ 5. 茶楼 ═══════════════════════════════════════════════════════ */
+  
   {
     key: 'chalou', name: '茶楼', tag: '包间为主',
     kicker: '包间为主 · 1–5 店',
@@ -275,7 +247,7 @@ const SEGS = [
     end: { h: '先把包间在后台建出来', p: '五间包间、每间的每小时价和最低消费，填完打开 /booking 看一眼 —— 这一套现在就能跑。' },
   },
 
-  /* ═══ 6. 茶会所 ═══════════════════════════════════════════════════════ */
+  
   {
     key: 'chahuosuo', name: '茶会所', tag: '会员制',
     kicker: '会员制 · 1–2 处',
@@ -323,7 +295,7 @@ const SEGS = [
     end: { h: '先发一场茶会的报名页', p: '下一场茶会就用它报名，看看比接龙省多少事。' },
   },
 
-  /* ═══ 7. 茶人 ═══════════════════════════════════════════════════════ */
+  
   {
     key: 'charen', name: '茶人', tag: '个人 / 工作室',
     kicker: '个人 / 工作室 · 1 人',
@@ -366,7 +338,7 @@ const SEGS = [
 const MAP = {};
 SEGS.forEach(s => { MAP[s.key] = s; });
 
-/* ── 七类互链（也是内链，搜索引擎靠它认这一组页）────────────────────── */
+
 function tabs(cur) {
   const li = SEGS.map(s => (s.key === cur
     ? `<span aria-current="page">${esc(s.name)}</span>`
@@ -374,13 +346,13 @@ function tabs(cur) {
   return `<nav class="sg-tabs" aria-label="七类茶业主体">${li}</nav>`;
 }
 
-/* ── 状态徽标 ───────────────────────────────────────────────────────── */
+
 function badge(k) {
   const st = ST[k] || ST.no;
   return `<span class="sg-st ${st.c}">${esc(st.t)}</span>`;
 }
 
-/* ── 组装一页 ───────────────────────────────────────────────────────── */
+
 function build(s, c) {
   const nums = [
     c.themes ? `<b>${c.themes}</b> 套版式` : '',
@@ -495,11 +467,7 @@ function build(s, c) {
   return body;
 }
 
-/* ── 样式 ───────────────────────────────────────────────────────────────
-   ★ 变量全部带兜底值：某个调色板少一个 --xxx 时，声明不会整条作废
-     （var() 指向未定义变量 = 这条声明直接丢，不是回落）。
-   ★ 断点 720px：桌面宽 920，窄屏卡片化。920 在 768 的 iPad 竖屏上放得下，
-     所以这里不用 900 那一档（那一档是给带侧栏的正文页用的）。 */
+
 const CSS = `
 .sg-wrap{max-width:920px;margin:0 auto;padding:18px var(--pad,20px) 64px}
 .sg-crumb{font-size:12.5px;line-height:1.6;color:var(--ink4,#98a2ad);margin:0 0 14px}
@@ -536,9 +504,6 @@ background:var(--brand-soft,#f8fcfe);color:var(--brand-ink,#1f6ad4)}
 .sg-note strong{color:var(--ink2,#454d57);font-weight:600}
 .sg-note b{color:var(--ink2,#454d57);font-weight:700}
 .sg-note i{font-style:normal;margin:0 4px;color:var(--line,#dfe3e9)}
-/* 三条硬承诺（2026-12-07）：比正文小一档但比注脚重一档 ——
-   ★ 用 13px 而不是 12.5px：这三句话是这一屏最该被读到的内容，
-     跟注脚一样小就等于没写。行高 2 让三条在窄屏上折行后仍然成组。 */
 .sg-note.sg-hard{margin:10px 0 0;font-size:13px;line-height:2;color:var(--ink3,#6b7480);max-width:64em}
 .sg-note.sg-hard b{color:var(--ink,#14181d);font-weight:700}
 .sg-note.sg-hard i{color:var(--line,#dfe3e9);margin:0 7px}
@@ -610,7 +575,6 @@ border:1px solid var(--line,#dfe3e9)}
   .sg-h2{font-size:18px}
   .sg-btn{height:46px;padding:0 16px;font-size:14.5px;flex:1 1 auto}
   .sg-btn.ghost{flex:0 0 auto}
-  /* 表格在窄屏收成卡片：四列横排在 320px 上必然溢出 */
   .sg-table,.sg-table tbody,.sg-table tr,.sg-table td{display:block;width:100%}
   .sg-table thead{display:none}
   .sg-table tr{padding:12px 0;border-bottom:1px solid var(--line,#dfe3e9)}
@@ -627,11 +591,11 @@ border:1px solid var(--line,#dfe3e9)}
 }
 `;
 
-/* ── 出口 ───────────────────────────────────────────────────────────── */
+
 function page(o) {
   const slug = String((o && o.slug) || '').trim().toLowerCase();
   const s = MAP[slug];
-  if (!s) return null;          /* 未知 slug 交回上层 404 */
+  if (!s) return null;          
   const c = counts();
   const body = build(s, c);
   return {
@@ -639,7 +603,7 @@ function page(o) {
     title: `${s.name}网站与${s.tag}专用功能 · 免费开通`,
     desc: String(s.lead).replace(/<[^>]+>/g, '').slice(0, 80),
     css: CSS,
-    noSide: true,               /* ★ 落地页不挂侧栏：一屏读到底，读完就点开通 */
+    noSide: true,               
     pageType: 'segment',
   };
 }

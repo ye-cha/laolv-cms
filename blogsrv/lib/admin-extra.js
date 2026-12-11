@@ -257,6 +257,9 @@ function modulesPage(ctx) {
   const err = q.get('err') || '';
 
   const installed = new Set(r.installed);
+  const CH = { bbs: 'forum', stat: 'stat', corp: 'corp', blog: 'blog' };
+  const jobId = String(q.get('job') || '').replace(/[^a-f0-9]/g, '');
+  const modKey = String(q.get('mod') || '').replace(/[^a-z]/g, '');
 
   const card = (m, on) => {
     const st = status[m.key];
@@ -289,13 +292,18 @@ function modulesPage(ctx) {
                <button type="submit" class="abtn abtn-ghost abtn-sm">卸载</button>
              </form>
              <p class="amuted asmall" style="margin:8px 0 0">卸载<b>不删数据</b>：库文件原地不动，重新装上原来的数据全在。</p>`
-          : `<form method="post" action="/admin/modules/do" class="ainline">
+          : `<form method="post" action="/admin/modules/do" class="ainline" data-plain="${esc(m.key)}">
                <input type="hidden" name="op" value="install">
                <input type="hidden" name="key" value="${esc(m.key)}">
-               <button type="submit" class="abtn abtn-sm">安装</button>
+               <button type="submit" class="abtn abtn-sm">只启用菜单</button>
              </form>
-             <p class="amuted asmall" style="margin:8px 0 0">
-               这里只把模块启用到后台菜单。服务本身（容器/域名）要先按上面「需要什么」部署好。
+             <form method="post" action="/admin/modules/deploy" class="ainline" data-deploy="${esc(CH[m.key] || '')}" hidden>
+               <input type="hidden" name="key" value="${esc(m.key)}">
+               <button type="submit" class="abtn abtn-sm abtn-primary">一键安装</button>
+             </form>
+             <p class="amuted asmall adep-note" style="margin:8px 0 0">
+               一键安装会下载这个频道的包、校验、解到 <code>channels/</code>、起容器，再启用菜单。
+               安装器没开时只能用左边这个（服务要你自己部署）。
              </p>`}
     </div>
   </div>
@@ -315,6 +323,117 @@ ${err ? notice('err', err) : ''}
 
 ${r.configBroken ? notice('err', '配置文件读不了，已按"全部安装"处理：' + r.configBroken) : ''}
 
+<section class="acard" id="insCard">
+  <div class="acard-h"><h2>在线安装频道</h2><span class="amuted" id="insTag">正在检查安装器…</span></div>
+  <div class="acard-b">
+    <p class="amuted asmall" style="margin:0 0 12px;line-height:1.75">
+      装一个频道只做四件事：下载官方包 → 校验 sha256 → 解到 <code>channels/</code> → 起容器。
+      不动你现有的数据；卸载容器时库文件原地保留，重新装上数据还在。
+    </p>
+    <div id="insList"></div>
+    <p class="amuted asmall" id="insHint" style="margin:12px 0 0;line-height:1.75"></p>
+  </div>
+</section>
+
+${jobId ? `<section class="acard" id="jobCard" data-job="${esc(jobId)}" data-mod="${esc(modKey)}">
+  <div class="acard-h"><h2>正在安装</h2><span class="amuted" id="jobTag">进行中…</span></div>
+  <div class="acard-b">
+    <pre class="acode" id="jobLog" style="max-height:320px;overflow:auto;white-space:pre-wrap"></pre>
+    <form method="post" action="/admin/modules/do" id="jobEnable" hidden>
+      <input type="hidden" name="op" value="install">
+      <input type="hidden" name="key" value="${esc(modKey)}">
+    </form>
+  </div>
+</section>
+<script>
+(function(){
+  var card = document.getElementById('jobCard');
+  if (!card) return;
+  var id = card.getAttribute('data-job'), mod = card.getAttribute('data-mod');
+  var log = document.getElementById('jobLog'), tag = document.getElementById('jobTag');
+  var n = 0;
+  function tick(){
+    fetch('/admin/modules/job?id=' + encodeURIComponent(id), {credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j || j.ok === false) { tag.textContent = '读取失败：' + ((j && j.err) || ''); return; }
+        log.textContent = (j.log || []).join('\\n');
+        log.scrollTop = log.scrollHeight;
+        if (j.done) {
+          tag.textContent = j.ok ? '装好了，正在启用菜单…' : '失败';
+          if (j.ok) { document.getElementById('jobEnable').submit(); return; }
+          if (j.err) log.textContent += '\\n\\n错误：' + j.err;
+          return;
+        }
+        if (++n < 150) setTimeout(tick, 2000);
+      })
+      .catch(function(){ if (++n < 150) setTimeout(tick, 3000); });
+  }
+  tick();
+})();
+</script>` : ''}
+
+<script>
+(function(){
+  var box = document.getElementById('insList'), tag = document.getElementById('insTag'), hint = document.getElementById('insHint');
+  if (!box) return;
+  var CH = {blog:'blog', bbs:'forum', stat:'stat', corp:'corp'};
+  function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  fetch('/admin/modules/state', {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(s){
+      if (!s || !s.online) {
+        tag.textContent = '安装器未开启';
+        hint.innerHTML = '要一键安装，先在服务器上执行一次 <code>./laolvctl web-install on</code>（会起一个只在内网、挂 docker socket 的安装器容器），刷新本页即可。';
+        var p = el('p','amuted asmall','安装器没开时，上面每个「只启用菜单」照样能用 —— 只是服务要你自己部署。');
+        box.appendChild(p);
+        document.querySelectorAll('form[data-deploy]').forEach(function(f){ f.hidden = true; });
+        return;
+      }
+      tag.textContent = '安装器在线 ' + (s.version || '') + (s.busy ? ' · 正在装另一个' : '');
+      var cat = (s.catalog && s.catalog.channels) || {};
+      var inst = {};
+      (s.installed || []).forEach(function(x){ inst[x.key] = x; });
+      var any = false;
+      Object.keys(cat).forEach(function(k){
+        var ch = cat[k];
+        var mine = inst[k];
+        var row = el('div','ains-row');
+        var left = el('div','ains-l');
+        left.appendChild(el('b', null, ch.name));
+        left.appendChild(el('span','amuted asmall','  ' + (mine ? '已装 v' + (mine.version||'') : ch.asset)));
+        row.appendChild(left);
+        var right = el('div','ains-r');
+        if (mine) {
+          right.appendChild(el('span','atag publish','已安装'));
+        } else {
+          var b = el('button','abtn abtn-sm abtn-primary','安装');
+          b.type = 'button';
+          b.onclick = function(){
+            b.disabled = true; b.textContent = '安装中…';
+            fetch('/admin/modules/deploy', {method:'POST', credentials:'same-origin',
+              headers:{'content-type':'application/x-www-form-urlencoded'},
+              body:'key=' + encodeURIComponent(CH[k] || k)})
+              .then(function(r){ return r.json(); })
+              .then(function(j){
+                if (j && j.ok) { location.href = '/admin/modules?job=' + encodeURIComponent(j.id) + '&mod=' + encodeURIComponent(j.mod); }
+                else { b.disabled = false; b.textContent = '安装'; alert('没启动：' + ((j && j.err) || '未知原因')); }
+              })
+              .catch(function(e){ b.disabled = false; b.textContent = '安装'; alert('请求失败：' + e); });
+          };
+          right.appendChild(b);
+        }
+        row.appendChild(right);
+        box.appendChild(row);
+        any = true;
+      });
+      if (!any) hint.textContent = '频道目录是空的（channels/catalog.json 没读到）。';
+      else hint.innerHTML = '装完的服务只绑 <code>127.0.0.1</code>；要让外网访问，按 README 把域名加到 Caddy，或直接用反向代理指到对应端口。';
+    })
+    .catch(function(){ tag.textContent = '安装器不可达'; });
+})();
+</script>
+
 <section class="acard">
   <div class="acard-h"><h2>安装状态从哪来</h2></div>
   <div class="acard-b">
@@ -329,8 +448,9 @@ ${r.configBroken ? notice('err', '配置文件读不了，已按"全部安装"�
       ${r.added.length ? `<dt>自动补的依赖</dt><dd>${r.added.map(k => esc((I.MODULES[k] || {}).name || k)).join('、')}（你装了依赖它的模块）</dd>` : ''}
     </dl>
     <p class="amuted asmall" style="margin:14px 0 0;line-height:1.75">
-      ★ 在这里装/卸会立刻生效（不用重启），但只影响<b>后台菜单与路由</b>。
-      服务本身要不要跑，是部署的事 —— 两者分开，才不会被一次探测失败误判成"没装"。
+      两种装法要分清：<b>启用菜单</b>只改后台与路由，服务要你自己部署；
+      <b>一键安装</b>是把频道包下载下来、起好容器再启用菜单（需要安装器在线）。
+      两者分开，才不会因为一次探测失败就把"装了"判成"没装"。
     </p>
   </div>
 </section>
@@ -399,16 +519,7 @@ ${offList || '<div class="aempty"><p>所有模块都装上了。</p></div>'}`;
   return { title: '模块管理', active: 'modules', body, wide: true, currentPath: '/admin/modules' };
 }
 
-/**
- * 「被自动隐藏的菜单」卡片（2026-12-03）
- *
- * ★ 为什么需要：`hideWith` 是**猜**的 —— 我们判断"装了企业站就有专页，
- *   博客的页面是重复入口"就把它藏了。但客户可能就是要两个都有
- *   （比如博客的页面在 `/pages`，企业站的专页在 `/doc/`，前台位置不同）。
- *   藏了不告诉人，他会以为"页面功能没了"。
- * ⇒ 列出来，一句话解释为什么藏，一个按钮强制显示。
- *   写进 options.admin.menu_force，下次生成菜单时 force 集合里就有它。
- */
+
 function hiddenCard(ctx) {
   const D = require('./db');
   const I = require('./installed');
@@ -418,11 +529,7 @@ function hiddenCard(ctx) {
     if (raw) force = raw.split(',').map(x => x.trim()).filter(Boolean);
   } catch (e) { force = []; }
 
-  /* force 里的项不该再算"被隐藏"，但要在卡片里列出来（让客户能取消）
-     ★ inUse 必须与侧栏用同一份判断（2026-12-03）：
-       侧栏因为这些项"在用"而不隐藏，卡片却还把它们列成"被隐藏" ——
-       客户会点了"强制显示"，然后发现菜单里本来就在，以为后台坏了。
-       两处算同一件事，就要调同一个函数。 */
+  
   const r = I.resolve();
   let inUse = [];
   try {

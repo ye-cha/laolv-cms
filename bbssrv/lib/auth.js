@@ -5,26 +5,14 @@ const https = require('https');
 
 const ACCOUNTD = (process.env.ACCOUNTD || 'http://127.0.0.1:3200').replace(/\/$/, '');
 
-/**
- * ★ 本地账号（2026-11-30）
- * ---------------------------------------------------------------------------
- * 七频道的论坛把"我是谁"问 `ACCOUNTD/api/session`（laolv 的账号中心）。
- * 独立站（kangri.org）用本地账号：`content.db` 的 `users` + `sessions` 表，
- * cookie 同样是 `lvsess`。同一个 cookie 名、同一套语义，只是查的地方不同。
- *
- * 所以这里只做一件事：`AUTH_LOCAL=1` 时，直接查本库，不发 HTTP。
- * ★ 表结构与哈希算法由 `blogsrv/lib/local-auth.js` 定义，这里只读会话 → 用户，
- *   不重复实现密码校验（论坛不校验密码，登录发生在博客侧）。
- */
+
 const AUTH_LOCAL = String(process.env.AUTH_LOCAL || '') === '1';
 let _la = null;
 function localAuth() {
   if (_la !== null) return _la;
   try { _la = require('./local-auth-readonly'); } catch (e) {
     _la = false;
-    /* ★ 这里原来是静默的：加载失败 → 所有登录态变 null → 页头永远是"注册"，
-       而日志里一个字都没有，看起来像"cookie 没带过来"。
-       AUTH_LOCAL=1 的站一旦走到这里，等于全站退化成匿名 —— 必须留痕。 */
+    
     console.error('[auth] local-auth-readonly 加载失败（本站登录态将全部为空）：'
       + (e && e.message));
   }
@@ -33,7 +21,7 @@ function localAuth() {
 const TIMEOUT = Number(process.env.AUTH_TIMEOUT_MS || 800);
 const TTL = 15000;
 
-const cache = new Map();   // token → { at, user }
+const cache = new Map();   
 
 function cookieOf(req, name) {
   const raw = req.headers.cookie || '';
@@ -41,16 +29,7 @@ function cookieOf(req, name) {
   return m ? decodeURIComponent(m[1]) : '';
 }
 
-/**
- * ★ 取会话 token（2026-11-30）
- * ---------------------------------------------------------------------------
- * 浏览器里可能同时存在**两个 lvsess**：一个是早年 accountd 留下的 32 位，
- * 一个是本地账号签发的 64 位（32 字节 hex）。`cookieOf()` 按出现顺序取第一个，
- * 于是拿到老值 → 查会话失败 → 在论坛里永远是「访客」。
- * （博客侧没这个病：它的正则要求 `[0-9a-f]{64}`，老值不匹配会自动往后找。）
- *
- * 这里用同一条规则：**只认 64 位 hex**，没有就说明确实没登录。
- */
+
 function sessionToken(req) {
   const raw = String(req.headers.cookie || '');
   const m = raw.match(/(?:^|;\s*)lvsess=([0-9a-f]{64})/);
@@ -95,7 +74,7 @@ async function whoami(req) {
   const now = Date.now();
   if (hit && now - hit.at < TTL) return hit.user;
 
-  /* ★ 本地账号：直接查本库，不跨网问账号中心。 */
+  
   if (AUTH_LOCAL) {
     const LA = localAuth();
     const u = LA ? LA.userOf(token) : null;
@@ -132,7 +111,7 @@ async function whoami(req) {
   return user;
 }
 
-const profCache = new Map();   // id → { at, user }
+const profCache = new Map();   
 const PROF_TTL = 5 * 60 * 1000;
 
 async function profile(id) {
@@ -146,7 +125,7 @@ async function profile(id) {
   if (!j || j.ok !== true) {
     j = await getJson(ACCOUNTD + '/account-api/users/' + n, '');
   }
-  /* 本地账号：用户资料也读本库 */
+  
   if (AUTH_LOCAL) {
     const LA = localAuth();
     const me = LA ? LA.byId(n) : null;

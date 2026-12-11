@@ -36,9 +36,9 @@ function runRetention(db, nowSec, opt) {
     const cutoff = nowSec - keep * DAY;
     for (const name of T.existingTables(db)) {
       const mEnd = T.monthEndUtc(name.slice(7), 0);
-      if (mEnd <= cutoff) continue;          // 整月早过期，上面已 DROP
+      if (mEnd <= cutoff) continue;          
       const mStart = T.monthStartUtc(name.slice(7), 0);
-      if (mEnd - keep * DAY <= mStart) continue;   // 整个月都在保留期内，不用动
+      if (mEnd - keep * DAY <= mStart) continue;   
       const n = db.prepare(`SELECT COUNT(*) c FROM ${name} WHERE site_id=? AND ts<?`).get(s.id, cutoff).c;
       if (n > 0 && !dryRun) db.prepare(`DELETE FROM ${name} WHERE site_id=? AND ts<?`).run(s.id, cutoff);
       out.visits.rows += n;
@@ -84,7 +84,7 @@ function runRetention(db, nowSec, opt) {
   }
 
   if (!dryRun && (out.recordings || out.sessions || out.visits.rows || out.visits.dropped)) {
-    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) { /* 忽略 */ }
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE)'); } catch (e) {  }
   }
 
   return out;
@@ -98,7 +98,7 @@ function storageStats(db) {
     const p = db.prepare('PRAGMA page_count').get();
     const s = db.prepare('PRAGMA page_size').get();
     dbBytes = (p.page_count || 0) * (s.page_size || 0);
-  } catch (e) { /* dbstat 不可用时留 0 */ }
+  } catch (e) {  }
   return {
     recordings: { count: rec.n, bytes: rec.b, oldest: rec.oldest, newest: rec.newest },
     dbBytes,

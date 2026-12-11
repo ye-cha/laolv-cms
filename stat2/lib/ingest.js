@@ -22,11 +22,11 @@ function ingest(db, rows, site) {
         v.is_new = is_new;
         sessionIds.push(session_id);
       }
-      pvRows.push(v); // 聚合时按 isBot 分到 pv 或 pv_bot
+      pvRows.push(v); 
     } else if (v.event === 'leave' && !v.isBot) {
       sess.applyLeave(db, v);
     }
-    dbm.insertVisit(db, v, tz); // 明细一律保留（含爬虫，用于蜘蛛统计下钻）
+    dbm.insertVisit(db, v, tz); 
   }
 
   if (pvRows.length) agg.accumulate(db, pvRows, tz);

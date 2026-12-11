@@ -45,11 +45,8 @@ const htmlLang = code => HTML_LANG[code] || code;
 const isRtl = code => RTL.has(code);
 
 function allLangs() {
-  /* ★ 多语言关掉时只有中文（2026-12-08 老吕：「所有的翻译功能先都不要」）。
-     闸门在 db.js 的 I18N_ON，这里跟着它走 —— 「多语言」后台页、
-     编辑器翻译面板、feed 的 hreflang 都从 allLangs() 取语言列表，
-     改这一处它们同时闭嘴。 */
-  try { if (!require('./db').i18nOn()) return [DEFAULT]; } catch (e) { /* 取不到就按开 */ }
+  
+  try { if (!require('./db').i18nOn()) return [DEFAULT]; } catch (e) {  }
   return Object.keys(dict);
 }
 

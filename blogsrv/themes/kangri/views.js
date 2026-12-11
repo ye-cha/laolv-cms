@@ -6,15 +6,7 @@ const md = require('../../lib/md');
 const { esc } = md;
 
 const N = x => (Number.isFinite(Number(x)) ? Number(x) : 0);
-const P = lang => R.pre/* ── 词条信息卡（2026-12-01）──────────────────────────────────────────────
-   参考 krzzjn.com 的人物/战役词条：先给一张"生卒、籍贯、职务、殉国"的信息卡，
-   再读正文。读者三秒内就能定位"这是谁、做什么的、结果如何"。
-
-   ★ 数据在 fields 表（name 前缀 fact_），见 db.factsOf()。
-   ★ **为空的字段整行不渲染** —— 不摆"籍贯：—"这种占位，
-     那会让"确实不知道"看起来像"我们不填"。
-   ★ 顺序是固定的（不按字典序）：人物先看生卒籍贯，事件先看时间地点。
-   ──────────────────────────────────────────────────────────────────── */
+const P = lang => R.pre
 const FACT_ORDER = ['life', 'birth', 'death', 'home', 'role', 'rank', 'unit', 'org',
   'battle', 'time', 'place', 'force', 'result', 'died', 'founded', 'alias', 'note'];
 const FACT_LABEL = {
@@ -28,7 +20,7 @@ function factCard(item) {
   let f = {};
   try { f = require('../../lib/db').factsOf(item.id) || {}; } catch (e) { return ''; }
   const keys = FACT_ORDER.filter(k => f[k]);
-  /* 表里可能有 FACT_ORDER 没列到的自定义键，兜底接在后面（别丢数据） */
+  
   for (const k of Object.keys(f)) if (!FACT_ORDER.includes(k) && f[k]) keys.push(k);
   if (!keys.length) return '';
   const rows = keys.map(k => `<div class="kg-fact-r"><dt>${esc(FACT_LABEL[k] || k)}</dt><dd>${esc(f[k])}</dd></div>`).join('');
@@ -95,7 +87,7 @@ const KG_TOPICS = [
 ['trials','战后审判','东京 · 南京 · 沈阳 · 伯力','战后同盟国对日本战犯展开系列审判：远东国际军事法庭（东京审判）、南京审判与沈阳审判，以及苏联主持的伯力审判。'],
 ];
 
-// NEVER Date.parse on timezone-less historical dates.
+
 function histDate(s) { return String(s == null ? '' : s).trim().slice(0, 10); }
 function fullDate(s) {
   const d = String(s == null ? '' : s).trim();
@@ -103,7 +95,7 @@ function fullDate(s) {
   return /^\d{4}$/.test(y) && /^\d{2}$/.test(m) && /^\d{2}$/.test(day)
     ? `${y}年${Number(m)}月${Number(day)}日` : d;
 }
-/* 源站正文目录：h2/h3 逐条编 sec-N，目录项与锚点一一对应。 */
+
 function tocFromHtml(html) {
   let i = 0;
   const items = [];
@@ -155,8 +147,7 @@ function brandLabel() {
 function siteSub() { return String(D.optL('site.subtitle', 'zh') || D.opt('site.description', '') || ''); }
 function currentYear() { return String(T.nowBj ? T.nowBj() : '').slice(0, 4) || String(new Date().getFullYear()); }
 function chipWeight(c) { return N(c) >= 12 ? 5 : N(c) >= 6 ? 4 : N(c) >= 3 ? 3 : N(c) >= 2 ? 2 : 1; }
-/* ★ 走 `D.metaSlug()`（2026-12-05）：它保证出 ASCII，中文名字回落成 `t<id>`/`c<id>`。
-   原来回落 `m.slug`（库里的原值），中文标签会把 %E9%9A%8F%E7%AC%94 放回地址栏。 */
+
 function metaHref(lang, type, m) { return R.metaUrl(lang, type, D.metaSlug(m, lang)); }
 
 function markHl(text, q) {
@@ -305,8 +296,8 @@ function heroHtml() {
 }
 
 function sidebarHtml(lang) {
-  /* 源站默认侧栏块：search / cats / latest / tags（没有博主卡与归档卡）。 */
-  /* 源站侧栏用 ye_metas.count（库里有同名重复项，取 count 最大的那条），不重算关系数。 */
+  
+  
   const cats = (() => {
     try {
       const raw = D.open().prepare('SELECT id,name,slug,"order",count FROM metas WHERE type=?').all('category');
@@ -352,7 +343,7 @@ function shell(lang, mainHtml, opts) {
   const label = brandLabel();
   const footerDesc = String(D.opt('site.footer', '') || '').trim()
     || '本站史料内容均标注出处，欢迎考证与补充。若有错漏，请在论坛反馈或投稿修正。以时间为经，以史料为纬，铭记历史，珍爱和平。';
-  /* 源站页脚链接来自 Nav::list('foot') + 固定项，顺序逐条对齐（不是 nav.custom 的子集）。 */
+  
   const FOOT_LINKS = [
     ['/', '首页'], ['/downloads', '下载'], ['/store', '应用市场'], ['/docs', '文档'],
     ['/bbs/', '社区'], ['/category/', '分类'], ['/tag/', '标签'], ['/search', '搜索'],
@@ -396,11 +387,7 @@ function shell(lang, mainHtml, opts) {
   <span>${footLinks}</span>
   <span>© ${currentYear()} ${esc(label)}</span>
 </div></footer>`;
-  /* ★ 只输出内容容器（2026-11-30）：页头/页脚由平台壳 L.page() 统一渲染，
-     这里不再自造 .site-header / .site-footer —— 否则同一个站两套页头，
-     点一次链接就换一套，读者会以为跳站了。
-     header/footer/PAGE_SCRIPT 仍在上面定义（文章页视图还用到它们的片段），
-     但不进本函数的返回值。 */
+  
   return [opts.preLayout || '', `<div class="layout${noSide ? ' no-side' : ''}${opts.tocRail ? ' toc-rail' : ''}">`,
     `<main class="main">${mainHtml}</main>`, `<aside class="side">${noSide ? '' : (opts.side || '')}</aside>`,
     '</div>'].join('\n');
@@ -439,7 +426,7 @@ function listPartial(lang, o) {
   const home = !!o.home;
   const items = posts.map(r => {
     let m = { cats: [] };
-    try { m = D.metasOf(r.id, lang) || m; } catch (e) { /* 无分类也要出条目 */ }
+    try { m = D.metasOf(r.id, lang) || m; } catch (e) {  }
     return postItem(lang, r, m.cats);
   }).join('');
   const head = home
@@ -460,7 +447,7 @@ function homeSections(lang, posts) {
     </a>`).join('');
   const cards = posts.slice(0, 3).map(r => {
     let m = { cats: [] };
-    try { m = D.metasOf(r.id, lang) || m; } catch (e) { /* 无分类也要出卡片 */ }
+    try { m = D.metasOf(r.id, lang) || m; } catch (e) {  }
     const cat = m.cats && m.cats.length ? D.metaName(m.cats[0], lang) : '抗战史料';
     return `<article class="kg-card">
       <span class="kg-card-tag">${esc(cat)}</span>
@@ -505,7 +492,7 @@ function home(ctx) {
 
 function pagePartial(lang, item, html) {
   let metas = { tags: [] };
-  try { metas = D.metasOf(item.id, lang) || metas; } catch (e) { /* 无标签 */ }
+  try { metas = D.metasOf(item.id, lang) || metas; } catch (e) {  }
   const upd = String(item.updated_at || item.published_at || item.created_at || '');
   return `<article class="article page">
   <div class="kicker"><a href="${esc(P(lang) + '/pages')}">返回页面列表</a></div>
@@ -521,10 +508,10 @@ function single(ctx) {
   const toc = tocFromHtml(md.render(String(item.content || '')));
   const html = toc.html;
   let metas = { cats: [], tags: [] };
-  try { metas = D.metasOf(item.id, lang) || metas; } catch (e) { /* 无分类 */ }
+  try { metas = D.metasOf(item.id, lang) || metas; } catch (e) {  }
   const cats = metas.cats || [], tags = metas.tags || [];
   const kicker = cats.length ? `<div class="kicker">${cats.map(c => `<a style="color:var(--accent)" href="${esc(metaHref(lang, 'category', c))}">${esc(D.metaName(c, lang))}</a>`).join('')}</div>` : '';
-  /* 与源站同口径：按 published_at + id 决序取相邻篇，不用库里的通用 adjacentOf。 */
+  
   const adj = (() => {
     try {
       const db = D.open();
@@ -679,7 +666,7 @@ function searchPartial(lang, q, d) {
   if (!hasQ) return `<div class="page-head"><h1>检索</h1><span class="sub">按标题与正文搜索站内史料</span></div>${form}<div class="uc-empty">输入关键词开始检索</div>`;
   const rows = d.rows.map(r => {
     let cats = [];
-    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) { /* 忽略 */ }
+    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) {  }
     const cat = cats.length ? cats[0] : null;
     const src = String(r.excerpt || '') !== '' ? r.excerpt : r.content;
     return `<article class="post-item">
@@ -751,7 +738,7 @@ function sitemapPage(ctx) {
   return { body: shell(lang, main, { noSide: true }), title: '站点地图', canonical: ctx.origin + P(lang) + '/sitemap', noSide: true };
 }
 
-/* 以下为源主题 partial 的模板函数（当前路由未暴露，保留 DOM 以便后续接线）。 */
+
 function chronoPartial(o) {
   const mode = o.mode === 'year' ? 'year' : 'overview';
   const names = ['', '一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];

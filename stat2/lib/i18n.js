@@ -13,7 +13,7 @@ const LOCALES = {
 };
 
 const als = new AsyncLocalStorage();
-const tables = new Map();   // locale -> Map(原文 -> 译文)
+const tables = new Map();   
 
 function tableOf(locale) {
   if (tables.has(locale)) return tables.get(locale);
@@ -52,10 +52,10 @@ function t(key, vars) {
   const locale = currentLocale();
   let s;
   if (locale === DEFAULT_LOCALE) {
-    s = key;                            // 源语言就是原文本身，不用查表
+    s = key;                            
   } else {
     const m = tableOf(locale);
-    s = m.has(key) ? m.get(key) : key;  // 缺译文回落原文
+    s = m.has(key) ? m.get(key) : key;  
   }
   return vars ? interp(s, vars) : s;
 }
@@ -86,7 +86,7 @@ function detect(reqLike, urlObj) {
   try {
     const q = urlObj && urlObj.searchParams ? urlObj.searchParams.get('lang') : null;
     if (q && LOCALES[normalize(q)]) return normalize(q);
-  } catch (e) { /* 忽略 */ }
+  } catch (e) {  }
   const cookie = String((reqLike && reqLike.headers && reqLike.headers.cookie) || '');
   const m = /(?:^|;\s*)mslang=(zh-CN|en)\b/.exec(cookie);
   if (m) return m[1];

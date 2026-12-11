@@ -5,27 +5,29 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const MEDIA = require('./lib/media-name');
-/* 上传即转 webp（老吕 2026-12-05 定）。唯一实现在 shared/webp.js。 */
+
 const WEBP = require('./lib/webp');
 
 const DB = require('./lib/db');
 const AUTH = require('./lib/auth');
 const MD = require('./lib/md');
-const TAG = require('./lib/tag-slug');   // 标签身份全站唯一（shared/gen-tags.js 分发）
+const TAG = require('./lib/tag-slug');   
 const { t, tn } = require('./lib/i18n');
 const T = require('./lib/time');
 const L = require('./views/layout');
-const CH = require('./lib/chrome');   // 铁律 4：搜索频道 tab / WAP 菜单的唯一真源
-const ICONS = require('./lib/icons'); // 图标与品牌标记（四站同一个真源，见 shared/gen-icons.js）
+const CH = require('./lib/chrome');   
+const ICONS = require('./lib/icons'); 
 const LIST = require('./views/list');
-const STATS = require('./lib/stats-cache');   // 首页两组数字的 60 秒缓存（P0-3）
+const STATS = require('./lib/stats-cache');   
 const TOPIC = require('./views/topic');
 const ME = require('./views/me');
 const PMVIEW = require('./views/pm');
 const SOCIAL = require('./lib/social');
 const MOD = require('./lib/mod');
-const TRUST = require('./lib/trust');   // P0-5 信任等级 TL0–TL4（唯一出口 checkLinks）
-const WORDS = require('./lib/words');   // P0-8 敏感词三级（唯一出口 scan）
+const TRUST = require('./lib/trust');   
+const WORDS = require('./lib/words');   
+
+const POINTS = require('./lib/points');
 const ADMINAPI = require('./lib/channel-api');
 const PM = require('./lib/pm');
 const QUOTA = require('./lib/quota');
@@ -33,8 +35,9 @@ const SEARCH = require('./lib/search');
 const GUIDE = require('./lib/guide');
 const VGUIDE = require('./views/guide');
 const MAIL = require('./lib/mail');
-/* ★ 插件宿主（2026-12-04）：核心只为它留**两个**挂载点（路由 + 落库后），
-   以后加功能走插件，不再往 server.js 里堆 —— 这样跟 laolvforum 升级不会互相覆盖。 */
+
+const IMPORT = require('./lib/import');
+
 const PLUGINS = require('./lib/plugins');
 
 const HOST = process.env.HOST || '127.0.0.1';
@@ -51,12 +54,16 @@ const CSS = cssOf('tokens.css') + cssOf('blocks.css') + cssOf('shell.css')
   + fs.readFileSync(path.join(__dirname, 'public', 'bbs.css'), 'utf8') + CH.css(960);
 const EDJS = fs.readFileSync(path.join(__dirname, 'public', 'editor.js'), 'utf8');
 
+const FEJS = (() => {
+  try { return fs.readFileSync(path.join(__dirname, 'public', 'feed.js'), 'utf8'); }
+  catch (e) { console.warn('[bbs] 缺少 public/feed.js，滚动加载不会生效'); return ''; }
+})();
+
 const UPLOAD_DIR = path.join(__dirname, 'data', 'uploads');
-const UPLOAD_MAX = 8 * 1024 * 1024;   // 8MB：浏览器端已转 webp，正常远小于此
+const UPLOAD_MAX = 8 * 1024 * 1024;   
 
 const JS = `
 (function(){
-  // 引用回复：点「回复」把这楼内容塞进输入框
   document.addEventListener('click', function(e){
     var a = e.target.closest('[data-quote]');
     if(!a) return;
@@ -72,24 +79,6 @@ const JS = `
     box.setSelectionRange(box.value.length, box.value.length);
     box.scrollIntoView({block:'center'});
   });
-  /* 防止重复提交。
-   * ★★ 2026-11-25 老吕点「取消置顶」得到「不认识的操作」，根因就在下面这几行：
-   *   原来写的是 f.querySelector('button[type=submit]') —— 拿到的是表单里
-   *   **第一个**按钮，不管他点的是哪一个。而被 disabled 的 submit button
-   *   **不会进入提交数据**（浏览器把它从 entry list 里剔掉），
-   *   于是 name=action value=unpin 这一对就丢了，
-   *   服务端收到空动作 → 落进 default → 「不认识的操作」。
-   *
-   *   症状之所以难查：**只有排在第一的那个按钮会坏**。版主工具条里第一个是
-   *   「置顶 / 取消置顶」，第二个「精华」是好的 —— 看起来像"某个动作不支持"。
-   *
-   *   修法两条一起上：
-   *   ① 用 e.submitter 精确定位**真正被点的那一个**；
-   *   ② 把它的 name/value 先复制成 hidden input —— 这样即使将来有人改成
-   *      整张表单 disabled，值也还在。**不依赖浏览器对 disabled submitter 的处理。**
-   *
-   *   另外：文案也不该一律改成「发送中…」。管理按钮变成"发送中"很怪，
-   *   而且它本来就不是"发送"。只对真正在发送内容的按钮改文案。 */
   var SENDY = /发送|发布|提交|回复|保存|登录|注册/;
   document.querySelectorAll('form[method=post]').forEach(function(f){
     f.addEventListener('submit', function(e){
@@ -107,12 +96,6 @@ const JS = `
     });
   });
 
-  /* 预览：左右分栏 + 边写边看（防抖 450ms），渲染仍然交给服务端。
-     ★ 为什么不在前端跑一个 Markdown 解析器：那样"预览好看、发布难看"是必然的
-       （两份实现早晚会不一致），而且要多背一个解析库。服务端渲染的结果就是
-       最终发布的结果，这比预览快几十毫秒重要得多。
-     ★ 请求带序号：打字快时会连发几个请求，先发的不一定先回 ——
-       不挡的话慢回来的旧结果会盖住新结果，屏幕上是"越改越乱"。 */
   var ed = document.querySelector('.aeditor[data-live]');
   var pv = document.getElementById('btnPreview');
   if (ed) {
@@ -151,7 +134,6 @@ const JS = `
       });
     }
 
-    // 初始态：宽屏 + 发帖页（非 compact）直接双栏；手机上、回复框里默认收起
     if (window.matchMedia('(min-width: 901px)').matches
       && !ed.classList.contains('compact')) setOn(true);
 
@@ -168,26 +150,12 @@ const JS = `
 
 const db = DB.db;
 
-/* 插件能拿到的东西就这几样。插件要别的（比如直接改 db 句柄）说明它不该是插件，
-   应该提上来讨论 —— 而不是让插件偷偷 require 核心模块。
-   `db` 用取值函数而不是值：插件在 setTimeout 里用，必须拿最新的那个连接。 */
+
 const PLUG_CTX = () => ({ db: () => db, MD, ORIGIN, BLOG, esc });
 
 function esc(s) { return MD.esc(s); }
 
-/**
- * ★ 路径前缀（挂载点，2026-11-30）
- * ---------------------------------------------------------------------------
- * 同一份论坛代码要能给多个站用，而各站的根路径归属不同：
- *   bbs.laolv.org 独占一个域名 → 不需要前缀
- *   kangri.org    的 /topic 已经被"专题馆"占了 → 论坛必须挂在 /bbs/ 下
- *
- * 做法是标准"挂载点"：进来剥掉前缀，出去补上前缀。只改 `send()` 一处，
- * 因为所有页面（含 404）都从它出。
- *
- * ★ 负向断言 `(?!bbs/)` 保证幂等 —— 已经是 /bbs/ 开头的不要再加一次。
- * ★ BBS_BASE 为空时整段不生效，bbs.laolv.org 行为一字不变。
- */
+
 const BASE = String(process.env.BBS_BASE || '').replace(/\/+$/, '');
 
 function mountOut(body) {
@@ -197,7 +165,7 @@ function mountOut(body) {
     .replace(/src="\/(?!bbs\/)/g, `src="${BASE}/`)
     .replace(/action="\/(?!bbs\/)/g, `action="${BASE}/`)
     .replace(/url\(\/(?!bbs\/)/g, `url(${BASE}/`)
-    /* 页面里内联的 fetch('/api/...') / location.href='/...' 也要带前缀 */
+    
     .replace(/(['"])\/(api|collect)\//g, `$1${BASE}/$2/`);
 }
 
@@ -207,10 +175,7 @@ function send(res, code, body, type, extra) {
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'strict-origin-when-cross-origin',
   }, extra || {});
-  /* ★ 重定向也要带挂载前缀（2026-11-30）：
-     站点内部跳转（如 /c/xxx → /category/xxx、登录后回跳）用的是站内绝对路径，
-     直接发出去会跳出 /bbs/ 跑到宿主站的同名路径上（那里可能是专题馆）。
-     所有 30x 都从这里出，所以只在这一处补。 */
+  
   if (BASE && h.location && /^\/(?!bbs\/)/.test(String(h.location))) {
     h.location = BASE + h.location;
   }
@@ -226,17 +191,9 @@ function splitLang(p) {
 }
 const pre = lang => lang === 'en' ? '/en' : '';
 
-/* 站点自有静态页（关于 / 隐私政策 / 服务条款 / 社区规则）
- * ---------------------------------------------------------------------------
- * 放在 `data/pages/<slug>.html`，由部署方各自填。为什么是文件不是数据库：
- * 这四页一年改一次，内容还是手写 HTML/Markdown，塞进 SQLite 只是多一层后台表单；
- * 而"文件不存在"这件事本身就是一个明确状态（→ 走兜底 / 404），不需要额外字段。
- * ★ 60 秒缓存：进程内只读一次，改文件不用重启（最晚一分钟生效）。
- * ★ 每页只读一次，读失败就重试 —— 不要把 null 永久缓存住，
- *   否则运维补了文件还要等下次重启。
- */
+
 const PAGES_DIR = process.env.PAGES_DIR || path.join(__dirname, 'data', 'pages');
-const PAGES = new Map();   // slug -> { at, html }
+const PAGES = new Map();   
 function staticPage(slug) {
   const now = Date.now();
   const hit = PAGES.get(slug);
@@ -343,6 +300,20 @@ function pageOf(qs) {
   return Math.max(1, Math.min(500, isFinite(n) ? Math.floor(n) : 1));
 }
 
+
+const TOPIC_FIRST = Math.max(5, Math.min(200, Number(process.env.BBS_TOPIC_FIRST || 20) || 20));
+
+const TOPIC_WINDOW_MAX = Math.max(TOPIC_FIRST, Math.min(1000, Number(process.env.BBS_TOPIC_MAX || 200) || 200));
+const SLICE_MAX = 50;
+
+
+function firstFloorsOf(url) {
+  if (url && String(url.searchParams.get('all') || '') === '1') return 0;
+  const p = Number((url && url.searchParams.get('p')) || 0);
+  if (!isFinite(p) || p <= TOPIC_FIRST) return TOPIC_FIRST;
+  return Math.min(TOPIC_WINDOW_MAX, (Math.floor((p - 1) / TOPIC_FIRST) + 1) * TOPIC_FIRST);
+}
+
 const BBS_ADMIN_KEY = process.env.BBS_ADMIN_KEY || '';
 
 function keyOk(req) {
@@ -369,10 +340,9 @@ async function modApi(req, res, rest, u) {
     if (req.method === 'GET' || req.method === 'HEAD') {
       switch (act) {
         case 'summary': return j(200, { ok: true, data: MOD.summary() });
-        /* ★ P0-6：默认值原来写死 'open'，四态化之后库里已经没有 open 这个值，
-           不传参数会掉进 `WHERE status='open'` 拿到 0 行（看着像"没有举报"）。 */
+        
         case 'reports': return j(200, { ok: true, data: MOD.reportList(u.searchParams.get('status') || 'pending') });
-        /* P0-5 等级全貌：分布用来判断"门槛是不是定高了"（一堆人卡在 TL0 就是信号）。 */
+        
         case 'trust': {
           const th = TRUST.thresholds();
           return j(200, {
@@ -385,8 +355,17 @@ async function modApi(req, res, rest, u) {
           });
         }
         case 'pending': return j(200, { ok: true, data: MOD.pendingTopics(100) });
-        /* P0-8 词表与待审队列。★ 两个都在这个接口里给，后台一次拉全，
-           不必开两个请求（后台首屏是"审核台"，词和队列本来就要一起看）。 */
+        
+        case 'points': return j(200, {
+          ok: true,
+          rules: POINTS.rules(),
+          actions: POINTS.ACTIONS.map(a => ({ key: a.key, name: a.name, max: a.max, note: a.note })),
+          ladder: POINTS.ladder(),
+          dist: POINTS.distribution(),
+          top: POINTS.topUsers(20),
+          achievements: POINTS.ACHIEVEMENTS.map(a => ({ key: a.key, name: a.name, icon: a.icon, hint: a.hint })),
+        });
+        
         case 'words': return j(200, {
           ok: true,
           data: WORDS.list(),
@@ -404,9 +383,7 @@ async function modApi(req, res, rest, u) {
             limit: sp.get('limit') || 40, offset: sp.get('offset') || 0,
           }) });
         }
-        /* 后台「已删回复」列表（P0-7）。只给 state=deleted 这一种用途：
-           主题删了能从 admin/topics?state=deleted 找回来，回复删了一直没有入口，
-           于是「举报→删除并处理」命中楼层后就再也撤不回。 */
+        
         case 'admin/posts': {
           const sp = u.searchParams;
           return j(200, { ok: true, data: MOD.adminPostList({
@@ -421,18 +398,13 @@ async function modApi(req, res, rest, u) {
           }) });
         }
         case 'user': return j(200, { ok: true, data: MOD.userBundle(u.searchParams.get('name') || '', 20) });
-        /* 版主留痕（2026-11-25）。博客后台拉这个，论坛自己不渲染列表页 ——
-           铁律 3：管理界面只长在博客后台里，论坛前台不出现"日志"这种管理物。
-           ★ 只读：没有 DELETE/POST 对应动作。能删的日志等于没有日志。 */
+        
         case 'modlog': {
           const sp = u.searchParams;
           const r = MOD.logList({ limit: sp.get('limit') || 30, offset: sp.get('offset') || 0 });
           return j(200, { ok: true, data: r.rows, total: r.total });
         }
-        /* 零回复主题（P0-7）。后台那个"零回复待捞"卡点进来就是这个列表。
-           ★ 过滤条件只有一份（lib/board.js 的 NO_REPLY_SQL）——
-             卡片上的数字和列表里的条数必须是同一套判据，否则"显示 12 条点进去 9 条"，
-             管理员会以为列表坏了，然后不再相信这个看板。 */
+        
         case 'orphans': {
           const sp = u.searchParams;
           return j(200, { ok: true, data: MOD.orphanList(sp.get('limit') || 50) });
@@ -450,9 +422,7 @@ async function modApi(req, res, rest, u) {
     switch (act) {
       case 'report/handle': {
         const act2 = String(b.action || '');
-        /* ★ P0-6 四态：pick（接单，pending → wip）走单独出口。
-           它不改处置结果，只改归属，混进 handleReport 会让『谁办的』和
-           『办成什么』两个字段互相覆盖。 */
+        
         if (act2 === 'pick') {
           const r = MOD.pickReport(id, by);
           return j(r.ok ? 200 : 400, r);
@@ -464,7 +434,7 @@ async function modApi(req, res, rest, u) {
         const a = String(b.action || '');
         if (a === 'approve') { MOD.approveTopic(id, by); return j(200, { ok: true }); }
         if (a === 'reject') { MOD.rejectTopic(id, by); return j(200, { ok: true }); }
-        /* by 一定要传下去：后台的每个动作都要能查出"是谁做的" */
+        
         const r = MOD.actTopic(id, a, { catId: Number(b.catId) || 0, by });
         return j(r.ok ? 200 : 400, r);
       }
@@ -478,7 +448,7 @@ async function modApi(req, res, rest, u) {
         const r = MOD.ban(user, Number(b.hours) || 0, b.reason, by);
         return j(200, { ok: true, data: r });
       }
-      /* ── P0-8 敏感词 ── */
+      
       case 'word/add': {
         const r = WORDS.add(b.word, String(b.level || 'warn'), b.note);
         return j(r.ok ? 200 : 400, r);
@@ -488,7 +458,7 @@ async function modApi(req, res, rest, u) {
         MOD.log({ actor: by, action: 'word_del', targetKind: 'word', targetId: Number(b.id) || 0, note: '删除敏感词' });
         return j(200, r);
       }
-      /* 待审回复：通过 = 落成真正的楼层；驳回 = 丢进回收（不删库，留痕在 mod_log）。 */
+      
       case 'review/approve': {
         const q = WORDS.queueGet(b.id);
         if (!q) return j(400, { ok: false, err: '这条待审已经不在了' });
@@ -517,8 +487,7 @@ async function modApi(req, res, rest, u) {
         return j(200, { ok: true, removed: MOD.unban(user, by) });
       }
       case 'setting': {
-        /* 两个设置共用一个动作：都是"后台一个数字输入框"，分两个接口不会更清楚。
-         * ★ 判定改成"至少给了一个"：早先硬要求 reviewFirst，导致只想改引导帖的请求 400。 */
+        
         if (b.reviewFirst === undefined && b.introTopic === undefined) {
           return j(400, { ok: false, err: '缺少要保存的项' });
         }
@@ -530,8 +499,7 @@ async function modApi(req, res, rest, u) {
         }
         return j(200, { ok: true, reviewFirst: MOD.reviewFirst(), introTopic: GUIDE.introTopicId() });
       }
-      /* P0-5 信任等级门槛：站长能改的是"多少帖升档"，不能改的是"规则怎么写"。
-         TL4 不给改 —— 那是管理员档，改小等于把发链接的口子开给所有人。 */
+      
       case 'trust': {
         const clamp = (v, dflt) => {
           const n = Number(v);
@@ -544,9 +512,15 @@ async function modApi(req, res, rest, u) {
         const th = TRUST.thresholds();
         return j(200, { ok: true, thresholds: th, ladder: TRUST.LADDER.map(x => ({ level: x.lv, name: x.name, min: th[x.lv] || 0, maxLinks: x.links })) });
       }
-      /* 三条限流规则（P0-6）。夹范围在 lib/quota.js 里读的时候也做了一遍 ——
-         这里再夹一次是因为"写进库的值"应该是干净的：后台的输入框能被手改成 9999，
-         留着它会让下一个读 setting 的地方拿到怪值。 */
+      
+      case 'points': {
+        const applied = POINTS.saveRules(b);
+        return j(200, {
+          ok: true, applied, rules: POINTS.rules(),
+          ladder: POINTS.ladder(), dist: POINTS.distribution(), top: POINTS.topUsers(20),
+        });
+      }
+      
       case 'limit': {
         const clampInt = (v, dflt, min, max) => {
           const n = Number(v);
@@ -558,9 +532,7 @@ async function modApi(req, res, rest, u) {
         if (b.newbieWaitMin !== undefined) MOD.setSetting('newbie_wait_min', clampInt(b.newbieWaitMin, 10, 0, 1440));
         return j(200, { ok: true, limits: QUOTA.snapshot() });
       }
-      /* 邮件通知的三个站点开关（2026-11-25）。
-       * ★ 只接受 0/1，别的值一律按 0 —— 后台的表单是复选框，
-       *   但接口可能被脚本调，宽松解析会让"传个空串"变成"打开"（方向反了更危险）。 */
+      
       case 'mail': {
         const on = (v) => (Number(v) === 1 ? '1' : '0');
         if (b.notify_mail !== undefined) MOD.setSetting('notify_mail', on(b.notify_mail));
@@ -617,19 +589,11 @@ function homePage(req, res, lang, url) {
   const sort = sortOf(url);
   const order = ORDERS[sort];
 
-  /* ★ 首页只露几条（2026-12-04 老吕：「要有首页的概念，示例页是首页」）。
-     原来首页直接把 PER_PAGE(20) 条全铺出来，和论坛频道页长得一模一样 ——
-     那就不叫首页，叫"论坛第一页上面加了个头图"。
-     首页的职责是"让人看清这站有什么"，不是"一次看完二十条帖子"；
-     二十条留给 /forum 那个频道页（它有分页、排序、左栏版块）。
-     ★ 只在 HOME_FEED 打开时缩小（关掉时走原路，逐字节一致）。 */
+  
   const HOME_N = LIST.HOME_FEED ? 5 : LIST.PER_PAGE;
   const total0 = LIST.HOME_FEED ? 0 : null;
 
-  /* ★ 首页博客区块打开时，主题数/回复数改走 STATS 的 60 秒缓存（2026-12-04 P0-3）。
-     原来那条 `SELECT COUNT(*) FROM topics` 是 8ms 级，配上博客库的两次查询
-     就变成"每来一个人算三遍"。缓存后两个人之间共用一次结果。
-     ★ 关掉首页博客区块（BBS_HOME_FEED≠1）时**走原路**，与改动前逐字节一致。 */
+  
   const ST = LIST.HOME_FEED ? STATS.counts(db, T.dayStart()) : null;
   const total = ST ? ST.topics
     : db.prepare('SELECT COUNT(*) c FROM topics WHERE deleted_at=0 AND approved=1').get().c;
@@ -639,9 +603,7 @@ function homePage(req, res, lang, url) {
     .all(HOME_N, (p - 1) * LIST.PER_PAGE);
 
   AUTH.whoami(req).then(async (me) => {
-    /* 新人引导（P0-8）。只在首页、只对登录用户、且只在"注册 7 天内 + 没关过"时出现。
-       ★ 要注册时间就得问账号中心（whoami 不带 createdAt）。有 5 分钟缓存，
-         而且只有真要看卡的时候才问 —— 老用户进十次首页也不会多十次请求。 */
+    
     let guideHtml = '';
     if (me) {
       let born = 0;
@@ -659,39 +621,31 @@ function homePage(req, res, lang, url) {
     }
     render(req, res, {
       lang, me,
-      /* 首页用两栏（主栏 + 右栏），版块/标签搬进右栏 —— 见 views/layout.js 的 o.home */
+      
       home: LIST.HOME_FEED,
-      /* ★ 首页高亮「首页」（2026-12-04）。原来是 `chan: ''`（一个都不亮），
-         理由是"首页是综合页，既不是论坛也不是博客"。加了「首页」频道以后
-         这条理由不成立了 —— 读者就站在首页上，频道条却一处都不亮，
-         看起来像"我不知道自己在哪"。
-         ★ 传 'home' 而不是判断有没有这个频道：没配 SITE_HOME 的站
-           （bbs.laolv.org 等）频道表里没有 home 键，`ch.key === current`
-           匹配不到，效果与传 '' 完全一致，不会亮错。
-         ★ 只在 HOME_FEED（站点首页）生效；其余页面仍走 undefined → 'bbs'。 */
+      
+      scripts: LIST.HOME_FEED ? '' : '<script src="/feed.js" defer></script>',
+      
       chan: LIST.HOME_FEED ? 'home' : undefined,
       title: sort === 'latest' ? '' : t(lang, 'bbs.sort_' + sort),
       canonical: pre(lang) + '/',
-      /* ★ 描述按站取（2026-12-04）：原来写死「老吕论坛：统计、博客、论坛、源码…」，
-         茶客首页的 meta description 里就印着老吕的四个程序 —— 搜索引擎和分享卡片
-         读的都是这一行。BBS_SITE_TAGLINE 是站上本来就配好的标语，取它；
-         没配才用站名 + 论坛。 */
+      
       desc: (String(process.env.BBS_SITE_TAGLINE || '').trim()
         ? t(lang, 'bbs.tagline')
         : '') || (t(lang, 'bbs.forum') || '论坛') + ' · ' + (t(lang, 'bbs.tagline') || ''),
       main: (LIST.HOME_FEED
         ? LIST.homeTop({ lang, counts: { topics: ST.topics, replies: ST.posts }, me })
-          /* 首页的论坛区块：只露 5 条，标题右边给一条「全部主题 →」。
-             没有这条出路，读者看完首页这 5 条就无处可去。 */
+          
           + LIST.secHead({
             title: t(lang, 'bbs.latest_topics') || '论坛 · 最新主题',
             sub: t(lang, 'bbs.people_talking') || '有人在说话',
             moreHref: pre(lang) + '/forum',
             moreText: t(lang, 'bbs.all_topics') || '全部主题 →',
           })
-        : '') + guideHtml + LIST.listBody({
+        : ''      ) + guideHtml + LIST.listBody({
         lang, topics, page: p, total: LIST.HOME_FEED ? 1 : pages, count: total,
         base: pre(lang) + (LIST.HOME_FEED ? '/forum' : '/'), sort,
+        moreUrl: LIST.HOME_FEED ? '' : pre(lang) + '/api/more?k=list&kind=forum&sort=' + sort,
         unread: me ? SOCIAL.unreadSet(me.username, topics) : null,
       }),
     });
@@ -699,16 +653,7 @@ function homePage(req, res, lang, url) {
   void total0;
 }
 
-/**
- * 论坛频道页（2026-12-04 老吕：「论坛点击进去要有单独的频道页」）
- * ---------------------------------------------------------------------------
- * 与首页的区别只有三处，但三处都必要：
- *   ① 有左栏（版块 + 标签）—— 频道页是"我要找某个版块"的地方，首页给不了这层；
- *   ② 完整分页（PER_PAGE 条 + pager）—— 首页只露 5 条；
- *   ③ 顶栏「论坛」高亮（chan='bbs'），首页两个频道都不亮。
- * ★ 复用 listBody / sidebarLeft / sidebarRight，不另写一套模板：
- *   同一个列表在两个地址上渲染，模板复制一份必然出现"改了首页忘了频道页"。
- */
+
 function forumPage(req, res, lang, url) {
   const sort = sortOf(url);
   const order = ORDERS[sort];
@@ -722,17 +667,17 @@ function forumPage(req, res, lang, url) {
     render(req, res, {
       lang, me,
       chan: 'bbs',
-      /* 左栏「首页」在本页指回 /forum（不是站点首页）—— 见 layout.js 的说明 */
+      
       homeHref: pre(lang) + '/forum',
       title: t(lang, 'bbs.forum') || '论坛',
       canonical: pre(lang) + '/forum',
-      /* ★ 同上：不能写死站名（bbssrv 一份代码跑多个站）。
-         `bbs.latest_topics` 本身就是「论坛 · 最新主题」，不要再拼一次站名 ——
-         会得到「论坛 · 论坛 · 最新主题」。 */
+      
       desc: t(lang, 'bbs.latest_topics') || '论坛 · 最新主题',
+      scripts: '<script src="/feed.js" defer></script>',
       main: LIST.listBody({
         lang, topics, page: p, total: pages, count: total, sort,
         base: pre(lang) + '/forum',
+        moreUrl: pre(lang) + '/api/more?k=list&kind=forum&sort=' + sort,
         heading: t(lang, 'bbs.forum') || '论坛',
         unread: me ? SOCIAL.unreadSet(me.username, topics) : null,
       }),
@@ -761,9 +706,11 @@ function catPage(req, res, lang, slug, url) {
       title: cat.name,
       canonical: pre(lang) + '/category/' + slug,
       desc: cat.descr,
+      scripts: '<script src="/feed.js" defer></script>',
       main: LIST.listBody({
         lang, topics, cat, page: p, total: pages, count: total, sort,
         base: pre(lang) + '/category/' + slug, heading: cat.name,
+        moreUrl: pre(lang) + '/api/more?k=list&kind=category&slug=' + encodeURIComponent(slug) + '&sort=' + sort,
         unread: me ? SOCIAL.unreadSet(me.username, topics) : null,
       }),
     });
@@ -785,9 +732,11 @@ function tagPage(req, res, lang, slug, url) {
     render(req, res, {
       lang, me, title: '#' + tag.name, activeNav: 'tags',
       canonical: pre(lang) + '/tag/' + slug,
+      scripts: '<script src="/feed.js" defer></script>',
       main: LIST.listBody({
         lang, topics, page: p, total: pages, count: total, sort,
         base: pre(lang) + '/tag/' + slug, heading: '#' + tag.name,
+        moreUrl: pre(lang) + '/api/more?k=list&kind=tag&slug=' + encodeURIComponent(slug) + '&sort=' + sort,
         unread: me ? SOCIAL.unreadSet(me.username, topics) : null,
       }),
     });
@@ -816,14 +765,7 @@ async function topicPage(req, res, lang, id, url) {
 
   const admin = isAdmin(me);
   const owner = me && sameUser(me.username, x.user_name);
-  /* ★ P0-7（2026-12-11）：**已删**对所有人都是 410 +「这条主题已被删除」。
-     原来这里先一刀 (admin||owner) 拿不到就 return nf → 陌生人拿到 404。
-     404 的意思是"从来没有过这东西"，而老链接、搜索结果、别人发过的引用都还在，
-     点进来看到 404 只会让人以为站点坏了、反复重发。
-     gonePage 不显示标题也不显示正文，所以不存在"泄露被删内容"的问题。
-
-     **待审**（approved=0）保持不变：陌生人 404，作者与版主看到「还在等审核」——
-     未通过的内容不该提前给外人看，连"这里有个待审帖"都不该暴露。 */
+  
   if (x.deleted_at && !admin) return gonePage(req, res, lang, me, x);
   if (!x.approved && !(admin || owner)) return nf(res, lang);
 
@@ -831,18 +773,16 @@ async function topicPage(req, res, lang, id, url) {
   if (!x.deleted_at && x.approved) bumpView(x.id, ipOf(req), now);
   if (me && !x.deleted_at && x.approved) recordView(me.username, x.id, now, x.last_at);
 
-  /* ★ 看楼层即已读（2026-11-28）
-   * 用户中心 `/user/notifications` 合并了论坛通知，论坛条目链到
-   * `/topic/12?p=3#p3`。用户看完那一楼，这条通知就该消失 ——
-   * 否则用户中心的未读数会一直挂着，用户会以为系统没记住。
-   * ★ 用 query `?p=` 而不是锚点 `#p=`：**hash 服务端收不到**，
-   *   只有 query 能到这里。
-   * ★ 只在 GET 且已登录时做；参数不全时 markReadAtFloor 自己会返回 0。 */
+  
   if (me && url && url.searchParams.get('p')) {
-    try { SOCIAL.markReadAtFloor(me.username, x.id, url.searchParams.get('p')); } catch (e) { /* 不影响页面 */ }
+    try { SOCIAL.markReadAtFloor(me.username, x.id, url.searchParams.get('p')); } catch (e) {  }
   }
 
-  const posts = db.prepare('SELECT * FROM posts WHERE topic_id=? AND deleted_at=0 ORDER BY floor').all(x.id);
+  
+  const firstN = firstFloorsOf(url);
+  const totalFloors = db.prepare('SELECT COUNT(*) c FROM posts WHERE topic_id=? AND deleted_at=0').get(x.id).c;
+  const posts = db.prepare('SELECT * FROM posts WHERE topic_id=? AND deleted_at=0 ORDER BY floor'
+    + (firstN ? ' LIMIT ?' : '')).all(...(firstN ? [x.id, firstN] : [x.id]));
   posts.forEach(p => { if (!p.body_html) p.body_html = MD.render(p.body); });
 
   const tm = tagsFor([x.id]);
@@ -850,8 +790,7 @@ async function topicPage(req, res, lang, id, url) {
 
   const isFav = me ? SOCIAL.isFav(me.username, x.id) : false;
   const reported = !!(url && url.searchParams.get('reported'));
-  /* P0-8：回帖命中"待审"词时不入库，直接跳回来 —— 必须给一句明确的话，
-     否则用户以为"发成功了但没显示"，会再发一次，队列里就多一份重复内容。 */
+  
   const pendingReply = !!(url && url.searchParams.get('pending'));
   const flash = reported
     ? `<div class="note-ok">${esc(t(lang, 'bbs.reported'))}</div>`
@@ -859,28 +798,133 @@ async function topicPage(req, res, lang, id, url) {
       ? `<div class="note-ok">这条回复需要版主看过才会显示，已经收下了，不用再发一次。</div>`
       : '');
 
-  /* 点赞与采纳（2026-11-25）。一次查完整页，不在模板里逐楼查。 */
+  
   const postIds = posts.map(p => p.id);
   const likedPosts = me ? SOCIAL.likedSet(me.username, postIds) : new Set();
   const likeCounts = SOCIAL.likeCounts(postIds);
-  /* 谁能采纳：楼主自己，或管理员。文档 §P0-4「非楼主看不到按钮」——
-     这里算的是"看到按钮"，真正的拦截在 SOCIAL.acceptAnswer 里，两处都要有。 */
+  
   const canAccept = !!me && (admin || sameUser(me.username, x.user_name));
+
+  
+  const pointsMap = POINTS.badgesOfMany(posts.map(p => p.user_name));
+
+  
+  let solvedInfo = null;
+  if (x.solved && Number(x.solved_post_id)) {
+    const hit = posts.find(y => Number(y.id) === Number(x.solved_post_id));
+    if (hit) solvedInfo = { floor: hit.floor, user: hit.user_name };
+    else {
+      const r = db.prepare('SELECT floor,user_name FROM posts WHERE id=? AND deleted_at=0').get(Number(x.solved_post_id));
+      if (r) solvedInfo = { floor: r.floor, user: r.user_name };
+    }
+  }
+
+  
+  const more = (firstN && posts.length && posts.length < totalFloors) ? {
+    url: pre(lang) + '/api/more?k=floors&id=' + x.id,
+    after: posts[posts.length - 1].floor,
+    shown: posts.length,
+    total: totalFloors,
+    allHref: pre(lang) + '/topic/' + x.id + '?all=1',
+  } : null;
 
   render(req, res, {
     lang, me, activeCat: x.cat_slug,
     title: x.title,
     desc: MD.excerpt(posts[0] ? posts[0].body : '', 120),
     canonical: pre(lang) + '/topic/' + x.id,
-    scripts: me ? '<script src="/editor.js" defer></script>' : '',
+    scripts: '<script src="/feed.js" defer></script>'
+      + (me ? '<script src="/editor.js" defer></script>' : ''),
     main: flash + TOPIC.topicBody({
       lang, me, topic: x, posts, isFav, tags,
       canMod: admin,
       canAccept,
       likedPosts, likeCounts,
+      pointsMap,
+      solvedInfo, more,
       cats: admin ? MOD.categories() : null,
     }),
   });
+}
+
+
+async function apiMore(req, res, lang, u) {
+  
+  const shape = String(u.searchParams.get('k') || 'list');
+  const now = Math.floor(Date.now() / 1000);
+
+  if (shape === 'floors') {
+    const id = Number(u.searchParams.get('id') || 0);
+    if (!id) return jsonOut(res, 400, { ok: false, err: '缺少主题 id' });
+    const me = await AUTH.whoami(req);
+    const x = db.prepare(TOPIC_ALL).get(id);
+    if (!x) return jsonOut(res, 404, { ok: false, err: '这条主题不存在' });
+    const admin = isAdmin(me);
+    if (x.deleted_at && !admin) return jsonOut(res, 410, { ok: false, err: '这条主题已被删除' });
+    if (!x.approved && !(admin || (me && sameUser(me.username, x.user_name)))) {
+      return jsonOut(res, 404, { ok: false, err: '这条主题不存在' });
+    }
+    
+    const after = Math.max(0, Math.floor(Number(u.searchParams.get('after') || 0) || 0));
+    const lim = Math.max(1, Math.min(SLICE_MAX,
+      Math.floor(Number(u.searchParams.get('limit') || TOPIC_FIRST) || TOPIC_FIRST)));
+    const rows = db.prepare('SELECT * FROM posts WHERE topic_id=? AND deleted_at=0 AND floor>? ORDER BY floor LIMIT ?')
+      .all(id, after, lim);
+    rows.forEach(p => { if (!p.body_html) p.body_html = MD.render(p.body); });
+    const ids = rows.map(p => p.id);
+    const o = {
+      lang, me, topic: x,
+      canMod: admin,
+      canAccept: !!me && (admin || sameUser(me.username, x.user_name)),
+      likedPosts: me ? SOCIAL.likedSet(me.username, ids) : new Set(),
+      likeCounts: SOCIAL.likeCounts(ids),
+      
+      pointsMap: POINTS.badgesOfMany(rows.map(p => p.user_name)),
+    };
+    const last = rows.length ? rows[rows.length - 1].floor : after;
+    const left = db.prepare('SELECT COUNT(*) c FROM posts WHERE topic_id=? AND deleted_at=0 AND floor>?')
+      .get(id, last).c;
+    return jsonOut(res, 200, {
+      ok: true, html: rows.map(p => TOPIC.floorHtml(p, o)).join(''),
+      after: last, got: rows.length, left, more: left > 0,
+    });
+  }
+
+  
+  const kind = String(u.searchParams.get('kind') || 'forum');
+  const KINDS = { forum: 1, category: 1, tag: 1 };
+  if (!KINDS[kind]) return jsonOut(res, 400, { ok: false, err: '不认识的列表类型' });
+  const sort = sortOf(u);
+  const page = pageOf(u.search);
+  const me = await AUTH.whoami(req);
+  const off = (page - 1) * LIST.PER_PAGE;
+  let total = 0, topics = [];
+
+  if (kind === 'category') {
+    const cat = db.prepare('SELECT * FROM categories WHERE slug=?').get(String(u.searchParams.get('slug') || ''));
+    if (!cat) return jsonOut(res, 404, { ok: false, err: '没有这个版块' });
+    total = db.prepare('SELECT COUNT(*) c FROM topics WHERE cat_id=? AND deleted_at=0 AND approved=1').get(cat.id).c;
+    topics = db.prepare(`${TOPIC_SQL} AND t.cat_id=? ${ORDERS[sort]} LIMIT ? OFFSET ?`)
+      .all(cat.id, LIST.PER_PAGE, off);
+  } else if (kind === 'tag') {
+    const tag = db.prepare('SELECT * FROM tags WHERE slug=?').get(String(u.searchParams.get('slug') || ''));
+    if (!tag) return jsonOut(res, 404, { ok: false, err: '没有这个标签' });
+    total = db.prepare(`SELECT COUNT(*) c FROM topics t JOIN topic_tags tt ON tt.topic_id=t.id
+      WHERE tt.tag_id=? AND t.deleted_at=0 AND t.approved=1`).get(tag.id).c;
+    topics = db.prepare(`${TOPIC_SQL} AND t.id IN (SELECT topic_id FROM topic_tags WHERE tag_id=?)
+      ${ORDERS[sort]} LIMIT ? OFFSET ?`).all(tag.id, LIST.PER_PAGE, off);
+  } else {
+    total = db.prepare('SELECT COUNT(*) c FROM topics WHERE deleted_at=0 AND approved=1').get().c;
+    topics = db.prepare(`${TOPIC_SQL} ${ORDERS[sort]} LIMIT ? OFFSET ?`)
+      .all(LIST.PER_PAGE, off);
+  }
+
+  const pages = Math.max(1, Math.ceil(total / LIST.PER_PAGE));
+  const unread = me ? SOCIAL.unreadSet(me.username, topics) : null;
+  const html = topics.map(x => LIST.topicRow({
+    topic: x, lang, now, unread: !!(unread && unread.has(Number(x.id))),
+  })).join('');
+  return jsonOut(res, 200, { ok: true, html, page, pages, count: total, more: page < pages });
 }
 
 const viewSeen = new Map();
@@ -894,19 +938,7 @@ function bumpView(id, ip, now) {
 }
 
 const viewWho = new Map();
-/**
- * 记「这个人读过这条主题」—— 未读标记的唯一依据（2026-11-25）。
- *
- * ★ 不能无脑节流：列表页的未读点判据是 `topic.last_at > 我看过的时间`。
- *   如果打开主题时因为「10 分钟内已经写过」而跳过，那个点就**永远消不掉** ——
- *   用户会以为点了没反应，然后不再相信这个标记。
- *   所以：**有新回复时必须无条件写**；没有新回复时才省这次写（纯性能考虑）。
- *
- * @param {string} name    用户名
- * @param {number} topicId
- * @param {number} now
- * @param {number} lastAt  主题的最后回复时间（用来判断"有没有新东西要标记成已读"）
- */
+
 function recordView(name, topicId, now, lastAt) {
   const u = String(name || '').trim();
   if (!u || !topicId) return;
@@ -918,7 +950,7 @@ function recordView(name, topicId, now, lastAt) {
       'SELECT at FROM topic_views WHERE user_name=? COLLATE NOCASE AND topic_id=?'
     ).get(u, topicId);
     hasNew = !prev || Number(lastAt) > Number(prev.at);
-  } catch (e) { /* 查不到就当有新内容，宁可多写一次 */ }
+  } catch (e) {  }
 
   const last = viewWho.get(key) || 0;
   if (!hasNew && now - last < 600) return;
@@ -927,7 +959,7 @@ function recordView(name, topicId, now, lastAt) {
   try {
     db.prepare(`INSERT INTO topic_views (user_name, topic_id, at) VALUES (?,?,?)
       ON CONFLICT(user_name, topic_id) DO UPDATE SET at=excluded.at`).run(u, topicId, now);
-  } catch (e) { /* 记不上就算了，不能因此让人看不到帖子 */ }
+  } catch (e) {  }
 }
 
 
@@ -941,21 +973,7 @@ function userPage(req, res, lang, name) {
     WHERE p.user_name=? COLLATE NOCASE AND p.deleted_at=0 AND p.floor>1
       AND t.deleted_at=0 AND t.approved=1
     ORDER BY p.created_at DESC LIMIT 15`).all(who);
-  /**
-   * ★★★ 2026-11-28 修「新用户点自己主页得到 404」。
-   *
-   * 原来是 `if (!topics.length && !posts.length) return nf(res, lang);`
-   * —— **没发过帖的用户，自己的主页也是 404**。
-   * 而侧栏的「个人主页」链接是**永远存在**的（`/user/<自己>`），
-   * 于是每个新用户在论坛注册后第一次点"个人主页"，看到的是"页面不存在"。
-   *
-   * 判据改法（按"看自己"和"看别人"分开）：
-   *   · 看自己（`mine`）→ **永远渲染**，没内容就显示"还没有发过主题/回复"的空状态
-   *   · 看别人且对方没内容 → 仍 404（不暴露"这个用户名存在但没内容"）
-   *
-   * ★ 这条属于"不能让用户承担我们的问题"：它必然存在的入口，就不能指向 404。
-   * ★ `mine` 需要 whoami，所以把 404 判定挪进下面那个 then 里。
-   */
+  
   const agg = db.prepare(`SELECT
       (SELECT COUNT(*) FROM topics WHERE user_name=? COLLATE NOCASE AND deleted_at=0 AND approved=1) AS topics,
       (SELECT COUNT(*) FROM posts p JOIN topics t ON t.id=p.topic_id
@@ -973,7 +991,7 @@ function userPage(req, res, lang, name) {
 
     const now = Math.floor(Date.now() / 1000);
     const mine = !!me && sameUser(me.username, who);
-    /* ★ 见上面那段长注释：看自己永远渲染；看别人没内容才 404。 */
+    
     if (!mine && !topics.length && !posts.length) return nf(res, lang);
     const pmHref = pre(lang) + '/messages/' + encodeURIComponent(who);
     const act = mine
@@ -993,6 +1011,31 @@ function userPage(req, res, lang, name) {
       <div class="rel-m"><time>${esc(T.rel(p.created_at, now))}</time><i>·</i><a href="${pre(lang)}/topic/${p.tid}#p${p.floor}">${esc(t(lang, 'bbs.floor', { n: p.floor }))}</a></div>
     </li>`).join('');
 
+    
+    const pt = POINTS.profileOf(who);
+    const ptItems = pt.items.map(x => `<li>
+        <span class="pt-n">${esc(x.name)}</span>
+        <span class="pt-c">${esc(t(lang, 'bbs.points_unit', { count: x.count, unit: x.unit }))}</span>
+        <b class="pt-s">+${x.sub}</b>
+      </li>`).join('');
+    const ptBadges = pt.badges.length
+      ? pt.badges.map(b => `<span class="pt-badge" title="${esc(b.hint)}">${b.icon} ${esc(b.name)}</span>`).join('')
+      : `<span class="muted">${esc(t(lang, 'bbs.points_none'))}</span>`;
+    const ptNext = pt.nextLevel == null
+      ? esc(t(lang, 'bbs.points_max'))
+      : esc(t(lang, 'bbs.points_next', { n: pt.need, name: pt.nextName }));
+    const ptCard = `<section class="pt-card" aria-label="${esc(t(lang, 'bbs.points'))}">
+      <div class="pt-top">
+        <span class="pt-score"><b>${pt.points}</b><i>${esc(t(lang, 'bbs.points'))}</i></span>
+        <span class="lvl lvl-${pt.level}">${esc(pt.levelName)}</span>
+        <span class="pt-next">${ptNext}</span>
+      </div>
+      ${pt.items.length ? `<h3 class="pt-h">${esc(t(lang, 'bbs.points_how'))}</h3>
+      <ul class="pt-list">${ptItems}</ul>` : ''}
+      <h3 class="pt-h">${esc(t(lang, 'bbs.points_badges'))}</h3>
+      <div class="pt-badges">${ptBadges}</div>
+    </section>`;
+
     render(req, res, {
       lang, me, title: who,
       canonical: pre(lang) + '/user/' + encodeURIComponent(who),
@@ -1004,6 +1047,7 @@ function userPage(req, res, lang, name) {
         </div>
         <div class="user-head-acts">${act}</div>
       </div>
+      ${ptCard}
       <h2 class="sec-h">${esc(t(lang, 'bbs.topics'))} <em class="sec-n">${agg.topics}</em></h2>
       ${topics.length ? `<ol class="post-list">${topics.map(x => LIST.topicRow({ topic: x, lang, now })).join('')}</ol>` : `<p class="muted">${esc(t(lang, 'bbs.user_no_topics'))}</p>`}
       <h2 class="sec-h">${esc(t(lang, 'bbs.reply_word'))} <em class="sec-n">${agg.posts}</em></h2>
@@ -1012,7 +1056,7 @@ function userPage(req, res, lang, name) {
   });
 }
 
-const SEARCH_CACHE = new Map();   // `${q}|${limit}` → { t, body }
+const SEARCH_CACHE = new Map();   
 function apiSearch(res, u) {
   const q = String(u.searchParams.get('q') || '').trim().slice(0, 80);
   const limit = Math.min(20, Math.max(1, parseInt(u.searchParams.get('limit'), 10) || 6));
@@ -1044,8 +1088,7 @@ function searchPage(req, res, lang, url) {
   const q = (url.searchParams.get('q') || '').trim();
   let topics = [];
   if (q) {
-    /* 查询本身在 lib/search.js 的 query() —— SQL 里有两条"看起来对但会错"的规则
-     * （可见性要筛两层、标题命中要排前面），放在这里就没法单测了。 */
+    
     topics = SEARCH.query(q, 50);
     const tm = tagsFor(topics.map(x => x.id));
     topics.forEach(x => { x.tags = tm[x.id] || []; });
@@ -1065,9 +1108,6 @@ function searchPage(req, res, lang, url) {
           ? `<p class="search-note">论坛里找到 ${topics.length >= 50 ? '前 50' : topics.length} 条与「${esc(q)}」相关的主题</p>
              <ol class="post-list">${topics.map(x => LIST.topicRow({
                topic: x, lang, now: Math.floor(Date.now() / 1000),
-               /* 标题命中：标题里的词也要标出来，否则"你看不出这条为什么在前"
-                  （标题命中排前面，而读者看不到哪个字命中 = 排序看起来是随机的）。
-                  标题没命中：用正文片段说明为什么命中 —— 这正是文档记的现状问题①。 */
                titleHtml: SEARCH.titleHit(x.title, q) ? SEARCH.highlight(x.title, q) : '',
                hit: SEARCH.snippet(x.hit_body || '', q),
              })).join('')}</ol>`
@@ -1141,30 +1181,14 @@ async function notifPage(req, res, lang, u) {
   const total = SOCIAL.total(me.username);
   const items = SOCIAL.list(me.username, ME.PER_PAGE, (page - 1) * ME.PER_PAGE);
 
-  /**
-   * ★★★ 2026-11-28 性能修正（老吕：「全部要优化，增速加固」）
-   *
-   * 原来这一行是：
-   *   `SOCIAL.list(me.username, 200, 0).filter(n => !n.read_at).map(n => n.id)`
-   * —— **为了拿"哪些是未读"，把 200 条通知连正文一起拉出来**，再在 JS 里过滤。
-   * 打开一次通知页的数据库开销是：
-   *   total(COUNT) + list(30 行带 JOIN) + list(200 行带 JOIN) + unread(COUNT)
-   *   + pmUnread(COUNT) + markAllRead(UPDATE) = **6 次，其中一次拉 200 行**
-   *
-   * 现在只查 id（`read_at=0` 走 `idx_notif_user` 索引，且不会命中很多行）。
-   * 未读总数直接用 `SOCIAL.unread()` —— 它在 `render()` 里本来就会算一次，
-   * 这样 `unread` 不必再传（传了也会被 render 的默认值覆盖），省一次重复 COUNT。
-   *
-   * ⇒ 变成：total + list(30) + unreadIds(SELECT id) + unread(COUNT) + markAllRead
-   *   拉取量从 **200 行带 JOIN** 降到 **最多几十个整数**。
-   */
+  
   const unreadIds = SOCIAL.unreadIds(me.username);
 
   render(req, res, {
     lang, me, title: t(lang, 'bbs.notif'), activeNav: 'notif', noindex: true,
     main: ME.notifPage({ lang, items, unreadIds, now, total, page }),
   });
-  SOCIAL.markAllRead(me.username); // 看一眼就清净，不要求逐条点
+  SOCIAL.markAllRead(me.username); 
 }
 
 async function favPage(req, res, lang, u) {
@@ -1201,15 +1225,7 @@ async function doFav(req, res, lang, tid) {
 
 const PM_LOGIN_BACK = (lang, sub) => '/login?back=' + encodeURIComponent(ORIGIN + pre(lang) + (sub || '/messages'));
 
-/**
- * 点赞 / 取消（2026-11-25）。
- *
- * ★ 未登录不许静默失败：跳到登录页并**记住回来落在哪一楼**，
- *   而不是回到主题顶部 —— 用户点的是第 7 楼的按钮，回来却站在第 1 楼，得重新翻。
- *
- * ★ 自己赞自己：不报错页（那是惩罚用户），静默回原处即可。
- *   服务端已经拒了（SOCIAL.toggleLike 返回 err:'self'），这里只是不显示红字。
- */
+
 async function doLike(req, res, lang, pid) {
   if (!sameOrigin(req)) return send(res, 403, 'forbidden', 'text/plain');
   const p = db.prepare('SELECT id, topic_id, floor FROM posts WHERE id=? AND deleted_at=0').get(pid);
@@ -1223,9 +1239,7 @@ async function doLike(req, res, lang, pid) {
     });
   }
   const f = form(await readBody(req));
-  /* ★ back 里可能已经带锚点（模板传的是 /topic/N，但用户可能带了 ?p=2#p2）。
-   *   先剥掉锚点再统一补一个，否则得到 `/topic/1#p2#p2` —— 浏览器会取第二个
-   *   `#p2` 之前的部分，看起来"能用"，但复制出去的链接是脏的。 */
+  
   const backPath = String(safeBack(f.back, '/topic/' + p.topic_id)).replace(/#.*$/, '');
   const back = pre(lang) + backPath.replace(pre(lang), '') + '#p' + p.floor;
   const r = SOCIAL.toggleLike(me.username, pid);
@@ -1235,12 +1249,7 @@ async function doLike(req, res, lang, pid) {
   send(res, 302, '', 'text/html', { location: back });
 }
 
-/**
- * 采纳楼层 / 标记已解决 / 取消（2026-11-25）。
- *
- * `post=0` 表示"只标已解决、不指定楼层"；主题已解决时同一个入口是"取消"。
- * ★ 权限判定在 SOCIAL.acceptAnswer 里做（楼主或管理员），这里只把结果翻译成响应。
- */
+
 async function doAccept(req, res, lang, tid) {
   if (!sameOrigin(req)) return send(res, 403, 'forbidden', 'text/plain');
   const me = await AUTH.whoami(req);
@@ -1254,16 +1263,14 @@ async function doAccept(req, res, lang, tid) {
   const x = db.prepare('SELECT * FROM topics WHERE id=? AND deleted_at=0').get(tid);
   if (!x) return nf(res, lang);
 
-  /* ★ 锚点要用**楼层号**，不是 post id。
-   *   `#p7` 指的是"第 7 楼"，而 post id 是数据库自增、两回事。
-   *   早先写的是 postId，跳到的是页面上不存在的锚点 —— 点了只回到页首。 */
+  
   const floorOf = postId
     ? (db.prepare('SELECT floor FROM posts WHERE id=? AND topic_id=?').get(postId, tid) || {}).floor || 0
     : 0;
   const back = pre(lang) + '/topic/' + tid + (floorOf ? '#p' + floorOf : '');
 
   const admin = isAdmin(me);
-  /* 带 post 且主题已解决、且点的就是那一楼 → 视为取消；post=0 → 已解决则取消、未解决则标记 */
+  
   const unmark = postId
     ? (Number(x.solved_post_id) === postId && !!x.solved)
     : !!x.solved;
@@ -1271,9 +1278,7 @@ async function doAccept(req, res, lang, tid) {
     ? SOCIAL.unacceptAnswer(tid, me.username, admin)
     : SOCIAL.acceptAnswer(tid, postId, me.username, admin);
   if (!r.ok) return send(res, 403, String(r.err || '操作失败'), 'text/plain; charset=utf-8');
-  /* 采纳也算版主动作里的一种（它改的是 topics 的状态位）。
-   * ★ 自己采纳自己的帖子也要记：这不是"管理"，但它是一条**内容状态变更**，
-     将来有人问"这帖什么时候变成已解决的"要能查到。 */
+  
   MOD.log({
     actor: me.username, action: unmark ? 'unaccept' : 'accept',
     targetKind: 'topic', targetId: tid, topicId: tid,
@@ -1355,10 +1360,7 @@ async function pmSend(req, res, lang, peer) {
     const code = r.err === 'self' ? 'self' : r.err === 'long' ? 'long' : r.err === 'name' ? 'name' : 'body';
     return send(res, 302, '', 'text/html', { location: addQuery(href, 'e=' + code) });
   }
-  /* 私信也发信通知（2026-11-25）。文档 §P0-2 列的三种事件之一。
-   * ★ 正文**不进邮件**：私信是私密的，一旦抄进邮箱就在站外留了一份，
-     而用户关不掉邮箱的历史记录。所以只写"谁给你发了私信"。
-   * ★ 发信失败不影响私信本身 —— enqueue 只写队列，不碰网络。 */
+  
   try {
     MAIL.enqueue({
       to: peer, kind: 'pm',
@@ -1368,16 +1370,11 @@ async function pmSend(req, res, lang, peer) {
       line2: '（正文不放进邮件，点下面的按钮去论坛看）',
       path: '/messages/' + encodeURIComponent(me.username),
     });
-  } catch (e) { /* 入队失败不影响私信已送达 */ }
+  } catch (e) {  }
   send(res, 302, '', 'text/html', { location: href + '#pm-end' });
 }
 
-/**
- * 邮件通知偏好页（2026-11-25）。
- * ★ 未登录 → 跳登录并回跳本页（与收藏/通知页同一口径）。
- * ★ 没配 SMTP 时页面照常能开，但内容是"这个站还没开通邮件通知" ——
- *   不是 404，也不是给三个勾了没用的框。用户点进来要得到一个**明确的答案**。
- */
+
 async function notifyPage(req, res, lang, u) {
   const me = await AUTH.whoami(req);
   if (!me) {
@@ -1398,15 +1395,7 @@ async function notifyPage(req, res, lang, u) {
   });
 }
 
-/**
- * 关掉新人引导（P0-8）。
- *
- * ★ 用 POST 不用 GET：这是一个"记住我说的话"的写入，
- *   而 GET 会被预取、会被截图工具、会被浏览器前进后退重放 ——
- *   用户只是点了一下返回，卡就永远不出现了。
- * ★ 关完回首页（不是回上一页）：他刚才就在首页，回原处最自然。
- *   带 `?welcome=0` 是为了把地址栏里的锚点清掉，避免"看起来还在引导卡那个位置"。
- */
+
 async function doGuideOff(req, res, lang) {
   if (!sameOrigin(req)) return send(res, 403, 'forbidden', 'text/plain');
   const me = await AUTH.whoami(req);
@@ -1424,8 +1413,7 @@ async function doNotifyPref(req, res, lang) {
     });
   }
   const f = form(await readBody(req, 8 * 1024));
-  /* ★ 未勾选的 checkbox 不会出现在表单里 —— 这正是"没传 = 关"，
-     所以这里用 `f.x ? 1 : 0` 而不是 `f.x || 默认值`。写反了会导致"关不掉"。 */
+  
   MAIL.setPref(me.username, {
     mail_reply: f.mail_reply ? 1 : 0,
     mail_mention: f.mail_mention ? 1 : 0,
@@ -1557,7 +1545,7 @@ async function doMod(req, res, lang, tid) {
   let r = { ok: true };
   let to = back;
 
-  /* by 一律是当前管理员 —— 留痕的核心就是这一句（2026-11-25） */
+  
   const by = me.username;
   if (action === 'delpost') {
     r = MOD.actPost(Number(f.post || 0), 'delete', { by });
@@ -1568,7 +1556,7 @@ async function doMod(req, res, lang, tid) {
     to = home;
   } else if (action === 'delete') {
     r = MOD.actTopic(tid, 'delete', { by });
-    to = home;          // 删完还停在原地址只会看到"已删除"，回首页更顺手
+    to = home;          
   } else {
     r = MOD.actTopic(tid, action, { catId: Number(f.cat || 0), by });
   }
@@ -1634,10 +1622,7 @@ async function apiUpload(req, res) {
   const kind = sniffImage(buf);
   if (!kind) return jsonOut(res, 400, { ok: false, err: '这不是图片（只收 png/jpg/gif/webp）' });
 
-  /* ★★ 上传即转 webp（2026-12-05 老吕定：所有上传图片一律转 webp）。
-     ★ 上限判在转换前（用户看到的"我传了多大"是原图大小）。
-     ★ 转不成也存原格式 —— 用户不该为服务器缺工具买单；
-       但 noteIfFailed 会把原因打进日志，tools/check-webp.js 在生产上判红。 */
+  
   const w = await WEBP.toWebp(buf, kind);
   WEBP.noteIfFailed(w, 'bbs upload');
 
@@ -1660,7 +1645,7 @@ async function apiUpload(req, res) {
     ok: true, url: '/uploads/' + ym + '/' + put.name, name: put.name,
     bytes: w.buf.length, reused: put.reused,
     alt: MEDIA.altFor(ctx),
-    /* 验收用：webp 是否真转了、字节数前后各多少 */
+    
     webp: w.converted, ext: w.ext, before: w.before, after: w.after,
   });
 }
@@ -1692,17 +1677,12 @@ async function doNew(req, res, lang) {
   if (!me) return send(res, 302, '', 'text/html', { location: '/login' });
   const banned = MOD.activeBan(me.username);
   if (banned) return send(res, 403, banMsg(lang, banned), 'text/plain; charset=utf-8');
-  /* ③ 兜底层：10 秒，专挡"连点两下提交"。
-     ★ 键里带**用户名**，不只是 IP —— 只按 IP 的话，同一个办公室（NAT 出口相同）
-       两个人连着发帖，第二个会被拒；而这条恰恰是本次要修掉的三个弱点之一。
-       带上用户名之后：连点（同账号同 IP）照挡，两个人（不同账号）互不影响。
-       换代理的脚本靠的是上面那条账号配额，不靠这一层。 */
+  
   if (limited('new:' + ipOf(req) + ':' + me.username, 10 * 1000)) {
     return send(res, 429, '刚提交过一次，10 秒后再试。', 'text/plain; charset=utf-8');
   }
 
-  /* ①② 账号配额与注册冷却（P0-6）。要注册时间才判得了冷却，而 whoami 不带它 ——
-     用 AUTH.profile（有 5 分钟缓存）；拿不到就放行，不因为账号中心抖一下就拦人发帖。 */
+  
   const admin = isAdmin(me);
   let born = 0;
   if (!admin && QUOTA.rules.newbieWaitMin() > 0) {
@@ -1719,12 +1699,10 @@ async function doNew(req, res, lang) {
   if (!cat || title.length < 4 || body.length < 2) {
     return send(res, 400, '版块/标题/正文不合法（标题至少 4 个字）', 'text/plain');
   }
-  /* P0-5 链接闸门：按信任等级判定，标题也算（有人把链接塞标题里）。
-     ★ 放在入库之前 —— 拦下来就不该留下半条记录。 */
+  
   const tv = TRUST.checkLinks(me.username, title + '\n' + body, admin);
   if (!tv.ok) return send(res, 403, tv.msg, 'text/plain; charset=utf-8');
-  /* P0-8 敏感词三级。★ 拦截必须在入库之前，提示与待审也走这里判定，
-     三个等级只有这一处决定，别在下面再判一次。 */
+  
   const wc = WORDS.scan(title + '\n' + body);
   if (wc.level === 'block') {
     return send(res, 403,
@@ -1733,8 +1711,7 @@ async function doNew(req, res, lang) {
   }
   if (wc.words.length) WORDS.bump(wc.ids);
   const now = Math.floor(Date.now() / 1000);
-  /* 待审的两个来源合并：新人前 N 帖（needReview）+ 命中了"待审"级敏感词。
-     ★ 用 || 而不是各写一遍 approved 赋值 —— 两处写同一个字段是漏一处的老路。 */
+  
   const review = MOD.needReview(me.username) || wc.level === 'review';
   const info = db.prepare(`INSERT INTO topics (cat_id,user_id,user_name,title,excerpt,views,replies,likes,last_at,last_user,created_at,approved)
     VALUES (?,?,?,?,?,0,0,0,?,?,?,?)`)
@@ -1758,8 +1735,7 @@ async function doNew(req, res, lang) {
     db.prepare('UPDATE categories SET topic_count=topic_count+1, post_count=post_count+1, last_at=? WHERE id=?').run(now, cat.id);
   }
 
-  /* 新帖里也可能直接叫茶小二。★ 但待审的帖子不接话 ——
-     审核没过的东西下面冒出机器人回复，会让人以为它已经公开了。 */
+  
   if (!review) {
     PLUGINS.afterPost({ kind: 'topic', topicId: tid, postId: pid, floor: 1, userName: me.username, body, topicTitle: title }, PLUG_CTX());
   }
@@ -1773,8 +1749,7 @@ async function doReply(req, res, lang, tid) {
   if (!me) return send(res, 302, '', 'text/html', { location: '/login' });
   const banned = MOD.activeBan(me.username);
   if (banned) return send(res, 403, banMsg(lang, banned), 'text/plain; charset=utf-8');
-  /* 兜底 10 秒（原 20 秒），同样带用户名 —— 见 doNew 里那段说明。
-     真正管住灌水的是下面按账号算的"每分钟几条"。 */
+  
   if (limited('reply:' + ipOf(req) + ':' + me.username, 10 * 1000)) {
     return send(res, 429, '刚回复过一次，10 秒后再试。', 'text/plain; charset=utf-8');
   }
@@ -1790,12 +1765,10 @@ async function doReply(req, res, lang, tid) {
   const f = form(await readBody(req));
   const body = String(f.body || '').trim().slice(0, 20000);
   if (body.length < 1) return send(res, 400, '内容不能为空', 'text/plain');
-  /* P0-5：回帖同一个闸门。★ 回复是最常见的"新号灌广告"路径，
-     只拦主题不拦回复等于没拦。 */
+  
   const tv = TRUST.checkLinks(me.username, body, isAdmin(me));
   if (!tv.ok) return send(res, 403, tv.msg, 'text/plain; charset=utf-8');
-  /* P0-8：回帖的三级。拦截 → 拒；待审 → 进 review_queue（**不动 posts 表**，
-     那一张表全项目 50 多处查询，加列等于要改 50 处过滤）；提示 → 照发 + 计数。 */
+  
   const wc = WORDS.scan(body);
   if (wc.level === 'block') {
     return send(res, 403,
@@ -1822,7 +1795,7 @@ async function doReply(req, res, lang, tid) {
   SOCIAL.fanout({ actor: me.username, topicOwner: x.user_name, topicId: tid, postId: pid, floor, text: body, topicTitle: x.title });
   db.prepare('UPDATE categories SET post_count=post_count+1, last_at=? WHERE id=?').run(now, x.cat_id);
 
-  /* 插件挂载点②：落库之后。fire-and-forget —— 插件出任何事都不影响这条回复已经成功。 */
+  
   PLUGINS.afterPost({ kind: 'reply', topicId: tid, postId: pid, floor, userName: me.username, body, topicTitle: x.title }, PLUG_CTX());
 
   send(res, 302, '', 'text/html', { location: pre(lang) + '/topic/' + tid + '?p=' + floor + '#p' + floor });
@@ -1860,8 +1833,7 @@ ${topics.map(x => `<url><loc>${ORIGIN}/topic/${x.id}</loc><lastmod>${new Date(x.
 
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, ORIGIN);
-  /* ★ 挂载点：进来先把 /bbs 前缀剥掉（2026-11-30）。
-     不带前缀的请求（bbs.laolv.org）原样通过。 */
+  
   if (BASE) {
     if (u.pathname === BASE) { res.writeHead(302, { Location: BASE + '/' }); return res.end(); }
     if (u.pathname.startsWith(BASE + '/')) u.pathname = u.pathname.slice(BASE.length) || '/';
@@ -1869,19 +1841,11 @@ const server = http.createServer(async (req, res) => {
   const u2 = u;
   let p = decodeURIComponent(u2.pathname.replace(/\/+$/, '')) || '/';
   const { lang, rest } = splitLang(p);
-  /* ★ 英文站下线（2026-12-04，老吕定「先不做英文站」）：
-     BBS_LANG_SWITCH=0 时 `/en/**` 一律 404。
-     只把导航上的 EN 按钮拿掉是不够的——外链、搜索引擎、老书签还会直接打 /en，
-     而那些页面是**没翻译的中文**，读者会以为这站有个半成品英文版。
-     给 404 比给一个假英文页诚实。 */
+  
   if (lang === 'en' && String(process.env.BBS_LANG_SWITCH || '1') === '0') return nf(res, 'en');
   const m = req.method;
 
-  /* 页头那四个数字有 60 秒缓存（views/layout.js 的 forumStats）。
-   * 写操作散在发帖 / 回复 / 审核 / 删帖 / 封人好几处，逐个加一行必然漏 ——
-   * 而漏掉的表现是「自己刚发的帖，数字要等一分钟才动」，很难查。
-   * 所以统一在**响应结束后**清一次：写操作全是 POST，读全是 GET。
-   * 清的代价只是下一次渲染重算四个 COUNT（几十毫秒），而 POST 本来就少。 */
+  
   if (m === 'POST') res.on('finish', () => L.clearStats());
 
   try {
@@ -1903,23 +1867,21 @@ const server = http.createServer(async (req, res) => {
       },
     })) return;
 
-    /* 插件路由挂载点（2026-12-04）：放在后台 API 之后、页面路由之前。
-       放在更前面会抢后台接口，放在后面则页面路由已经 return 了。 */
+    
     if (await PLUGINS.mount(req, res, rest, u, PLUG_CTX())) return;
 
     if (m === 'GET' || m === 'HEAD') {
       let mm;
       if (rest === '/bbs.css') return send(res, 200, CSS, 'text/css', { 'cache-control': 'public, max-age=3600' });
       if (rest === '/editor.js') return send(res, 200, EDJS, 'text/javascript', { 'cache-control': 'public, max-age=3600' });
+      if (rest === '/feed.js') return send(res, 200, FEJS, 'text/javascript', { 'cache-control': 'public, max-age=3600' });
+      
+      if (rest === '/api/more') return apiMore(req, res, lang, u);
       if (serveUpload(res, rest)) return;
       if (ICONS.serve(res, rest)) return;
       if (rest === '/healthz') return send(res, 200, JSON.stringify({ ok: true, service: 'bbssrv' }), 'application/json');
       if (rest === '/') return homePage(req, res, lang, u);
-      /* /help（2026-12-05 老吕第 2 条）：使用帮助页长在博客站（blogsrv）上，
-         论坛这边只做一次跳转 —— 不复制一份，因为那要跨服务 require（本项目禁止），
-         复制就是两份会分家的文档，而"文档和实现对不上"正是帮助页最怕的事。
-         ★ 目标地址从频道筛子派生，不写死：茶客的「博客」是 blog.chake.org，
-           laolv 的是 blog.laolv.org，同一个论坛程序服务多个站。 */
+      
       if (rest === '/help') {
         const blog = (CH.channelsOf() || []).find(c => c.key === 'blog');
         const to = blog ? CH.baseOf(blog) : '';
@@ -1927,14 +1889,9 @@ const server = http.createServer(async (req, res) => {
           res.writeHead(302, { Location: String(to).replace(/\/$/, '') + '/help', 'cache-control': 'public, max-age=300' });
           return res.end();
         }
-        return nf(res, lang);   // 没配博客频道就老实 404，别跳到别人的站
+        return nf(res, lang);   
       }
-      /* ★ 论坛频道页（2026-12-04 老吕：「论坛点击进去要有单独的频道页」）。
-         首页是综合页（5 条 + 头图），这里是"论坛本体"：PER_PAGE 条 + 分页 + 左栏。
-         `/forum/page/N` 与老的 `/page/N` 一样走 query 里的 page，不另开参数。
-         ★ 历史地址兼容：站点以前是「首页即论坛第一页」，外面可能已经有人链了
-           `/?page=3` 这种地址；这里**不重定向**（老吕没要求改老链接），
-           首页自己仍按 HOME_N 渲染，`?page=` 在首页无效 —— 见 homePage 里的说明。 */
+      
       if ((mm = rest.match(/^\/forum(?:\/page\/(\d+))?$/))) {
         if (mm[1]) u.searchParams.set('page', mm[1]);
         return forumPage(req, res, lang, u);
@@ -1983,13 +1940,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 302, '', 'text/html', { location: `${BLOG}/logout?back=${encodeURIComponent(back)}` });
       }
       if (rest === '/rules') {
-        /* ★ 站点内的静态页（2026-12-04，见 docs/茶客-主题重构说明.md §8 P1-4）
-           「文件优先、硬编码兜底」：data/pages/<slug>.html 存在就用它，
-           不存在才走下面那段 laolv 论坛的默认文案。
-           为什么要这个机制：同一个 bbssrv 跑着多个站，「社区规则」的正文是**站的事**
-           （laolv 论坛聊程序，茶客聊茶），写死在 server.js 里就只能有一个答案；
-           而直接删掉又会让 laolv 的 /rules 变 404。
-           ★ slug 只从下面的白名单里来，不拼用户输入，没有路径穿越面。 */
+        
         return AUTH.whoami(req).then(me => render(req, res, {
           lang, me, title: '社区规则',
           main: `<div class="list-head"><h1>社区规则</h1></div>
@@ -2004,10 +1955,7 @@ const server = http.createServer(async (req, res) => {
         }));
       }
 
-      /* 关于 / 隐私政策 / 服务条款（§8 P1-4）
-         ★ 这三页以前是**外链到 laolv.org**，等于茶客的隐私政策写着 laolv 的名字。
-           指向站内以后就必须真的有这两页，否则就是文档说的「挂一个死链比不挂更糟」——
-           所以文件不存在时返回 404，而不是渲染一页空白。 */
+      
       if (rest === '/about' || rest === '/privacy-policy' || rest === '/terms') {
         const slug = rest.slice(1);
         const body = staticPage(slug);
@@ -2053,6 +2001,12 @@ const server = http.createServer(async (req, res) => {
           location: pre(lang) + '/new-topic' + (u.search || ''),
         });
       }
+      
+      const rd = IMPORT.lookupRedirect(rest, u.search);
+      if (rd) {
+        return send(res, Number(rd.code) || 301, '', 'text/html',
+          { location: pre(lang) + rd.dst, 'cache-control': 'public, max-age=3600' });
+      }
       return nf(res, lang);
     }
 
@@ -2083,13 +2037,9 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log(`[bbs] http://${HOST}:${PORT}  (accountd: ${ACCOUNTD})`);
-  /* 启动时就把插件表跑一遍：延迟到第一个请求才加载的话，
-     "插件坏了"这件事会以"某个功能静默不工作"的形式出现，日志里什么都没有。 */
+  
   PLUGINS.list();
-  /* 邮件队列的定时器（2026-11-25）。
-   * ★ 只在配了 SMTP 时才起 —— 没配的部署不该有一个每 30 秒空转的定时器。
-   * ★ 启动时先 flush 一次：进程重启期间攒下的信不该等满 30 秒才发。
-   *   失败也不管（flush 内部已经吞掉异常），绝不能让发信问题挡住服务起来。 */
+  
   if (MAIL.enabled()) {
     MAIL.flush().catch(() => {});
     MAIL.start(30000);

@@ -1,15 +1,8 @@
 'use strict';
 
-const TIME = require('./time');   // 秒 → 北京时间（唯一真源）
+const TIME = require('./time');   
 
-/**
- * 论坛**对外**地址，用于后台里指向前台帖子的链接。
- *
- * ★ 与 `BBS_ORIGIN` 必须分开：那个是内网 API（127.0.0.1:3400），
- *   拿它渲染链接会得到访客点不开的地址。铁律里专门写过这一条。
- * ★ 原来这里有 5 处硬编码 `https://bbs.laolv.org`。改成变量不是为了现在换域名，
- *   而是为了让"换个部署就得改 5 个文件"这件事不再发生 —— 漏一处就是一个死链。
- */
+
 const FORUM = (process.env.BBS_WEB || 'https://bbs.laolv.org').replace(/\/$/, '');
 const { esc } = require('./md');
 
@@ -17,16 +10,7 @@ const REASON = { ad: '广告/拉群', spam: '垃圾刷屏', abuse: '人身攻击
 
 let CUR_TAB = 'overview';
 
-/**
- * 「今天」+ 近 7 天折线（P0-7，2026-11-25）。
- *
- * ★ 与上面那 6 张卡分开成一块，是为了让人**一眼分清累计与今天**。
- *   混在同一排里，管理员会把"总帖数 470"当成"今天很热闹"。
- * ★ 折线 SVG 由论坛那边生成随 summary 返回，这里只负责插进去 ——
- *   博客不许 require 论坛的模块（六个站是六套独立程序）。
- * ★ 「活跃人数」的口径必须写在页面上：发帖 + 回帖 + 点赞，按人去重。
- *   不写口径的数字，两个人看出两种意思，最后谁都不信这个看板。
- */
+
 function boardCard(o) {
   const s = o.sum || {};
   const b = s.board;
@@ -53,16 +37,7 @@ function boardCard(o) {
   </div>`;
 }
 
-/**
- * 零回复主题（P0-7，2026-11-25）。
- *
- * ★ 这一页的用途只有一个：**去回一句**。所以每行都给一个"打开"的直链，
- *   而不是像别的 tab 那样堆操作按钮 —— 管理员在这里要做的不是管理，是参与。
- * ★ 按发布时间**正序**：等得最久的排最前。等得越久，作者已经越可能不来了，
- *   所以要先去捞那些。
- * ★ 判据与概览那张卡同一个出处（论坛 lib/board.js 的 NO_REPLY_SQL）：
- *   卡片显示 12、点进去 9 条，管理员会以为列表坏了，然后不再相信这个看板。
- */
+
 function orphansTab(o) {
   const rows = o.rows || [];
   const days = (ts) => {
@@ -102,8 +77,7 @@ function orphansTab(o) {
   </div>`;
 }
 
-/* 版主动作的中文名。概览页与留痕页共用这一份 —— 两处各写一份必然分叉，
-   而分叉的表现是"同一件事在两个页面叫不同名字"，看起来像两个功能。 */
+
 const MODLOG_LABEL = {
   pin: '置顶', unpin: '取消置顶', digest: '加精华', undigest: '取消精华',
   lock: '锁定', unlock: '解除锁定', solved: '标记已解决', unsolved: '取消已解决',
@@ -114,9 +88,7 @@ const MODLOG_LABEL = {
   report_delete: '举报处置·删帖', report_lock: '举报处置·锁帖', report_ignore: '举报处置·忽略',
 };
 
-/* ★ 时间必须按北京时间显示：容器跑 UTC，用 `getHours()` 会少 8 小时。
-   之前就是那么写的 —— 后台看到的时间全都比真实时间早 8 小时，
-   查日志时"明明是刚才做的，怎么显示 3 小时前"。口径见 blogsrv/lib/bjtime.js。 */
+
 function fmtTs(ts) {
   return TIME.fromSec(ts);
 }
@@ -130,14 +102,7 @@ function actBtn(op, fields, label, cls) {
   </form>`;
 }
 
-/**
- * 后台论坛页的 tab。
- *
- * ★★ 这份数组是**唯一真源**：tab 条与"允许的 tab 白名单"都从它派生。
- *   2026-11-25 加「零回复」时踩过：tab 条加了、`page()` 里另写的一串白名单没加，
- *   于是 `?tab=orphans` 被静默回落成 overview —— 页面 200、看着正常，
- *   只是点进去永远是概览。两处各写一份，就一定会分叉。
- */
+
 const TABS = [
   ['overview', '概览'],
   ['cats', '板块'],
@@ -179,9 +144,9 @@ function overview(o) {
     <div class="acard-b">
       <p class="amuted asmall" style="margin:0;line-height:1.75">
         <b>${(s.speakers || 0) - (s.accountSpeakers || 0)}</b> 个署名在帖子里出现过、但没挂到任何账号上。
-        正常情况下这两个数应当相等（每个发言的人都在账号中心有账号）。
-        <br>
-        跑一次 <code>node tools/bbs-seed-users.js</code> 会把缺的账号补出来并回填。
+        一般情况下这两个数应当相等（每个发言的人都在账号中心有账号）。
+        差额来自历史导入的帖子署名 —— 那时还没有账号系统，浏览与发帖都不受影响；
+        要回填属于数据修复，不在后台里做。
       </p>
     </div>
   </div>` : ''}
@@ -247,8 +212,7 @@ function reportsTab(o) {
     const what = isTopic ? '主题' : `第 ${r.post_floor} 楼`;
     const text = isTopic ? '' : String(r.post_body || '').slice(0, 200);
     const href = FORUM + '/topic/' + r.topic_id + (isTopic ? '' : '#p' + r.post_floor);
-    /* ★ P0-6 四态：两种"还没了结"要在卡片上分得开 —— 待接单 / 处理中·谁接的。
-       分不开就会出现两个人同时处理同一单，而彼此都不知道。 */
+    
     const st = String(r.status || 'pending');
     const stTag = st === 'wip'
       ? `<span class="atag draft">处理中·${esc(r.by_name || '版主')}</span>`
@@ -310,26 +274,7 @@ function reviewTab(o) {
 function catsTab(o) {
   const rows = o.cats || [];
 
-  /* 板块编辑：**行内改，和 /admin/cats（博客分类）一模一样**。
-   *
-   * 老吕 2026-11-25：「论坛板块分类是弹出个新窗口，不对。分类编辑要统一到
-   * 博客分类编辑的方式。」
-   *
-   * 原来是一个 `<details>` + `position:absolute` 的浮层（.amore-b）：
-   * 点「编辑」在表格上飘出一块 260px 的面板盖住下面的行。三个问题：
-   *   ① 它是浮层 —— 会盖住别的行，滚动时跟着跑，还不能同时看两行
-   *   ② 它和博客分类页的编辑方式完全不同（那边是行内输入框）
-   *   ③ 点完保存整页刷新，浮层位置丢失，用户要重新找到那一行
-   *
-   * 现在：名称与简介就是行内输入框，保存/删除在这一行最右边。
-   * 用 HTML5 的 `form="id"` 把分散在不同 <td> 的输入框绑到同一个表单 ——
-   * 不用 JS，也不违法表格结构（form 属性就是为这种场景设计的）。
-   *
-   * 哪些字段不上行内：
-   *   · 图标 —— 同博客分类的「别名」：建的时候定，之后不随便改（改了前台图标就变）
-   *   · 排序 —— 右边的 ↑↓ 按钮直接做（纯动作不需要表单）
-   *   · 关闭 —— 改成状态列的一个按钮（一个动作，一个点击）
-   */
+  
   const table = rows.length ? `<div class="atable-wrap"><table class="atable">
     <thead><tr><th>板块</th><th>地址</th><th class="aright">主题</th><th class="aright">回复</th><th>状态</th><th class="aright">操作</th></tr></thead>
     <tbody>${rows.map(c => {
@@ -477,9 +422,7 @@ function topicsTab(o) {
     </td>
   </tr>`;
 
-  /* ★ P0-7（2026-12-11）：切到「已删」时，除了已删主题，还要把**已删回复**列出来。
-     回复删了原来没有任何恢复入口 —— 主题页只查 deleted_at=0，后台也没有楼层列表，
-     于是「举报→删除并处理」命中楼层之后只能直接改库。删除要能后悔，这条不能只做一半。 */
+  
   const dps = o.deletedPosts || [];
   const pTr = p => `<tr>
     <td class="bb-cell">
@@ -613,8 +556,7 @@ function usersTab(o) {
 function settingsTab(o) {
   const s = o.sum || {};
   const cur = (k, dflt) => (s[k] === undefined || s[k] === null ? dflt : s[k]);
-  /* 三条限流规则的**当前生效值**（P0-6）。显示它而不是显示"默认 3" ——
-     管理员要知道"现在拦住人的是哪三个数"，默认值在代码里，他看不到也不需要看到。 */
+  
   const lim = s.limits || { topicPerHour: 3, postPerMin: 5, newbieWaitMin: 10 };
 
   const field = (label, hint, inner) =>
@@ -718,20 +660,7 @@ function settingsTab(o) {
 `;
 }
 
-/**
- * 积分与徽章（P2-3，2026-12-12）。
- *
- * ★ 这一张卡只做一件真事：**改分值**。剩下的（阶梯、分布、分数榜）是给人看的 ——
- *   他要能判断"上次把回帖调成 2 分之后大家还发不发言"，否则改数字就是盲改。
- *
- * ★ 只提交**填了的**项（空输入框不发）。理由和限流那张卡一样：
- *   空串在这里不是"0 分"，是"我没想改这一项"。把它当 0 存进去的后果是
- *   「发主题 +0 分」，全站积分静止，页面上一切正常、日志里一个字都没有。
- *
- * ★ 没有"给某个人加分/扣分"的输入框，而且是**故意**没有：
- *   分数是算出来的（lib/points.js 开头写了为什么），能改分就等于能改历史。
- *   真要处理"这人分不该这么高"，该做的是删掉那条违规内容。
- */
+
 function pointsCard(o) {
   const p = o.pts;
   if (!p || !p.ok) {
@@ -823,24 +752,9 @@ function pointsCard(o) {
 `;
 }
 
-/**
- * 邮件通知的站点开关（2026-11-25）。
- *
- * ★ 三种状态，三种界面，别合并：
- *   ① 没配 SMTP   → 不出现勾选框，只说明"要在部署时配哪几个环境变量"
- *   ② 配了关掉了 → 出现勾选框（可以开）
- *   ③ 配了开着   → 出现勾选框 + 队列现状（待发/24 小时已发/失败）
- *   合并成一种的后果：管理员看到三个勾选框都勾着，却不知道信到底发不发得出去。
- *
- * ★ 这里只管"发不发"，不管"发给谁"。个人的三项偏好在论坛前台「我的 → 邮件通知」，
- *   两处是「与」关系：这里关掉谁都别发（止损），这里开着才看个人选择。
- */
+
 function mailCard(o) {
-  /* ★ 数据在 `o.sum.mail` 里（pageData 把论坛 summary 放在 sum）。
-     原来写的是 `o.mail` —— 那个字段从来不存在，于是这张卡**永远**走"未启用"分支。
-     而上一轮它看起来是对的：因为当时确实没配 SMTP，"永远未启用"和"真的未启用"
-     在页面上一模一样。这是本项目反复栽的那一类："接上了不等于接对了"。
-     现在两种位置都读，谁传都能用。 */
+  
   const m = (o.sum && o.sum.mail) || o.mail || {};
   if (!m.on) {
     return `<div class="acard">
@@ -938,14 +852,7 @@ function bansTab(o) {
     <div class="acard-b">${list}</div></div>`;
 }
 
-/**
- * 操作留痕（2026-11-25）。
- *
- * ★ 为什么这一页必须有：在此之前论坛的置顶/删帖/禁言**一条记录都没有** ——
- *   帖子不见了没人知道是谁删的，版主之间会互相怀疑；误删也无法追。
- * ★ 这一页**没有任何操作按钮**，这是刻意的：能删的日志等于没有日志。
- *   想改历史记录？改库去 —— 那是另一件事，不该在界面上给个一键。
- */
+
 function modlogTab(o) {
   const rows = o.rows || [];
   const total = Number(o.total || 0);
@@ -958,7 +865,7 @@ function modlogTab(o) {
   };
 
   const LABEL = MODLOG_LABEL;
-  /* 破坏性的动作用红标签，其余灰 —— 一屏里要一眼看出"哪几条是删东西的" */
+  
   const DANGER = new Set(['delete', 'reject', 'ban', 'delpost']);
 
   const kindName = (k) => (k === 'post' ? '楼层' : k === 'user' ? '账号' : '主题');

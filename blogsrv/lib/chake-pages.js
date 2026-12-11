@@ -1,42 +1,18 @@
 'use strict';
-/**
- * 茶客 · 博客频道首页（2026-12-04）
- * ===========================================================================
- * 老吕：「1，现在的论坛首页应该是网站首页，还要有单独的博客频道首页和论坛首页。
- *        2，博客首页就是一个博客的推介页面，包括优势介绍、开通和推荐博客、博文展示模块。」
- *
- * 三个层次的地址，各管一件事：
- *
- *   chake.org/           网站首页（综合）—— 论坛程序里，hero + 博客三卡 + 论坛 5 条
- *   chake.org/forum      论坛频道首页  —— 论坛程序里，20 条 + 分页 + 左栏
- *   blog.chake.org/      **博客频道首页**（本文件）—— 博客程序里，推介页
- *   blog.chake.org/latest 博客的文章流（原来的聚合页），推介页的「全部文章」落点
- *
- * ★ 为什么放在 `lib/<名字>-pages.js` 而不是直接改 views.js：
- *   `home_style` 本来就是给"站点自带首页"留的扩展点（kangri 走的就是这条路）。
- *   直接改共用首页 = 所有跑 laolv 版式的站一起变，而这件事只有茶客要。
- *   后台「外观 → 首页风格」填 `chake` 即可切换，不用改部署脚本。
- *
- * ★ 这个页面**只能读**：不写库、不登录也能看。它要回答三个问题：
- *   ① 这是什么东西（hero）
- *   ② 比在别处写好在哪（优势介绍，四条，每条都对着真实存在的能力）
- *   ③ 已经有人在写吗（推荐博客 + 最新文章）—— 空站的落地页最缺这个
- */
+
 
 const BCACHE = { at: 0, box: null };
 const TTL = 60000;
 
 function data() {
   if (BCACHE.box && Date.now() - BCACHE.at < TTL) return BCACHE.box;
-  /* 读不到库时返回空，不抛 —— 落地页 500 比"少一块内容"严重得多
-     （同 blog-feed.js 的约束 2）。 */
+  
   const BH = require('./blog-host');
   let rows = [], recent = [];
   try { rows = BH.listBlogs(500); } catch (e) { rows = []; }
   try { recent = BH.recentAcrossBlogs(24); } catch (e) { recent = []; }
 
-  /* ★ 主站（id=1，没有子域）不进「推荐博客」：
-     它的地址不是 `xxx.chake.org`，链上去会绕回聚合页自己。 */
+  
   const tenants = rows.filter(b => b && b.subdomain);
   const posts = tenants.reduce((s, b) => s + (Number(b.posts) || 0), 0);
   const box = {
@@ -44,7 +20,7 @@ function data() {
     blogs: tenants,
     posts,
     authors: tenants.length,
-    /* 只要有子域才可点：主站文章（sub 为空）链不到具体租户，露出来就是死链 */
+    
     recent: recent.filter(r => r && r.sub).slice(0, 9),
   };
   BCACHE.box = box;
@@ -60,17 +36,12 @@ function homeView(ctx) {
   const { esc } = require('./md');
   const D = require('./db');
 
-  /* ★★ 只在**主站/聚合站**上出推介页（2026-12-04）。
-     `blog.home_style` 是**站点级** option，不是「主机级」—— 一个租户子域
-     和一个聚合站共用同一个库、同一份 option。不在这里拦一道，
-     `shanli_tea.chake.org/` 打开会是茶客的招商页，博主的文章一篇都看不见。
-     这是"配置生效范围写错"的典型：option 是站的，主机是请求的。
-     判据：当前请求有子域（= 正在看某个博主），就返回 null 让 views 回落到列表首页。 */
+  
   try {
     const BH = require('./blog-host');
     const cur = BH.current();
     if (cur && String(cur.subdomain || '')) return null;
-  } catch (e) { /* 读不到就当主站处理（宁可多一个推介页，也不要整页 500） */ }
+  } catch (e) {  }
 
   const d = data();
 
@@ -78,23 +49,17 @@ function homeView(ctx) {
   const tenant = d.base || 'chake.org';
   const fmt = v => Number(v || 0).toLocaleString('en-US');
 
-  /* 配色套数从真实清单来，不写死 —— 写死一个数字，以后加一套就成了假话。 */
+  
   let palN = 0;
   try {
     const idx = require('../themes/palettes/_index.json');
     palN = (idx.items || []).length;
   } catch (e) { palN = 0; }
 
-  /* 子域规则与 bbssrv 的 hero 表单、lib/subdomain.js 三处必须一致：
-     5–20 位、小写字母数字开头结尾、中间允许 - 和 _。
-     三处不一致的后果不是报错，是"前面说能开、后面开不出来"。 */
+  
   const SUB_RE = '[a-z0-9][a-z0-9_-]{3,18}[a-z0-9]';
 
-  /* ★ 开通入口按登录态分流（2026-12-05 老吕实测踩到）：
-     「我已经登陆，开通二级域名这，又给我去注册，这是什么逻辑？」
-     原来两处都写死 /register，已登录的人填完名字点「开通」又回到注册页。
-     已登录 → /domains（那一页有博客就给「进后台」，没有才给表单）；
-     未登录 → /register（注册成功会带着 sub 自动开通，这条没变）。 */
+  
   const me = (ctx && ctx.me) || null;
   const joinHref = me ? '/domains' : '/register';
 
@@ -129,8 +94,7 @@ function homeView(ctx) {
   </div>
 </section>`;
 
-  /* 优势介绍：四条，每条都对着**这个站真的有的**能力。
-     不写"高效""优雅"这类形容词（形容词谁都会写，也谁都记不住）。 */
+  
   const FEATS = [
     {
       t: '地址是你自己的',
@@ -166,8 +130,7 @@ function homeView(ctx) {
   }).join('');
 
   const postCards = d.recent.map(r => {
-    /* ★ 详情页地址必须走 R.postUrl（真源），不手拼 —— 手拼 `/article/<slug>`
-       曾经在聚合页上让每一篇都 404，而页面自己 200。 */
+    
     const url = 'https://' + r.sub + '.' + tenant + R.postUrl(lang, r.slug);
     return `<article class="lg-post">
   <h3><a href="${esc(url)}">${esc(r.title)}</a></h3>
@@ -195,7 +158,7 @@ function homeView(ctx) {
     body,
     title: '',
     pageType: 'blog-landing',
-    /* 落地页要全宽：三栏骨架会把 hero 切成 236/1fr/300，「大标题 + 右侧开通卡」就没了。 */
+    
     noSide: true,
     canonical: (ctx && ctx.origin ? ctx.origin : '') + '/',
     desc: `${site}博客：写茶，写器，写日子。独立子域、分类标签归档、多套配色，免费开通。`,

@@ -7,29 +7,20 @@ const https = require('https');
 const crypto = require('crypto');
 const A = require('./admin-db');
 const D = require('./db');
-/* 上传即转 webp（老吕 2026-12-05 定，全站通用）。唯一实现在 shared/webp.js。 */
+
 const WEBP = require('./webp');
 
-const MAX_BODY = 32 * 1024 * 1024;   // 32MB：长文 + 内嵌图片够用
-const MAX_IMG = 12 * 1024 * 1024;    // 单图 12MB
+const MAX_BODY = 32 * 1024 * 1024;   
+const MAX_IMG = 12 * 1024 * 1024;    
 
-/**
- * 租户博主（scope.role='author'）能调的接口。
- *
- * ★ 判据只有一条：**这个动作动的是"我这个博客的内容"，还是"整个平台"**。
- *   `option`/`palette`/`layout`/`comment/settings`/`stat/settings`/`links/save`/`release`
- *   动的是全站配置与全部租户的配色 —— 一律不给；剩下的都是内容侧的读写。
- * ★ 为什么用白名单：以后新增一个 action，白名单默认拒绝。
- *   这个接口一次能改的东西跨度太大，默认放行是不可接受的。
- */
+
 const AUTHOR_API = new Set([
   'save', 'status', 'delete',
   'meta/save', 'meta/delete',
   'comment/status', 'comment/delete', 'comment/bulk',
   'upload', 'media-alt', 'media-del',
   'preview', 'proxy-image',
-  /* P2-4：AI 建议（2026-12-12）。博主能用 —— 这是写他自己的文章；
-     但它**只返回建议、不写库**，所以放进这个白名单不会多开一个改站的口子。 */
+  
   'ai/suggest',
 ]);
 
@@ -74,13 +65,7 @@ function sniffImage(buf) {
   return null;
 }
 
-/**
- * 存一个**文档类**附件（2026-12-02）。
- * ★ 为什么需要：下载中心要传画册 PDF，而上传接口原来只认图片（sniffImage），
- *   客户点「上传文件」会得到「不是支持的图片格式」——功能等于不存在。
- * ★ 只放这几个扩展名：html / svg / js 一律不收，它们能在本站域名下执行脚本，
- *   上传口就变成了 XSS 入口。
- */
+
 const DOC_EXT = {
   pdf: 'pdf', zip: 'zip',
   doc: 'doc', docx: 'docx', xls: 'xls', xlsx: 'xlsx', ppt: 'ppt', pptx: 'pptx',
@@ -90,7 +75,7 @@ function sniffDoc(buf, name) {
   const ext = String(name || '').toLowerCase().match(/\.([a-z0-9]{2,5})$/);
   const e = ext ? ext[1] : '';
   if (!DOC_EXT[e]) return null;
-  /* 内容对得上的才放行：PDF 必须是 %PDF-，zip 系（含 docx/xlsx/pptx）必须是 PK\x03\x04 */
+  
   const head = buf.slice(0, 5).toString('latin1');
   if (e === 'pdf' && head.slice(0, 5) !== '%PDF-') return null;
   if (['zip', 'docx', 'xlsx', 'pptx'].includes(e) && head.slice(0, 2) !== 'PK') return null;
@@ -106,11 +91,7 @@ function saveFile(buf, ext, alt) {
   return { url: '/uploads/' + ym + '/' + name, name, bytes: buf.length, alt: alt || '', doc: true };
 }
 
-/* 存一张图。★ 2026-12-05：这里**不再做格式决策**，只按给定扩展名存字节。
-   "上传即转 webp" 的唯一入口是 lib/webp.js（async），调用方先转再进来。
-   ★ 副作用留意：saveImage 被 lib/corp-route.js 复用（招聘投递的附件），
-     那是同步上下文。企业站附件也走 lib/webp.js 的话要改那边为 async ——
-     本轮先只覆盖"博客/论坛上传"两个真正的传图口，企业站附件下轮再统一。 */
+
 function saveImage(buf, ext, alt) {
   const root = A.uploadsDir();
   const ym = new Date().toISOString().slice(0, 7).replace('-', '');
@@ -125,7 +106,7 @@ const dns = require('dns');
 
 function isPrivateIp(ip) {
   const s = String(ip || '').toLowerCase();
-  if (!s) return true;                       // 解析不出来就当危险
+  if (!s) return true;                       
 
   if (s.includes(':')) {
     if (s === '::1' || s === '::') return true;
@@ -140,16 +121,16 @@ function isPrivateIp(ip) {
   const parts = s.split('.').map(Number);
   if (parts.length !== 4 || parts.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return true;
   const [a, b] = parts;
-  if (a === 0) return true;                              // 0.0.0.0/8
-  if (a === 10) return true;                             // 私有 A
-  if (a === 127) return true;                            // 回环
-  if (a === 169 && b === 254) return true;               // 链路本地（云元数据）
-  if (a === 172 && b >= 16 && b <= 31) return true;      // 私有 B
-  if (a === 192 && b === 168) return true;               // 私有 C
-  if (a === 100 && b >= 64 && b <= 127) return true;     // CGNAT
-  if (a >= 224) return true;                             // 组播 + 保留
-  if (a === 192 && b === 0) return true;                 // 192.0.0.0/24
-  if (a === 198 && (b === 18 || b === 19)) return true;  // 基准测试段
+  if (a === 0) return true;                              
+  if (a === 10) return true;                             
+  if (a === 127) return true;                            
+  if (a === 169 && b === 254) return true;               
+  if (a === 172 && b >= 16 && b <= 31) return true;      
+  if (a === 192 && b === 168) return true;               
+  if (a === 100 && b >= 64 && b <= 127) return true;     
+  if (a >= 224) return true;                             
+  if (a === 192 && b === 0) return true;                 
+  if (a === 198 && (b === 18 || b === 19)) return true;  
   return false;
 }
 
@@ -233,13 +214,7 @@ function sameOrigin(req) {
   return r ? r === host : false;
 }
 
-/* ── AI 建议的账号级限流（P2-4，2026-12-12）──────────────────────────────────
-   ★ 按**账号**算，不按 IP：按 IP 的话同一个办公室（NAT 出口相同）的两位博主
-     共用一个额度；而换代理的脚本本来就不靠这一层挡（它挡的是误点与玩闹）。
-   ★ 内存计数，进程重启即清零 —— 这是刻意的：AI 建议不是安全闸门，
-     它是"别让一次手滑花掉几十块"。为它建一张表反而多一份要备的数据。
-   ★ 上限 30 次 / 10 分钟：一个正常人写一整篇用不到 30 次，
-     但"反复点着玩"会很快撞上。 */
+
 const AI_HITS = new Map();
 function aiLimitOk(me) {
   const who = String((me && me.username) || '') || '_';
@@ -250,8 +225,7 @@ function aiLimitOk(me) {
   if (arr.length >= MAX) { AI_HITS.set(who, arr); return false; }
   arr.push(now);
   AI_HITS.set(who, arr);
-  /* 顺手清一下别的账号的过期记录：不清的话这张 Map 会一直长
-     （每个用户名一条，永不回收）。只在这个账号真的在用时清一次，成本可忽略。 */
+  
   if (AI_HITS.size > 500) {
     for (const [k, v] of AI_HITS) {
       if (!v.some(t => now - t < WINDOW)) AI_HITS.delete(k);
@@ -266,11 +240,7 @@ async function handle(ctx) {
   if (!p.startsWith('/admin-api/')) return false;
 
   if (!me) return json(res, 401, { ok: false, err: '未登录' }), true;
-  /* ★ 2026-12-04：闸门从「只认超管」改成两档（与 server.js 的 adminScope 同一口径，
-     scope 由调用方算好传进来，避免两处各写一遍必然走偏）。
-     ★★ 为什么不干脆全放开：这个接口一次能做的事跨度极大 ——
-        `option` 改的是全站配置，`palette` 改的是所有人的配色，`release` 触发重建。
-       博主能调用的只有"自己博客的内容"这一类，其余一律 403。 */
+  
   const scope = ctx.scope || (me.role === 'admin' ? { role: 'admin' } : null);
   if (!scope) return json(res, 403, { ok: false, err: '需要管理员权限' }), true;
 
@@ -289,11 +259,9 @@ async function handle(ctx) {
   try {
     if (action === 'save' && req.method === 'POST') {
       const b = await readJson(req);
-      /* ★ 2026-12-02：加企业站三型（product/case/job）。
-         以前这里只有 page / post 两档，企业站保存后类型被改成 post，
-         列表按 type 过滤 → 「保存成功但列表里没有」。 */
+      
       const TYPES = ['page', 'post', 'product', 'case', 'job', 'download', 'doc'];
-      /* 与 lib/admin-db.js 的 CONTENT_TYPES、lib/corp.js 的 TYPES 三处必须一致 */
+      
       const type = TYPES.includes(String(b.type || '')) ? String(b.type) : 'post';
       const fields = {
         title: String(b.title || '').trim().slice(0, 300) || '(无标题)',
@@ -308,11 +276,7 @@ async function handle(ctx) {
 
       let id = Number(b.id) || 0;
       if (id) {
-        /* ★ 归属校验的返回值必须看（2026-12-04）：updateContent 在
-           "这条不是本博客的"时返回 false 且什么都不改。
-           原来这里丢掉返回值 → 博主手改 id 保存别人的文章，
-           接口回 `{ok:true}`、页面提示"已保存" —— 而他改的东西一个字节都没写。
-           那种"保存成功但没保存"最难查：看着像缓存，其实是权限。 */
+        
         if (!A.updateContent(id, fields)) {
           return json(res, 404, { ok: false, err: '这篇文章不在你的博客里，改不了。' }), true;
         }
@@ -322,13 +286,7 @@ async function handle(ctx) {
       if (Array.isArray(b.cats) || Array.isArray(b.tags)) {
         A.setMetas(id, b.cats || [], b.tags || []);
       }
-      /* ── 付费墙（2026-12-12，P2-2）──────────────────────────────────────
-         ★ 只有 `type === 'post'` 处理：页面/产品/资料不卖单篇，
-           它们的付费形态是"整站会员"，给它们挂开关只会造出怪东西。
-         ★ 只在 `b.pw !== undefined` 时才动库 —— 不带这个键的调用
-           （脚本导入、AI 生成、第三方批量）不该顺手把别人的收费设置删掉。
-           `b.pw.on=false` 是**明确要求取消**，那时才 DELETE。
-         ★ 写入时 blogId 由服务端取，不读请求里的值 —— 否则能给别人站设收费。 */
+      
       if (type === 'post' && b.pw !== undefined) {
         try {
           const PWA = require('./paywall');
@@ -343,25 +301,24 @@ async function handle(ctx) {
           } : null);
         } catch (e) { console.error('[api] paywall ' + (e && e.message)); }
       }
-      /* 企业站的产品参数 / 案例指标：`参数名: 值` 一行一条。
-         ★ 只对 corp 三型处理 —— 普通文章没有这个字段，传空也不该去清库。 */
+      
       if (['product', 'case', 'job', 'download'].includes(type) && typeof b.specs === 'string') {
         const sp = {};
         for (const ln of b.specs.split('\n')) {
           const s2 = ln.trim();
           if (!s2) continue;
           const i2 = s2.search(/[:：]/);
-          if (i2 <= 0) continue;                       // 没有冒号或名字为空 → 跳过
+          if (i2 <= 0) continue;                       
           const k = s2.slice(0, i2).trim();
           const v = s2.slice(i2 + 1).trim();
           if (k && v) sp[k] = v;
         }
         try { A.setSpecs(id, sp); } catch (e) { console.error('[api] setSpecs', e && e.message); }
       }
-      /* 封面 / 推荐 */
+      
       if (['product', 'case', 'job', 'download'].includes(type)) {
         try {
-          /* 下载中心：文件地址与大小。同 cover 一样只碰自己的那几个 name。 */
+          
           if (typeof b.file_url === 'string' || typeof b.file_size === 'string') {
             const db3 = A.open();
             db3.prepare("DELETE FROM fields WHERE content_id=? AND name IN ('file_url','file_size')").run(id);
@@ -378,10 +335,7 @@ async function handle(ctx) {
           if (b.featured !== undefined) {
             A.updateContent(id, { featured: b.featured ? 1 : 0 });
           }
-          /* ★ 双写（2026-12-03）：批量/接口导入这条路也会写 fields，
-             写完必须同步到 content_values，否则"后台改的有、接口导的没有"，
-             切读那天会发现一部分产品参数凭空消失。
-             调 admin-db 的同一个函数 —— 同步逻辑只有一份实现。 */
+          
           A.syncValues(id);
         } catch (e) { console.error('[api] corp fields', e && e.message); }
       }
@@ -450,7 +404,7 @@ async function handle(ctx) {
       A.setOption('comment.max_links', String(Math.max(0, Math.min(20, Number(b.maxLinks) || 0))));
       A.setOption('comment.blacklist', String(b.blacklist || '').slice(0, 20000));
       A.setOption('comment.banned', String(b.banned || '').slice(0, 20000));
-      D.reload();     // 前台评论提交读的是缓存那份
+      D.reload();     
       return json(res, 200, { ok: true }), true;
     }
 
@@ -467,7 +421,7 @@ async function handle(ctx) {
       A.setOption('stats.enabled', b.enabled ? '1' : '0');
       A.setOption('stats.site_id', siteId);
       A.setOption('stats.origin', origin);
-      D.reload();     // 前台选项缓存（TTL 30 秒）要立刻失效，否则"保存了没生效"
+      D.reload();     
       return json(res, 200, { ok: true }), true;
     }
 
@@ -493,11 +447,7 @@ async function handle(ctx) {
       return json(res, 200, { ok: true, count: out.length, dropped: dropped.slice(0, 8) }), true;
     }
 
-    /* 应用默认色系：写自己 + 推给所有频道，并把每一站的结果**报出来**。
-     *
-     * 为什么单独一个 action 而不复用 'option'：
-     *   通用 option 只管存值，不知道"这个值要通知另外六个服务"。
-     *   推送失败必须让管理员看见（哪一站没跟上），静默不同步是最难查的那类问题。 */
+    
     if (action === 'palette' && req.method === 'POST') {
       const b = await readJson(req);
       const key = String(b.palette || '').trim();
@@ -510,8 +460,8 @@ async function handle(ctx) {
       } catch (e) {
         return json(res, 500, { ok: false, err: String(e && e.message || e).slice(0, 160) }), true;
       }
-      // 旧键一起写：老代码/老接口还有读 blog.palette 的地方，双写一次成本为零
-      try { A.setOption('blog.palette', key); } catch (e) { /* 不影响主流程 */ }
+      
+      try { A.setOption('blog.palette', key); } catch (e) {  }
       D.reload();
       return json(res, 200, {
         ok: r.self,
@@ -521,15 +471,7 @@ async function handle(ctx) {
       }), true;
     }
 
-    /**
-     * 换版式（2026-11-25）。
-     *
-     * ★ 与 `palette` 的关键差别，改之前必须明白：
-     *   色系是**七频道共享**的（laolv 的统一门面），所以要推给其他站；
-     *   版式是**每个博客自己的**（laolvcms 可以有多个博客，一个博客一套版式），
-     *   绝不能推 —— 把文档站的结构推给论坛/统计站是灾难。
-     *   所以这里只写自己库里的 `blog.layout`，一个 HTTP 请求都不发。
-     */
+    
     if (action === 'layout' && req.method === 'POST') {
       const b = await readJson(req);
       const key = String(b.layout || '').trim().toLowerCase();
@@ -562,17 +504,9 @@ async function handle(ctx) {
         body = Buffer.from(txt.slice(i + 1), 'base64');
       }
       const name = url.searchParams.get('name') || '';
-      /* ★ 记归属（2026-12-04 博主后台）：`uploads/` 全站共用一个目录，
-         文件名是随机 hex，事后无从判断"这张图是谁传的"。
-         而博主能删图 —— 不记归属，他一次误删就能删掉主站的配图。
-         ⇒ 上传当场写 `by=<当前博客 id>`，删图时据此校验。
-         ★ 2026-12-08 起**同时写 attachments 表**（lib/media.js）：
-           那是媒体库的真源，"全部媒体都要分开"靠它。
-           `_index.json` 继续写（alt 还放在那儿，前端在读），
-           但归属与清理都改由数据库负责 —— JSON 索引没法做"没有记录就清除"，
-           因为它本身就不完整（43 上 97 个文件只记了 3 个）。 */
+      
       const stamp = (r) => {
-        try { A.setMediaMeta(r.url, { by: A.blogId() }); } catch (e) { /* 索引写不进不影响上传 */ }
+        try { A.setMediaMeta(r.url, { by: A.blogId() }); } catch (e) {  }
         try {
           require('./media').record(r.url, {
             blogId: A.blogId(),
@@ -581,40 +515,31 @@ async function handle(ctx) {
             size: r.bytes,
             source: 'upload',
           });
-        } catch (e) { /* 记账失败不影响上传本身，孤儿清扫会兜住 */ }
+        } catch (e) {  }
         return r;
       };
       const iext = sniffImage(body);
       if (iext) {
         if (body.length > MAX_IMG) return json(res, 413, { ok: false, err: '图片超过 12MB' }), true;
-        /* ★★ 上传即转 webp（2026-12-05 老吕定：所有上传图片一律转 webp）。
-           放在这里而不是 saveImage 里面，是因为转换要 await（子进程）。
-           ★ 上限判在原图（用户看到的是"我传了多大"），转换后通常更小。
-           ★ 转不成也照样存（降级），但会把原因打进日志，服务器上闸门判红 ——
-             不许"静默按 jpg 存了"当成成功。 */
+        
         const w = await WEBP.toWebp(body, iext);
         WEBP.noteIfFailed(w, 'admin upload');
         const saved = saveImage(w.buf, w.ext, name);
         return json(res, 200, {
           ok: true,
           ...stamp(saved),
-          /* 前端据此显示"已转 webp"，也为验收留证据（字节数前后可对） */
+          
           webp: w.converted, ext: w.ext, before: w.before, after: w.after,
         }), true;
       }
-      /* 不是图片 → 试文档（下载中心传画册）。上限 24MB。 */
+      
       const dext = sniffDoc(body, name);
       if (!dext) return json(res, 415, { ok: false, err: '只支持图片，或 pdf / zip / office / txt / csv' }), true;
       if (body.length > 24 * 1024 * 1024) return json(res, 413, { ok: false, err: '文件超过 24MB' }), true;
       return json(res, 200, { ok: true, ...stamp(saveFile(body, dext, name)) }), true;
     }
 
-    /* 媒体库：改 alt / 删图（2026-12-01 补）
-       ------------------------------------------------------------------
-       ★ 这两个接口前端一直在调（public/admin.js 的 media-alt / media-del），
-         但后端从来没实现过 —— 请求打到 /admin-api/ 落到最后 return false，
-         表现是点了「删除」没反应、alt 也存不上。
-         媒体库有 5,482 张源站图片之后，这两个功能不补就是不可用的后台。 */
+    
     if (action === 'media-alt' && req.method === 'POST') {
       const b = await readJson(req);
       const u = String(b.url || '');
@@ -623,18 +548,7 @@ async function handle(ctx) {
       return json(res, 200, { ok: true }), true;
     }
 
-    /* ★★★ 删除 → **移入回收站**（2026-12-08 老吕：「但要有回收站功能」）
-       ------------------------------------------------------------------
-       改造前这里直接 `fs.unlinkSync(file)` —— 抹掉就没有了，删错一张配图
-       只能重新上传，原文件名、alt、哪篇文章在用全丢了。
-       现在：动的是 `attachments.deleted_at` + 文件移到 `uploads/.trash/`，
-       30 天内可以在「媒体库 › 回收站」一键恢复。
-
-       ★ 顺序：**先移文件、再打标记**。反过来的话，中途失败会得到
-         "库里说已删、文件还在"—— 那时候列表里看不见它、磁盘上又占着，
-         就是典型的两边都不认账。
-       ★ 引用检查与归属校验保留在前面：进回收站虽然能恢复，但会让
-         在用这张图的文章立刻破图，所以仍然要先问一声。 */
+    
     if (action === 'media-del' && req.method === 'POST') {
       const b = await readJson(req);
       const u = String(b.url || '');
@@ -642,17 +556,14 @@ async function handle(ctx) {
 
       const MEDIA = require('./media');
 
-      /* ★ 归属校验（2026-12-04 博主后台）：博主只能删**自己上传的**图。
-         ★ 2026-12-08 起判据改成 `attachments.blog_id`（数据库），
-           不再看 `_index.json` 的 by —— JSON 索引漏记的那 94 张
-           以前"谁都能删"或"谁都删不掉"，取决于有没有记录，纯凭运气。 */
+      
       if (A.blogId() !== 1) {
         let bid = 0;
         try {
           const row = A.open().prepare('SELECT blog_id FROM attachments WHERE file_path=?').get(u);
           bid = row ? Number(row.blog_id) || 0 : 0;
         } catch (e) { bid = 0; }
-        /* 库里没有这条（老文件）→ 交给 moveToTrash 补录，不在这里拦 */
+        
         if (bid && bid !== A.blogId()) {
           return json(res, 403, {
             ok: false,
@@ -661,7 +572,7 @@ async function handle(ctx) {
         }
       }
 
-      /* 先查引用：还有文章在用就先报 409，把标题列出来让管理员自己判断 */
+      
       if (!b.force) {
         let refs = [];
         try { refs = A.findRefsTo(u) || []; } catch (e) { refs = []; }
@@ -677,14 +588,12 @@ async function handle(ctx) {
         ok: true,
         id: r.id,
         trash: true,
-        /* 前端据此显示「已移入回收站，30 天内可恢复」 */
+        
         msg: '已移入回收站，30 天内可以在「回收站」里恢复',
       }), true;
     }
 
-    /* ── 回收站与体检（2026-12-08 媒体改造新增）─────────────────────────
-       ★ 这几个接口都要求 POST + 后台登录（外层已经校验过），
-         且都走 lib/media.js，不在这里各自拼 SQL —— 一处口径，一处修。 */
+    
     if (action === 'media-restore' && req.method === 'POST') {
       const b = await readJson(req);
       const MEDIA = require('./media');
@@ -707,7 +616,7 @@ async function handle(ctx) {
       return json(res, 200, { ok: true, n, msg: '已清空 ' + n + ' 项，不可恢复' }), true;
     }
 
-    /* 体检：把目录里有、库里没记录的文件补录进来（不删任何东西） */
+    
     if (action === 'media-backfill' && req.method === 'POST') {
       const MEDIA = require('./media');
       let up, site;
@@ -722,7 +631,7 @@ async function handle(ctx) {
       }), true;
     }
 
-    /* 清扫：库里没有记录的文件 → 移回收站（老吕要的"没记录就自动清除"） */
+    
     if (action === 'media-sweep' && req.method === 'POST') {
       const MEDIA = require('./media');
       const r = MEDIA.sweepOrphans({ blogId: A.blogId() });
@@ -732,18 +641,7 @@ async function handle(ctx) {
       }), true;
     }
 
-    /* 发布代理（2026-12-01）
-       ------------------------------------------------------------------
-       ★ 这个接口**不执行任何命令**，只把白名单参数转发给独立的发布服务
-         （127.0.0.1:3499）。真正跑 release 的是那个进程，它没有 shell。
-       ★ 令牌存在 options 表（release.token），由发布服务安装时写入。
-         这里只读不写 —— 改令牌要去服务器上改文件。
-       ★ 超时给 10 分钟：一次 push 要校验上百个 js + 打包 + 重启 + 探活。
-       ★ action 三组（2026-12-01）：
-         · 只读：status / check / info / history
-         · 推送：push —— **必须带 only（一个站）**，后台不给"一键全推"
-         · 回滚：rollback —— 必须带 only（一个站），from 可选（备份编号）
-       ★ by 直接取当前登录名：发布流水要能回答"谁推的"，不能只记"有人推了"。 */
+    
     if (action === 'release' && req.method === 'POST') {
       const b = await readJson(req);
       const act = String(b.action || '');
@@ -787,9 +685,7 @@ async function handle(ctx) {
         rq.end(body);
       });
 
-      /* ★ 写操作进本地审计（只读的 status/info/history 不记，否则审计页全是刷屏）。
-         跨站的"谁推了什么"另有发布流水（/opt/release/release/history.jsonl），
-         这里是"这台机器上谁点过发布"，两个问题两本账。 */
+      
       if (act === 'push' || act === 'rollback' || act === 'bump') {
         try {
           require('./audit').log({
@@ -798,22 +694,13 @@ async function handle(ctx) {
             target: payload.only || payload.module || '',
             detail: (out.j && out.j.ok ? '成功' : '失败') + (payload.only ? ' → ' + payload.only : ''),
           });
-        } catch (e) { /* 审计写不了不该让发布失败 */ }
+        } catch (e) {  }
       }
 
       return json(res, out.code || 200, out.j || { ok: false }), true;
     }
 
-    /* ── P2-4 AI 辅助写作（2026-12-12）────────────────────────────────────
-       ★★ 这个接口**只读**：它不写库、不改任何文件，返回的就是一段一段的建议，
-          接不接受由人在编辑器里决定。整条链路上没有任何"自动落地正文"的路径 ——
-          这是"人必须逐句确认"的架构保证，不是靠约定。
-       ★ 没配 key 时返回 404，与"这个功能不存在"同义：页面上那张卡也不会渲染。
-          做成"点了报错"的话，用户会反复试，然后认为站坏了。
-       ★ 限流按账号算：AI 是花钱的，一次调用约 1-3 分钱。默认 30 次 / 10 分钟
-          够一个正常人写一整篇，挡不住"故意点着玩"的那种。
-       ★ 参数只认 kind/title/draft/n —— 不认 model / api / prompt。
-          接受这些等于把本站的 key 变成一个公开的模型代理。 */
+    
     if (action === 'ai/suggest' && req.method === 'POST') {
       const AI = require('./ai-assist');
       if (!AI.enabled()) return json(res, 404, { ok: false, err: '没有这个功能' }), true;
@@ -827,8 +714,7 @@ async function handle(ctx) {
         draft: String(b.draft || ''),
         n: Number(b.n) || 3,
       });
-      /* 失败用 502/504 而不是 200：HTTP 码错了，前端就只能靠猜。
-         502 = 上游不配合；504 = 上游太慢。两者对用户的话术不同。 */
+      
       if (!r.ok) {
         const code = /慢/.test(r.err || '') ? 504 : 502;
         return json(res, code, { ok: false, err: r.err }), true;
@@ -872,8 +758,5 @@ async function handle(ctx) {
   }
 }
 
-/* ★ sniffDoc / saveFile 也导出（2026-12-02）：前台「招聘投递」要收简历（PDF/doc），
-   那是企业站的表单，不是后台的上传口，但**校验规则必须是同一份** ——
-   两处各写一份白名单，早晚一处漏掉 html/svg，那个漏的口子就是 XSS。
-   导出给 lib/corp-route.js 用，规则只有这里一处。 */
+
 module.exports = { handle, sniffImage, saveImage, sniffDoc, saveFile, MAX_IMG };

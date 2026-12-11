@@ -1,36 +1,12 @@
 'use strict';
-/**
- * 抗日论坛：用 bbs.laolv.org 的结构与样式，数据仍来自 kangri 库
- * ---------------------------------------------------------------------------
- * 老吕（2026-11-30）：「这个抗日的论坛，还是没有做彻底。应该用 bbs.laolv.org
- * 的论坛该色系，之前的抗日论坛除数据其他都不要。」
- *
- * 所以本模块**不自己写 HTML 结构**，而是：
- *   · 视图层：`lib/bbs-views.js` —— 结构与类名 1:1 照 bbssrv/views/{list,topic}.js，
- *     但**自包含**（不跨服务 require：七站是七个独立容器，blogsrv 里没有 bbssrv）；
- *   · 样式层：`themes/kangri/forum.css` 由 `tools/gen-forum-css.js` 从
- *     `bbssrv/public/bbs.css` 机械生成（选择器加 `.bbs-forum` 前缀，变量走色板）；
- *   · 数据层：把 `kangri_forum_boards / threads / replies` 映射成 bbs 视图要的 shape。
- *
- * 唯一的"另写"是**三栏骨架**（sidebar-left / col-main / sidebar-right）——
- * bbs 的骨架在 `bbssrv/views/layout.js` 里，那个模块会拉页头页脚与统计脚本，
- * 而我们的页头页脚由平台壳 `L.page()` 提供，不能再拉一套，所以骨架在这里重拼。
- *
- * 数据映射对照：
- *   boards  → 左侧分类卡（.cat-card 的 .cat-row）
- *   threads → topics（title / cat_slug / user_name / replies / last_user / created_at …）
- *   replies → posts（floor / user_name / body_html / created_at / like_count）
- */
+
 
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 
-/* ★ 用本站自包含的 bbs-views.js，**不跨服务 require** ——
-   七站是七个独立容器，blogsrv 里没有 bbssrv 目录（铁律 8）。
-   实测跨服务 require 在容器内直接抛错 → 论坛静默回退旧样式。
-   结构与类名仍 1:1 照 bbssrv 那份，改一边要同步另一边。 */
+
 function bbViews() {
   if (bbViews._m) return bbViews._m;
   try {
@@ -41,7 +17,7 @@ function bbViews() {
   return bbViews._m;
 }
 
-/** 论坛样式：生成物随主题一起部署 */
+
 function forumCss() {
   try {
     return fs.readFileSync(path.join(ROOT, 'themes', 'kangri', 'forum.css'), 'utf8');
@@ -50,14 +26,14 @@ function forumCss() {
   }
 }
 
-/* ── 小工具 ─────────────────────────────────────────────────────────────── */
+
 const esc = (v) => String(v == null ? '' : v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const str = (v) => (v == null ? '' : String(v));
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n) : 0; };
 
-/* 秒级时间戳（bbs 视图用 T.rel / T.day / new Date(t*1000)） */
+
 function toSec(v) {
   if (!v) return 0;
   if (typeof v === 'number') return v > 1e11 ? Math.floor(v / 1000) : v;
@@ -79,7 +55,7 @@ function plain(s, n) {
   return n && t.length > n ? t.slice(0, n) + '…' : t;
 }
 
-/* ── 三栏骨架（结构照 bbs，类名照 bbs，样式来自 forum.css）──────────────── */
+
 function shell(inner, left, right) {
   return `<div class="bbs-forum">
 <div class="layout">
@@ -90,15 +66,13 @@ function shell(inner, left, right) {
 </div>`;
 }
 
-/** 左侧：分类卡（bbs 的 .cat-card）+ 标签云 + 入口链接 */
+
 function leftRail(o) {
   const cats = (o.boards || []).filter(b => b && b.slug).map((b, i) =>
     `<a class="cat-row${b.id === o.curBoard ? ' on' : ''}" href="/forum-b${num(b.id)}.html"
        ><i class="cat-dot c${i % 6}" aria-hidden="true"></i><span>${esc(b.name)}</span><em>${num((o.boardCounts || {})[b.id] !== undefined ? o.boardCounts[b.id] : b.threads)}</em></a>`).join('');
 
-  /* ★ 标签链到**本论坛的**标签页（/forum.html?tag=slug），不是文章的 /tag/。
-     原来链到 /tag/ 是错的：那是文章标签，点了会跳出论坛去博客。
-     （2026-11-30，论坛标签模块） */
+  
   const tags = (o.tags || []).map(g =>
     `<a class="tag-chip${o.curTag === str(g.slug) ? ' on' : ''}" href="/forum.html?tag=${encodeURIComponent(str(g.slug))}">${esc(g.name)}<i>${num(g.count)}</i></a>`).join('');
 
@@ -115,15 +89,7 @@ ${tags ? `<section class="side-card"><h2 class="side-card-t">标签</h2><div cla
 </section>`;
 }
 
-/**
- * 右侧栏：与 bbs.laolv.org 逐项对齐（2026-11-30）
- * ---------------------------------------------------------------------------
- * 老吕：「包括个人登陆项，社区数据项四项都是零等」。
- * bbs 的顺序是：用户卡（头像+身份 / 主按钮 / 登录·注册·用户中心 / 我的关注）
- *              → 社区数据（主题 / 回复 / 参与者 / 今日）
- *              → 热门主题（带序号 + 回复数）
- * 文案、类名、层级全部照 bbs 那份，只是把数据换成抗日库的。
- */
+
 function rightRail(o) {
   const me = o.me;
   const back = encodeURIComponent('/forum.html');
@@ -158,7 +124,7 @@ function rightRail(o) {
 ${hot}`;
 }
 
-/* ── 列表（首页 / 版块 / 全部 / 搜索）──────────────────────────────────── */
+
 function listPage(o) {
   const V = bbViews();
   if (!V) return null;
@@ -176,13 +142,7 @@ function listPage(o) {
   return shell(inner, leftRail(o), rightRail(o));
 }
 
-/**
- * 标签页（/forum-tags.html，2026-11-30）
- * ---------------------------------------------------------------------------
- * 复用 listPage 的两侧栏，只把中间换成标签云。
- * 侧栏顺序与 listPage 完全一致（左：社区首页+板块；右：用户卡+社区数据+热门），
- * 所以页头和页脚不用另写一份。
- */
+
 function tagPage(o) {
   const inner = `<div class="list-head"><h1>${esc(o.heading || '标签')}</h1>`
     + `<span class="list-count">${num(o.count || 0)} 个</span></div>`
@@ -193,7 +153,7 @@ function tagPage(o) {
   return shell(inner, leftRail(o), rightRail(o));
 }
 
-/* ── 主题页 ─────────────────────────────────────────────────────────────── */
+
 function threadPage(o) {
   const V = bbViews();
   if (!V) return null;

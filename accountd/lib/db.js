@@ -174,9 +174,7 @@ CREATE INDEX IF NOT EXISTS idx_chal_user ON device_challenges(user_id, used_at);
 function migrate(db) {
   db.exec(SCHEMA);
 
-  /* 老库补列：SQLite 没有 ADD COLUMN IF NOT EXISTS，先问一下有没有。
-     ★ 不做这一步，老库启动后所有 SELECT * 里都没有这一列，
-       代码读 u.must_change_pw 拿到 undefined —— 静默当成"不用改密码"。 */
+  
   const cols = db.prepare('SELECT name FROM pragma_table_info(?)').all('users').map(c => c.name);
   if (!cols.includes('must_change_pw')) {
     db.exec('ALTER TABLE users ADD COLUMN must_change_pw INTEGER NOT NULL DEFAULT 0');

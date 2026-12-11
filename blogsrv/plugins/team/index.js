@@ -1,5 +1,5 @@
 'use strict';
-/* 插件 · 团队成员。★ 没照片也能用：用人名首字做一个色块头像，不留破图。 */
+
 const fs=require('fs'),path=require('path');
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const db=()=>require('../../lib/admin-db').open();

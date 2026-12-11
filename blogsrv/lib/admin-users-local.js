@@ -1,30 +1,17 @@
 'use strict';
-/**
- * 后台「用户管理」的本地实现（2026-11-30）
- * ---------------------------------------------------------------------------
- * 原来 `admin-users.js` 把每一次用户列表/改动都转发给 laolv 的 accountd。
- * kangri.org 是独立站，账号本来就该在本库里 —— 这里提供**同名同契约**的实现，
- * `admin-users.js` 在 AUTH_LOCAL=1 时改用它，页面代码一行不用动。
- *
- * 契约（与 admin-users.js 一致）：
- *   fetchUsers(cookie, q) → { ok, users[], pending }
- *   act(cookie, form)     → { ok, msg } | { ok:false, err }
- *
- * ★ cookie 参数保留但不用：本地实现不需要"带着会话去问别人"。
- *   签名不改是为了让调用方（admin-users.js）不用分叉。
- */
+
 
 const crypto = require('node:crypto');
 const bcrypt = require('./vendor/bcrypt.min.js');
 
 const ROLE_LABEL = { admin: '管理员', editor: '编辑', user: '作者', subscriber: '读者' };
 
-/* ★ 可写连接：D.open() 是只读的，改用户会报 readonly database。 */
+
 function db() {
   return require('./local-auth').db();
 }
 
-/** 生成一个好念的初始密码（避免 0/O、1/l 混淆） */
+
 function genPassword(n) {
   const A = 'abcdefghjkmnpqrstuvwxyz';
   const B = 'ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -48,7 +35,7 @@ function rowToUser(u) {
     approved: st === 'pending' ? 0 : 1,
     created_at: String(u.created_at || ''),
     last_login_at: String(u.last_login_at || ''),
-    /* 是否还能登录：占位 hash 的账号本意就是登不进来，后台要看得出来 */
+    
     has_password: /^\$2[aby]\$\d{2}\$/.test(String(u.password || ''))
       && !String(u.password).includes('KGARCHIVEPLACEHOLDER'),
   };
@@ -82,8 +69,7 @@ async function act(cookie, form) {
 
   if (op === 'create') {
     const username = String(form.username || '').trim();
-    /* ★ P0-12：pw 留空 = 系统生成一次性口令，必须首登改掉。
-       用户自己填的密码不标记（他刚想过用什么，不需要再改一次）。 */
+    
     const autoPw = !String(form.pw || '').trim();
     const pw = String(form.pw || '').trim() || genPassword(12);
     const role = ROLE_LABEL[form.role] ? String(form.role) : 'subscriber';
@@ -92,7 +78,7 @@ async function act(cookie, form) {
     const dup = d.prepare('SELECT id FROM users WHERE username=?').get(username);
     if (dup) return { ok: false, err: '这个账号已经存在' };
     const t = new Date().toISOString();
-    /* 同上：补全 NOT NULL 列，少一列就 500。 */
+    
     d.prepare('INSERT INTO users(username,email,password,role,display_name,bio,avatar,website,last_login_ip,status,must_change_pw,created_at,updated_at)'
       + ' VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(username, String(form.email || '').trim(), bcrypt.hashSync(pw, 10), role,
@@ -109,8 +95,8 @@ async function act(cookie, form) {
 
   const setStatus = (st) => {
     d.prepare('UPDATE users SET status=?,updated_at=? WHERE id=?').run(st, new Date().toISOString(), id);
-    /* 停用/删除要顺手清会话，否则他手上的 cookie 还能用到 30 天后 */
-    if (st !== 'active') { try { d.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) { /* ignore */ } }
+    
+    if (st !== 'active') { try { d.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) {  } }
   };
 
   if (op === 'approve') { setStatus('active'); return { ok: true, msg: '已通过审核' }; }
@@ -130,15 +116,15 @@ async function act(cookie, form) {
     if (pw.length < 6) return { ok: false, err: '密码至少 6 位' };
     d.prepare('UPDATE users SET password=?,updated_at=? WHERE id=?')
       .run(bcrypt.hashSync(pw, 10), new Date().toISOString(), id);
-    try { d.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) { /* ignore */ }
+    try { d.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) {  }
     return { ok: true, msg: `新密码已生成，只显示这一次：${pw}`, strong: true };
   }
 
   if (op === 'delete') {
     if (String(form.confirm || '') !== 'delete') return { ok: false, err: '删除要勾选确认' };
-    /* 不自删：把自己删掉就再也进不了后台 */
+    
     if (Number(u.id) === Number(form.meId || 0)) return { ok: false, err: '不能删除当前登录的账号' };
-    try { d.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) { /* ignore */ }
+    try { d.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) {  }
     try { d.prepare('DELETE FROM users WHERE id=?').run(id); } catch (e) { return { ok: false, err: '删除失败：' + e.message }; }
     return { ok: true, msg: '已删除' };
   }

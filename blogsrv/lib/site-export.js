@@ -1,24 +1,9 @@
 'use strict';
-/* ============================================================================
-   茶客 · 内容全量导出 + llms.txt（2026-12-07）
-   ----------------------------------------------------------------------------
-   这两件事是一件事的两面：**你这站的东西，你自己拿走**。
-     /admin/export?fmt=json   完整数据，能再导回来
-     /admin/export?fmt=csv    一张表，Excel 直接开
-     /llms.txt                给 AI 读的摘要（GEO）
 
-   ★★ 为什么这件事必须真做而不是写在文案里：
-     同行免费版的通病是"数据锁在平台里"—— 导出只给模板框架、
-     文章只能一篇篇手贴、换平台等于重做。我们拿这条当卖点，
-     就必须有一个真能点的按钮。文案能骗一次，按钮骗不了。
-
-   ★ 导出范围按**站点**（blog_id），不是按用户：
-     一个账号有博客 + 企业站两个站，在哪个站的后台就只导哪个站。
-   ========================================================================== */
 
 const { esc } = require('./md');
 
-/** 取当前站的全部内容（含已删除的？不含 —— 导出是给人看的，不是备份） */
+
 function rows(bid) {
   const d = require('./db').open();
   const id = Number(bid) || 0;
@@ -33,7 +18,7 @@ function rows(bid) {
   }
 }
 
-/** 企业站的表单留言（询价/样品/投递/留言）—— 客户最舍不得丢的就是这个 */
+
 function messages(bid) {
   const d = require('./db').open();
   try {
@@ -47,14 +32,7 @@ function site(bid) {
   catch (e) { return null; }
 }
 
-/* ── CSV ────────────────────────────────────────────────────────────────
-   ★ Excel 打开 CSV 的两个坑，都在这儿处理：
-     ① 中文乱码 → 开头加 UTF-8 BOM（不加的话 Excel 按 GBK 读，全是问号）
-     ② 长数字变科学计数法 / 前导 0 丢失 → 用=""裹住？不行，会显示引号。
-        这里用最保守的做法：只对含逗号/引号/换行的字段加引号转义，
-        电话这类纯数字、超过 11 位的前面补一个不可见制表符？
-        —— 不折腾。客户拿这个表是为了读，不是为了再算。
-     ③ 单元格里有换行 → 必须整格加引号，否则一行裂成两行。 */
+
 function csvCell(v) {
   const s = String(v === null || v === undefined ? '' : v);
   if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
@@ -72,8 +50,7 @@ const TYPE_NAME = {
   job: '招聘', download: '下载', doc: '专页',
 };
 
-/* 类型展示顺序：产品 → 案例 → 专页 → 招聘 → 下载 → 文章 → 页面。
-   导出页的类型标签、llms.txt 的栏目都按它排，一处改两处跟着变。 */
+
 const TYPE_ORDER = ['product', 'case', 'doc', 'job', 'download', 'post', 'page'];
 
 function json(bid) {
@@ -102,11 +79,7 @@ function csv(bid) {
   ]);
 }
 
-/* ── llms.txt ───────────────────────────────────────────────────────────
-   ★ 格式是社区约定（llmstxt.org）：Markdown，一级标题是站名，
-     下面每个栏目一个 ##，条目一行一个 "- [标题](绝对地址): 一句话"。
-     AI 抓站时优先读它 —— 比让它自己爬 200 个页面省事得多。
-   ★ 只在企业站/博客的**对外地址**生成，不能用 127.0.0.1。 */
+
 function llmsTxt(bid, origin) {
   const s = site(bid) || {};
   const o = String(origin || '').replace(/\/+$/, '');
@@ -139,7 +112,7 @@ function llmsTxt(bid, origin) {
   return lines.join('\n');
 }
 
-/** 管理页：导出入口（放在「站点设置」下，一个按钮都不用记路径） */
+
 function page(o) {
   const bid = Number((o && o.bid) || 0);
   const s = site(bid) || {};
@@ -147,10 +120,7 @@ function page(o) {
   const cnt = {};
   list.forEach(r => { const t = String(r.type || 'post'); cnt[t] = (cnt[t] || 0) + 1; });
   const msgs = messages(bid).length;
-  /* ★ 顺序按 TYPE_ORDER，不按 SQL 结果顺序。
-     rows() 的 ORDER BY 是 type 的**字母序**，于是「案例(case)」永远排在「产品(product)」前面 ——
-     企业站首页第一眼是产品，这里却先给案例，用户会觉得"数完才知道有产品"。
-     同类的顺序在 llms.txt 里也有，两处必须用同一个常量。 */
+  
   const chips = TYPE_ORDER.filter(t => cnt[t]).map(t =>
     `<span class="ex-chip">${esc(TYPE_NAME[t] || t)} <b>${cnt[t]}</b></span>`).join('');
   const origin = String((o && o.origin) || '').replace(/\/+$/, '');

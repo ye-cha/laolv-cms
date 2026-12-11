@@ -65,15 +65,7 @@ function favPage(o) {
     + L.pager(page, Math.ceil(total / PER_PAGE), '/account/favorites', lang);
 }
 
-/**
- * 邮件通知偏好（2026-11-25）。
- *
- * ★ 三个开关只覆盖"发不发信"，不影响站内通知 —— 站内通知是论坛的基础能力，
- *   关掉它用户就看不到被回复了。文档 §P0-2 说的是"每人一个开关"，
- *   指的是信，不是通知本身。
- * ★ SMTP 没配时整块不出现（页面直接说"这个站还没配邮件"），
- *   而不是给三个勾选框、勾了也没用 —— 后者是欺骗。
- */
+
 function notifyPage(o) {
   const { lang, pref, mailOn, mailStatus, saved } = o;
   const head = `<div class="list-head">

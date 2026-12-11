@@ -1,24 +1,7 @@
-/* SYNCED from themes/teabook/theme.css @053d4ec8342a — 不要改这个文件，跑 node themes/teabook/preview/build.js */
-/* ============================================================================
-   学茶网 · 主题「茶书 TeaBook」（2026-11-26 第一版）
-   ----------------------------------------------------------------------------
-   一句话：把网站当成一本书出版 —— 老吕自己在《做这个网站的初衷是什么？》里
-   就是这么写的：「把我对茶的理解做一个相对完整的梳理，就当我出本书吧。」
-   所以这套版式不追「网站感」，追「书感」：章节号、细线、书页底色、
-   一个能从头读到尾的顺序。
 
-   与 teadoc 的分工：
-     · 阅读正文的度量**完全不动**（15.8px / 1.98 / 43 字宽）——
-       这是老吕逐轮校准过的值，新主题不许"顺手优化"。
-     · 变的是：首页 hero 的主角变成「三种优势」，文章页加章节坐标与前后篇导航。
-
-   ★ 本文件只做映射，不写死色值：九套色系只覆盖 --brand* / --ink* / --bg / --panel，
-     这里任何一处写死青绿，换色系就只换掉一半（2026-11-27 踩过）。
-   ★ 放在 tokens.css / blocks.css / shell.css / palettes.css 之后加载。
-   ============================================================================ */
 
 :root {
-  /* 语义别名 → 全部指向 token，不产生新色值 */
+  
   --accent:      var(--brand);
   --accent-deep: var(--brand-deep);
   --accent-ink:  var(--brand-ink);
@@ -36,29 +19,20 @@
   --rule:   var(--line-2);
   --rule-2: var(--line-3);
 
-  /* 衬线只在 ≥40px 处用（Windows 宋体没有真粗体，小字号配 700 会发虚成糊块） */
+  
   --serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
 
-  /* 书页比七频道主站窄一档：书不该摊到 1600。
-     ★ 这个值不是随便定的：文章页三栏 250 + 280 + 两个 37.4 的间隙 + 正文 686 = 1291，
-       再加左右 padding ≈ 1372。改它会直接改掉正文字数（686px ÷ 15.8px ≈ 43 字），
-       那是老吕逐轮校准过的值，**不许靠调 wrap 去"顺便优化"**。 */
+  
   --bk-wrap: 1372px;
 
-  /* 成功 / 失败提示的浅底与描边。
-     ★ tokens.css 只给了 --ok / --danger 两个**前景色**，没有它们的浅底版本。
-       评论提交成功/失败、收藏提示都要用，所以在这里补两组；
-       暗黑模式下在末尾的 html.dark 里重新赋值（深底不能用浅红底）。 */
+  
   --ok-dim: rgba(26, 127, 75, .1);
   --danger-dim: rgba(180, 35, 42, .08);
   --danger-line: rgba(180, 35, 42, .24);
 }
 
-/* ★★ 兜底：`[hidden]` 是浏览器默认样式，优先级最低，任何 `display` 都能盖掉它
-   （2026-11-27 学茶网评论框关不掉的 × 就是这么来的）。主题必须自己写一条。 */
 [hidden] { display: none !important; }
 
-/* ★★ 不许有可见滚动条，但必须还能滚（铁律 10）。三写齐全，内部容器同样算。 */
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; }
 
@@ -75,17 +49,6 @@ body {
 }
 
 a { color: var(--accent-ink); }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   1. 首页 · 书封 + 三种优势
-   ----------------------------------------------------------------------------
-   ★★ 老吕（2026-11-26）：「首页的 hero 重点介绍我的三种优势。」
-      上一版 hero 是「60px 标题 + 300px logo + 两个按钮」，三种优势被压成
-      hero 下面的三张小卡（标题 16.5px、说明 13px），首屏里几乎没有存在感。
-      这一版把版面的**结构反过来**：书封只占左栏 38%，右栏 62% 全部给三条硬底子，
-      每条一行、行行带 01/02/03 的大号序号和一条可点证据。
-      读者第一眼看到的不是"又一个茶知识站"，是"这个人在茶里待了多久、凭什么讲"。
-   ============================================================================ */
 
 .bk-home { display: block; }
 
@@ -104,7 +67,6 @@ a { color: var(--accent-ink); }
   align-items: start;
 }
 
-/* ── 书封 ── */
 .bk-kicker {
   margin: 0 0 14px;
   font-size: 12.5px;
@@ -123,7 +85,6 @@ a { color: var(--accent-ink); }
   color: var(--tx);
 }
 
-/* 书名下的一条短线：书脊的暗示，不用色块 */
 .bk-title::after {
   content: "";
   display: block;
@@ -155,7 +116,6 @@ a { color: var(--accent-ink); }
   margin-top: 22px;
 }
 
-/* 书封里的章节速览：填住左栏下方的空白，也让"这是一本有顺序的书"在第一屏就说清 */
 .bk-toc-mini {
   list-style: none;
   margin: 26px 0 0;
@@ -178,7 +138,6 @@ a { color: var(--accent-ink); }
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 三条硬底子（hero 的主角） ── */
 .bk-cred {
   list-style: none;
   margin: 0;
@@ -219,7 +178,6 @@ a { color: var(--accent-ink); }
   color: var(--tx-2);
 }
 
-/* 证据链接：静止态就是主色 + 下划线，不靠 hover 才看得出来能点（2026-11-16 老吕定） */
 .bk-cred-a {
   display: inline-block;
   margin-top: 7px;
@@ -234,7 +192,6 @@ a { color: var(--accent-ink); }
 
 .bk-cred-i:hover .bk-cred-n { color: var(--accent-ink); }
 
-/* ── 底部事实条：四条可核对的事实，不做成卡片 ── */
 .bk-facts {
   list-style: none;
   display: flex;
@@ -257,10 +214,6 @@ a { color: var(--accent-ink); }
   color: var(--accent);
   font-weight: 700;
 }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   2. 首页 · 怎么读这本书（三台阶）
-   ============================================================================ */
 
 .bk-steps {
   max-width: var(--bk-wrap);
@@ -347,10 +300,6 @@ a { color: var(--accent-ink); }
   text-underline-offset: 3px;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   3. 首页 · 全目录（左树 + 右侧说明）
-   ============================================================================ */
-
 .bk-catalog {
   max-width: var(--bk-wrap);
   margin: 0 auto;
@@ -386,7 +335,6 @@ a { color: var(--accent-ink); }
   color: var(--tx-3);
 }
 
-/* ── 目录树（首页与文章页左栏共用） ── */
 .bk-tree { font-size: 14px; }
 
 .bk-tree-grp { margin-bottom: 18px; }
@@ -414,8 +362,6 @@ a { color: var(--accent-ink); }
 
 .bk-tree-list { list-style: none; margin: 0; padding: 0; }
 
-/* ★ 可点必须在静止态就看得出来（2026-11-16 老吕定：不许靠 hover 表达可点）。
-   27 条都加下划线会吵，所以用第 2 级做法「整行即链接」：右侧常驻一个淡箭头。 */
 .bk-tree-i {
   display: flex;
   align-items: baseline;
@@ -439,8 +385,6 @@ a { color: var(--accent-ink); }
 .bk-tree-i:hover { color: var(--accent-ink); background: var(--accent-dim); }
 .bk-tree-i:hover::after { color: var(--accent-ink); }
 
-/* ★ 层次靠对比，不靠整体加重：只有当前篇是主色 + 700 + 色条 + 浅底。
-   全部 700 会变成"一面色墙"，读者分不出在读哪篇（2026-11-27 踩过）。 */
 .bk-tree-i.on {
   color: var(--accent-ink);
   font-weight: 700;
@@ -456,13 +400,6 @@ a { color: var(--accent-ink); }
 }
 .bk-tree-i.on .idx { color: var(--accent); }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   4. 文章页 · 三栏文档式（268 / 正文 / 300）
-   ----------------------------------------------------------------------------
-   正文度量照抄老吕校准过的值：15.8px / 1.98 / 400 / 内容宽 686（43 字）。
-   换主题只换外壳，**不动这三条**。
-   ============================================================================ */
-
 .bk-art {
   max-width: var(--bk-wrap);
   margin: 0 auto;
@@ -473,14 +410,6 @@ a { color: var(--accent-ink); }
   align-items: start;
 }
 
-/* ★★ 滚动分工（2026-11-26 老吕）：
-   「左侧文章列表的拖动要和文章一起拖动，右侧固定。」
-   · 左栏（目录树）**不 sticky** —— 它跟正文同一块画布，滚轮滚的是整页，
-     目录跟着往上走。理由：目录是"这本书的目录页"，读者要的是"我在书的哪个位置"，
-     把它钉在屏幕上反而让它变成一个恒久占位的框，且与正文的进度完全脱钩。
-   · 右栏（本篇目录 + 读到哪了）**固定** —— 它的职责是"现在读到这一节"，
-     必须一直在视野里，所以 sticky + 自己限高可滚，长目录也不会顶出屏幕。
-   ★ 之前两栏都 sticky，是照着 teadoc 抄的；老吕要的不是那个。 */
 .bk-art-toc {
   position: sticky;
   top: calc(var(--hd-all) + 18px);
@@ -490,7 +419,6 @@ a { color: var(--accent-ink); }
 }
 .bk-art-side { position: static; }
 
-/* ── 面包屑：书 › 章 › 篇 ── */
 .bk-crumb {
   margin: 0 0 16px;
   font-size: 13px;
@@ -501,7 +429,6 @@ a { color: var(--accent-ink); }
 .bk-crumb a:hover { color: var(--accent-ink); border-bottom-color: var(--accent); }
 .bk-crumb .sep { margin: 0 7px; color: var(--tx-4); }
 
-/* ── 文章头 ── */
 .bk-art-h { margin: 0 0 26px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
 
 .bk-art-t1 {
@@ -527,7 +454,6 @@ a { color: var(--accent-ink); }
 .bk-art-meta .dot { color: var(--tx-4); }
 .bk-art-meta .chap { color: var(--accent-ink); font-weight: 700; }
 
-/* ── 正文 ── */
 .bk-content {
   max-width: 686px;
   font-size: var(--reading-font-size, 15.8px);
@@ -591,7 +517,6 @@ a { color: var(--accent-ink); }
   border-top: 1px solid var(--rule);
 }
 
-/* 正文里的行内标签（老站用 # 号串） */
 .bk-tags {
   display: flex;
   flex-wrap: wrap;
@@ -611,7 +536,6 @@ a { color: var(--accent-ink); }
 }
 .bk-tag:hover { color: var(--accent-ink); border-color: var(--accent-line); background: var(--accent-dim); }
 
-/* ── 上一篇 / 下一篇（按教学顺序，不是按时间） ── */
 .bk-np {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -652,7 +576,6 @@ a { color: var(--accent-ink); }
 }
 .bk-np-i.next { text-align: right; }
 
-/* ── 右栏：目录 + 位置 + 字号 ── */
 .bk-panel {
   padding: 16px 18px;
   background: var(--pg-3);
@@ -671,8 +594,7 @@ a { color: var(--accent-ink); }
 }
 
 .bk-toc { list-style: none; margin: 0; padding: 0; }
-/* 目录条目也是链接：静止态给细虚线底边（不是只靠左侧竖线 —— 竖线是"这里有一列"的
-   容器标记，读者不会把它读成"能点"）。当前条才加色条 + 加粗。 */
+
 .bk-toc a {
   display: block;
   padding: 5px 0 5px 11px;
@@ -720,10 +642,6 @@ a { color: var(--accent-ink); }
 }
 .bk-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   5. 目录页（/category/ 索引）—— 第二阶段，这里先给可用形态
-   ============================================================================ */
-
 .bk-list {
   max-width: var(--bk-wrap);
   margin: 0 auto;
@@ -759,7 +677,7 @@ a { color: var(--accent-ink); }
   font-size: 15px;
   line-height: 1.6;
   color: var(--accent-ink);
-  /* 标题即链接：静止态主色 + 细虚线底边，hover 变实线。不靠 hover 才看得出能点。 */
+  
   text-decoration: underline;
   text-decoration-style: dotted;
   text-decoration-color: var(--accent-line);
@@ -767,10 +685,6 @@ a { color: var(--accent-ink); }
 }
 .bk-row:hover .bk-row-t { text-decoration-style: solid; text-decoration-color: var(--accent-ink); }
 .bk-row-d { font-size: 12.5px; color: var(--tx-4); font-variant-numeric: tabular-nums; }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   6. 响应式
-   ============================================================================ */
 
 @media (max-width: 1100px) {
   .bk-art { grid-template-columns: 220px minmax(0, 1fr); }
@@ -782,7 +696,7 @@ a { color: var(--accent-ink); }
 @media (max-width: 900px) {
   .bk-hero-in { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 26px; }
   .bk-step-grid { grid-template-columns: minmax(0, 1fr); }
-  /* 手机上三条优势要在同一屏里尽量都露头：压缩行高与间距，不缩字号 */
+  
   .bk-cred-i { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 13px 0 12px; }
   .bk-cred-n { font-size: 22px; padding-top: 1px; }
   .bk-cred-t { font-size: 17.5px; }
@@ -790,7 +704,7 @@ a { color: var(--accent-ink); }
   .bk-cred-a { margin-top: 5px; }
   .bk-lede { margin-top: 8px; }
   .bk-acts { margin-top: 16px; }
-/* 手机上章节速览让位：下面紧接着就是「怎么读」三台阶，重复一遍会把三条优势挤出首屏 */
+
   .bk-toc-mini { display: none; }
   .bk-art { grid-template-columns: minmax(0, 1fr); }
   .bk-art-side { display: none; }
@@ -800,14 +714,6 @@ a { color: var(--accent-ink); }
   .bk-art-t1 { font-size: 25px; }
   .bk-content h2 { font-size: 20px; }
 }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   7. 索引 / 列表 / 搜索 / 归档（2026-11-26 落地时补齐）
-   ----------------------------------------------------------------------------
-   ★ 一个主题要能上线，**配角页面必须一起做**。2026-11-27 吃过一次亏：
-     只照顾"首页 + 文章页"，结果标签/分类/归档/搜索四页裸奔。
-     这里的每一条都对应 views.js 里一个实际产出的类名。
-   ============================================================================ */
 
 .bk-list-h-wrap { margin: 0 0 24px; }
 .bk-idx-hint {
@@ -824,9 +730,6 @@ a { color: var(--accent-ink); }
 }
 .bk-back a:hover { color: var(--accent-ink); border-bottom-color: var(--accent); }
 
-/* ── 索引卡（一卡 = 名字 + 篇数） ──
-   ★ 索引页的职责是"让你挑一个进去"，所以每项只是一个入口 + 数量。
-     在索引页里直接列文章 = 把索引做成文章墙（2026-11-27 被否过）。 */
 .bk-chips {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
@@ -862,13 +765,12 @@ a { color: var(--accent-ink); }
   color: var(--tx-4);
   font-variant-numeric: tabular-nums;
 }
-/* 热度五档：只调字号与色阶，不调底色（否则一屏 200 个彩色块） */
+
 .bk-chip.tw1 .bk-chip-n { font-size: 13.5px; color: var(--tx-2); }
 .bk-chip.tw2 .bk-chip-n { font-size: 14px; }
 .bk-chip.tw4 .bk-chip-n { font-size: 15px; }
 .bk-chip.tw5 .bk-chip-n { font-size: 15.5px; font-weight: 700; }
 
-/* ── 列表行（一篇文章一行） ── */
 .bk-rows { border-top: 1px solid var(--rule); }
 .bk-row {
   display: grid;
@@ -891,7 +793,7 @@ a { color: var(--accent-ink); }
   font-size: 15px;
   line-height: 1.6;
   color: var(--accent-ink);
-  /* 标题即链接：静止态主色 + 细虚线底边，hover 变实线 */
+  
   text-decoration: underline;
   text-decoration-style: dotted;
   text-decoration-color: var(--accent-line);
@@ -918,7 +820,6 @@ a { color: var(--accent-ink); }
   white-space: nowrap;
 }
 
-/* 归档：年份小标题 + 月份行 */
 .bk-arc-y { margin-bottom: 26px; }
 .bk-arc-y:last-child { margin-bottom: 0; }
 .bk-arc-yh {
@@ -938,7 +839,6 @@ a { color: var(--accent-ink); }
 .bk-langlist { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; }
 .bk-langlist a { color: var(--accent-ink); }
 
-/* ── 分页 ── */
 .bk-pg {
   display: flex;
   flex-wrap: wrap;
@@ -970,7 +870,6 @@ a { color: var(--accent-ink); }
   font-weight: 700;
 }
 
-/* ── 搜索 ── */
 .bk-search {
   display: flex;
   align-items: center;
@@ -1003,14 +902,13 @@ a { color: var(--accent-ink); }
   height: 44px;
   border: 0;
   background: transparent;
-  /* ★ 16px 是下限：小于它 iOS 一聚焦就放大整页（2026-11-27 踩过） */
+  
   font-size: 16px;
   color: var(--tx);
   outline: none;
 }
 .bk-search input::placeholder { color: var(--tx-4); }
 
-/* ── 空状态 / 404 ── */
 .bk-empty {
   padding: 48px 0;
   text-align: center;
@@ -1030,7 +928,6 @@ a { color: var(--accent-ink); }
 }
 .bk-404-t { margin: 12px 0 22px; font-size: 16px; color: var(--tx-2); }
 
-/* ── 友情链接 ── */
 .bk-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
 .bk-link {
   display: block;
@@ -1052,7 +949,6 @@ a { color: var(--accent-ink); }
 }
 .bk-link-d { display: block; margin-top: 4px; font-size: 13px; line-height: 1.7; color: var(--tx-3); }
 
-/* ── 收藏栏（登录后可收藏 / 笔记） ── */
 .bk-reader {
   display: flex;
   flex-wrap: wrap;
@@ -1086,17 +982,7 @@ a { color: var(--accent-ink); }
 .bk-reader-hint { color: var(--tx-3); }
 .bk-reader-link { color: var(--tx-2); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
 
-/* ── 评论区外壳（内部结构由 lib/comments 产出，这里只补间距与配色） ── */
 .bk-cm { max-width: 686px; margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--rule); }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   8. 阅读辅助四件套（暗黑 / 字号 / 阅读模式 / 换色）
-   ----------------------------------------------------------------------------
-   ★★ 2026-11-26 老吕：「阅读模式这些还是要保留。」
-   结构与按钮由 lib/layout.js 的 readingTools() 统一产出（teadoc 用的是同一份），
-   这里只补 teabook 需要的样式 —— 因为 teabook 没有 teadoc 那套
-   --card / --border-strong / --shadow-md 变量，全靠 token。
-   ============================================================================ */
 
 .ux-toolbar {
   position: fixed;
@@ -1132,12 +1018,10 @@ a { color: var(--accent-ink); }
 }
 .ux-tool svg { display: block; width: 20px; height: 20px; }
 
-/* 暗黑按钮：浅色显示太阳、暗色显示月亮 */
 .ux-dark .moon { display: none; }
 html.dark .ux-dark .sun { display: none; }
 html.dark .ux-dark .moon { display: block; }
 
-/* 字号三档：点一次换一档，小圆点表示当前档位（默认停第 0 档 = 原值） */
 .ux-font::after {
   content: "";
   position: absolute;
@@ -1152,14 +1036,12 @@ html.dark .ux-dark .moon { display: block; }
 .ux-font[data-lv="1"]::after { opacity: .65; width: 4px; height: 4px; }
 .ux-font[data-lv="2"]::after { opacity: 1; width: 5px; height: 5px; }
 
-/* 阅读模式：按下实心 */
 .ux-read[aria-pressed="true"] {
   background: var(--accent-deep);
   border-color: var(--accent-deep);
   color: #fff;
 }
 
-/* 换色：四分之一圆点，点开是九套面板 */
 .ux-pal-swatch {
   width: 20px;
   height: 20px;
@@ -1177,7 +1059,7 @@ html.dark .ux-dark .moon { display: block; }
   background: var(--panel);
   box-shadow: 0 8px 28px rgba(0, 0, 0, .16);
 }
-/* ★★ `[hidden]` 必须兜住：上一轮学茶网评论框的 × 关不掉，就是这个原因 */
+
 .ux-pal-panel[hidden] { display: none !important; }
 .ux-pal-cap { display: block; margin-bottom: 9px; font-size: 12.5px; font-weight: 700; color: var(--tx-3); }
 .ux-pal-dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; justify-items: center; }
@@ -1194,9 +1076,6 @@ html.dark .ux-dark .moon { display: block; }
 .ux-pal-panel .pl-dot:hover { transform: scale(1.08); border-color: var(--ink-4); }
 .ux-pal-panel .pl-dot.on { border-color: var(--tx); box-shadow: 0 0 0 3px var(--accent-dim); }
 
-/* ── 阅读模式：更窄、更静，不是更宽 ──
-   ★ 640px ≈ 40 个汉字，落在 30–40 甜区上沿；行高 2.0。
-     （teadoc 那边从 776px/49 字改过来的教训：阅读模式做宽了反而更难读。） */
 body.reading-mode .bk-art {
   grid-template-columns: minmax(0, 1fr);
   max-width: 720px;
@@ -1217,12 +1096,6 @@ body.reading-mode .bk-np { max-width: 640px; margin-left: auto; margin-right: au
 body.reading-mode .ux-toolbar { opacity: .82; }
 body.reading-mode .ux-toolbar:hover { opacity: 1; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   9. 暗色模式
-   ----------------------------------------------------------------------------
-   ★ 只覆盖**色 token**，不碰版式 —— 版式在亮色下已经定好，暗色只是换色。
-   ★ 深色底文字一律纯白（半透明白在深底上对比度不够）。
-   ============================================================================ */
 html.dark {
   --bg:    #14171a;
   --panel: #191d21;
@@ -1237,15 +1110,14 @@ html.dark {
   --line-3: #1e2429;
   --box-line: #2b3239;
 
-  /* 深底上不能再用浅红/浅绿底：那是两块惨白的方块。
-     改用极低透明度的同色叠加，前景色本身也提亮一档。 */
+  
   --ok:     #58c98d;
   --danger: #f0736a;
   --ok-dim: rgba(88, 201, 141, .14);
   --danger-dim: rgba(240, 115, 106, .14);
   --danger-line: rgba(240, 115, 106, .34);
 
-  /* 品牌色在深底上要提亮，否则链接看不清（--brand 只做装饰，--brand-ink 承载文字） */
+  
   --brand-dim: rgba(255, 255, 255, .06);
   --brand-dim2: rgba(255, 255, 255, .1);
   --brand-soft: rgba(255, 255, 255, .04);
@@ -1267,7 +1139,6 @@ html.dark .ux-pal-panel { background: var(--panel); box-shadow: 0 8px 30px rgba(
 html.dark .bk-pg-i.on { background: var(--accent-deep); }
 html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: var(--accent-ink); border-color: var(--line); }
 
-/* ── 窄屏：四件套缩一档，避免挡住正文 ── */
 @media (max-width: 900px) {
   .ux-toolbar { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); gap: 7px; }
   .ux-tool { width: 40px; height: 40px; }
@@ -1279,17 +1150,6 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
   .bk-row-c { margin-left: 7px; }
   body.reading-mode .bk-content { font-size: 15.8px; }
 }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   10. 页头里的本站子导航（.sh-site-nav）
-   ----------------------------------------------------------------------------
-   ★★ 这是漏掉的：teabook 一开始只写了自己的 .bk-* 类，没管 shell 的 .sh-*。
-      结果手机上（≤900）**站内导航还在显示**，和三横菜单里的同一批条目重复
-      —— 页头一行挤着 品牌 + 4 个导航 + 语言 + 三横，字被压成两行。
-      审计抓到了（`桌面横排导航在手机上收起` FAIL），不是猜的。
-   ★ 口径与 teadoc 一致：≤900 收起，收进三横菜单（内容不丢，只换入口）。
-   ★ 字号 14px / 400，当前项 700 + 浅底 —— 层次靠对比，不靠整体加重。
-   ============================================================================ */
 
 .sh-site-nav {
   display: flex;
@@ -1305,13 +1165,12 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
   font-size: 14px;
   font-weight: 400;
   line-height: 1.5;
-  /* 页头是深色底：链接必须纯白，半透明白对比度不够 */
+  
   color: rgba(255, 255, 255, .88);
   text-decoration: none;
   white-space: nowrap;
 }
-/* ★ 静止态就要看得出能点：页头深底上用"常驻细下划线"。
-   只在 hover 才出现下划线是明确禁止的（2026-11-16 老吕定）。 */
+
 .sh-site-nav-i {
   border-bottom: 1px solid rgba(255, 255, 255, .3);
 }
@@ -1328,40 +1187,11 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
 }
 
 @media (max-width: 900px) {
-  /* 收进三横菜单。内容还在（wap-nav-list 里有同一批链接），只是换入口。 */
+  
   .sh-site-nav { display: none; }
   .sh-hd-in { gap: 6px; padding: 0 10px; justify-content: space-between; }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   11. 评论区
-   ----------------------------------------------------------------------------
-   ★★ 2026-11-26：teabook 一开始**一条评论样式都没有**（实测 0 条规则）→
-      输入框、按钮、列表全是浏览器默认样式，「发表评论」是个系统灰按钮，
-      三栏表单挤成一行。DOM 是 lib/comments.js 产出的 cm-* 一套类名，
-      结构不能改（登录态/投票/分页/防重复提交都在里面），
-      所以必须给这套类名写样式。
-
-   来源：themes/teadoc/theme.css 的评论区（54 条规则），
-   **变量全部换成 teabook 的 token**（teadoc 的 --fg/--card/--border 这里没有）：
-     --fg→--tx  --text-soft→--tx-3  --card→--panel  --border→--line
-     --accent-soft→--accent-dim  --accent-strong→--accent-ink
-     圆角/阴影 → 字面值（teadoc 的 --radius-m/--shadow-* 这里也没有）
-   ★ 顺手修了 3 处硬编码色（成功/失败提示的 #fdf0ef 等）：
-     深色模式下那是一块惨白方块，改成 --ok-dim / --danger-dim 走 token。
-   ★ 这些规则是**全局 .cm-*** —— teabook 里没有别的地方用 cm- 前缀，
-     表单里的 input/button 样式都写在 .cm-form 下，不会外溢到搜索框、配色面板。
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/* ── ④ 评论区 ─────────────────────────────────────────────────────────────
-   ★★ 老吕「评论区域都是乱的」的根因：
-      评论的 DOM 用的是 `cm-*` 一套类名，而**这套样式只写在 laolv 主题里**
-      （73 条规则）。我重写 teadoc 时一条都没带过来 →
-      输入框、按钮、列表全是浏览器默认样式：没有边框、没有间距、
-      「发表评论」是个系统灰按钮，表单三栏挤成一行。
-      这里按老站 teadoc 的结构（doc-comments / doc-comment-*）重写，
-      同时**兼容 cm-* 类名**（后台与评论组件生成的是 cm-*）。
-   ────────────────────────────────────────────────────────────────────────── */
 .comments-area,
 .doc-comments {
   margin-top: 40px;
@@ -1380,7 +1210,6 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
 }
 .cm-count { font-size: 13px; font-weight: 400; color: var(--tx-3); }
 
-/* 表单：三个字段并排（窄屏一列），textarea 通栏，按钮右对齐 */
 .cm-form,
 .doc-comment-form { margin-top: 16px; }
 .cm-row,
@@ -1404,7 +1233,7 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
   background: var(--pg-2);
   color: var(--tx);
   font-family: inherit;
-  /* 16px 起：低于这个值 iOS 聚焦会放大整页 */
+  
   font-size: 16px;
   line-height: 1.5;
   outline: none;
@@ -1450,7 +1279,6 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
 .cm-btn:disabled { opacity: .6; cursor: default; }
 .cm-hint { font-size: 12.5px; color: var(--tx-3); }
 
-/* 评论列表 */
 .cm-item { display: flex; gap: 12px; }
 .cm-item.cm-top { margin-top: 22px; }
 .cm-item.cm-top:first-of-type { margin-top: 4px; }
@@ -1542,7 +1370,7 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
   font-size: 13.5px;
   color: var(--tx-2);
 }
-/* 段评 */
+
 .cm-seg-h { margin: 14px 0 2px; font-size: 13.5px; font-weight: 700; color: var(--tx-3); }
 .cm-anchor {
   margin: 0 0 5px;
@@ -1554,10 +1382,6 @@ html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: va
 }
 .cm-pager { margin-top: 18px; }
 
-/* ── ⑤ 四件套工具栏（浮动，右下角）──────────────────────────────────────
-   ★ 浮动而不是塞右栏：右栏在 <1180 会被收起，
-     而"字太小想调大"恰恰是窄屏最需要的事。
-   ★ 44×44 触摸目标；900px 以下缩到 40px 靠右下。 */
 .ux-toolbar {
   position: fixed;
   right: 16px;

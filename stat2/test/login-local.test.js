@@ -1,19 +1,5 @@
 'use strict';
-/**
- * 单站模式契约（2026-12-11）
- * -----------------------------------------------------------------------------
- * ★ 为什么要有这个文件：
- *   同一个 /login，在两种部署下是两个行为 ——
- *     · 配了 `PUBLIC_ORIGIN_BLOG`（多站模式）：登录页在**那个域**，本站 302 过去
- *     · 没配（单站模式，开源默认）：登录页在**本站**渲染，密码转发给 accountd 校验
- *   老测试只钉住了前一种（而且是靠 lib/origins.js 里写死的品牌域名钉住的，
- *   那个默认值已经清掉）。没有这个文件，单站模式就是"没人看着"的代码 ——
- *   而它恰恰是"一个人装一台统计站"的默认路径，坏了没人报。
- *
- * ★ 这里不测"页面长得好看"，只测**登不登得进去**：
- *   表单能提交、会话种在本站域、拿会话能认出来、错密码进不去。
- *   这四条任何一条断了，单站部署的统计站就是个只能看不能用的壳。
- */
+
 const assert = require('assert');
 const http = require('http');
 const fs = require('fs');
@@ -21,8 +7,7 @@ const path = require('path');
 
 const PORT = 3212;
 
-/* ★ 必须在 require('../server') 之前设：lib/origins.js 在加载时读一次 env。
-   **不设 PUBLIC_ORIGIN_BLOG** —— 这就是被测的那个模式本身。 */
+
 const mockAcc = require('./mock-accountd');
 mockAcc.start();
 process.env.ACCOUNTD = mockAcc.url();
@@ -77,7 +62,7 @@ const cook = r => {
   const U = 'owner@local.test', PW = 'local-owner-123';
   mockAcc.seed([{ username: U, pw: PW, approved: 1 }]);
 
-  // ── 1. 登录页在本站渲染（不是 302 出去）──────────────────────────────────
+  
   const pg = await req('GET', '/login');
   assert.strictEqual(pg.code, 200, `单站模式 /login 必须 200，实际 ${pg.code}`);
   assert.ok(/<form[^>]+method="post"[^>]+action="\/login/.test(pg.raw), '必须有一个真的 POST 表单（不靠 JS）');
@@ -85,7 +70,7 @@ const cook = r => {
   assert.ok(!/__NEXT_DATA__|id="app"><\/div>/.test(pg.raw), '不许返回空壳等前端渲染');
   ok('T1 单站模式登录页在本站渲染（200 + 真实表单，不依赖 JS）');
 
-  // ── 2. 表单提交能登录，会话种在**本站域** ────────────────────────────────
+  
   const post = await req('POST', '/login', new URLSearchParams({ login: U, pw: PW }).toString());
   assert.strictEqual(post.code, 302, `登录成功应 302，实际 ${post.code}`);
   const tok = cook(post);
@@ -96,7 +81,7 @@ const cook = r => {
   assert.ok(String(post.headers.location || '').startsWith('/'), '登录后应回到站内路径');
   ok('T2 表单登录成功：302 + lvsess 种在本站域（HttpOnly，无外域 Domain）');
 
-  // ── 3. 拿会话能被认出来 ──────────────────────────────────────────────────
+  
   const me = await req('GET', '/api/me', null, { cookie: 'lvsess=' + tok });
   assert.strictEqual(me.code, 200, `/api/me 应 200，实际 ${me.code}`);
   const j = JSON.parse(me.raw);
@@ -104,13 +89,13 @@ const cook = r => {
   assert.strictEqual(j.email, U, '认出来的应该是刚登录这个号');
   ok('T3 会话被认可：/api/me 200 且邮箱是刚登录的账号');
 
-  // ── 4. 错密码必须进不去 ──────────────────────────────────────────────────
+  
   const bad = await req('POST', '/login', new URLSearchParams({ login: U, pw: 'wrong-' + Date.now() }).toString());
   assert.ok([200, 401].includes(bad.code), `错密码应 200（回渲染）或 401，实际 ${bad.code}`);
   assert.ok(!cook(bad), '错密码**绝对不许**种下会话 —— 种了就等于谁都能进');
   ok('T4 错密码被拒：回渲染错误页且不发会话 cookie');
 
-  // ── 5. JSON 接口同一套逻辑（后台脚本走这条）─────────────────────────────
+  
   const api = await req('POST', '/api/login', { login: U, pw: PW },
     { 'content-type': 'application/json' });
   assert.strictEqual(api.code, 200, `/api/login 单站模式应 200，实际 ${api.code}`);

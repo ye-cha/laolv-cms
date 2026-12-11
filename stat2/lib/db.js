@@ -15,7 +15,7 @@ const VISIT_COLS = [
   'geo_country', 'geo_region', 'geo_city', 'geo_isp',
   'utm_source', 'utm_medium', 'utm_campaign',
   'ev', 'x', 'y', 'pw', 'ph',
-  'idm',   // 身份识别方式：ls=localStorage设备ID / fp=指纹兜底 / uid=登录用户ID / tmp=临时
+  'idm',   
 ];
 const INT_COLS = new Set(['ts', 'dur', 'scroll_max', 'x', 'y', 'pw', 'ph']);
 
@@ -70,10 +70,6 @@ CREATE TABLE IF NOT EXISTS sites (
   -- VIP 站点：唯一允许开启屏幕录制的站点。
   -- 建站时按所有者等级继承，超管改等级时同步；判定只认这一个字段，避免两处标准打架。
   vip INTEGER NOT NULL DEFAULT 0,
-  /* 归档（2026-12-03）：laolv.org 七频道合并成一个统计站点后，其余站点不再出现在列表，
-     但数据完整保留、随时可恢复。**这不是物理删除** —— 删了 30 万行 PV 就找不回来了。
-     判定：所有对外列表查询都要 COALESCE(archived,0)=0；
-     /collect 仍按 enabled 走，归档站若还在上报，数据留档不丢。 */
   archived INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
@@ -220,10 +216,10 @@ function openDb(file, opt) {
     db.exec('PRAGMA synchronous = NORMAL');
   }
   db.exec('PRAGMA foreign_keys = OFF');
-  try { db.exec('PRAGMA trusted_schema = OFF'); } catch (e) { /* 老版本 SQLite 没有这个 pragma */ }
-  try { db.exec('PRAGMA temp_store = MEMORY'); } catch (e) { /* 忽略 */ }
+  try { db.exec('PRAGMA trusted_schema = OFF'); } catch (e) {  }
+  try { db.exec('PRAGMA temp_store = MEMORY'); } catch (e) {  }
   if (readOnly) {
-    try { db.exec('PRAGMA cache_size = -4096'); } catch (e) { /* 忽略 */ }
+    try { db.exec('PRAGMA cache_size = -4096'); } catch (e) {  }
     db.exec('PRAGMA query_only = ON');
     return db;
   }
@@ -262,7 +258,7 @@ function openDb(file, opt) {
         WHERE u.role='admin' OR u.tier='vip')`).run();
       db.exec('PRAGMA user_version = 2');
     }
-  } catch (e) { /* 回填失败不阻断启动，后台还能手动审核 */ }
+  } catch (e) {  }
   migrateColumns(db, 'members', [
     ['invited_by', 'INTEGER NOT NULL DEFAULT 0'],
   ]);
@@ -270,8 +266,7 @@ function openDb(file, opt) {
     ['ip', "TEXT NOT NULL DEFAULT ''"],
     ['ip_prefix', "TEXT NOT NULL DEFAULT ''"],
     ['ip_hash', "TEXT NOT NULL DEFAULT ''"],
-    /* 会话入口域名（2026-12-10）：老吕要「分 www 和不带 www，要区分开」。
-       ★ 只补列不够，历史会话 host 全是空串 ⇒ 下面 ver<6 从明细表回填一次。 */
+    
     ['host', "TEXT NOT NULL DEFAULT ''"],
   ]);
   try {
@@ -288,7 +283,7 @@ function openDb(file, opt) {
       db.exec('DROP TABLE _iph');
       db.exec('PRAGMA user_version = 3');
     }
-  } catch (e) { /* 回填失败不阻断启动：新会话本来就会带上 ip_hash */ }
+  } catch (e) {  }
   try {
     const mv = require('./migrate-sources').run(db);
     if (!mv.skipped && mv.moves && mv.moves.length) {
@@ -298,18 +293,8 @@ function openDb(file, opt) {
   try {
     const ver = db.prepare('PRAGMA user_version').get().user_version | 0;
     if (ver < 4) db.exec('PRAGMA user_version = 4');
-  } catch (e) { /* 不阻断启动 */ }
-  /* 会话入口域名回填（2026-12-10）
-     ★ 只补列不够：历史 39478 条会话的 host 全是空串，页面上还是分不出来，
-       要让「访问明细」立刻能看到域名，得从明细表 visits_* 回填一次。
-     ★★ 但**不放在启动流程里**：实测一次性回填要 7.6 秒（window function 按
-       会话分区排序，76 万行），而这里是同步 sqlite —— 启动卡 7.6 秒
-       期间采集全部失败。启动路径只做"补列"这种毫秒级的事。
-     ★ 回填用独立脚本手动跑一次：
-         node tools/backfill-session-host.js
-       它按 (site_id, session_id, ts) 索引分批查，39k 行只要一两秒，
-       而且可以反复跑（只补 host='' 的行）。
-     ★ 没有回填也只是旧数据显示「—」，新会话从下一次 pv 起就有域名了。 */
+  } catch (e) {  }
+  
 
   migrateColumns(db, 'agg_day', [
     ['uv', 'INTEGER NOT NULL DEFAULT 0'],
@@ -330,7 +315,7 @@ function migrateColumns(db, table, cols) {
     for (const [name, ddl] of cols) {
       if (!have.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${ddl}`);
     }
-  } catch (e) { /* 补列失败不阻断启动，具体查询会报出真实原因 */ }
+  } catch (e) {  }
 }
 
 const EXTRA_INDEXES = [
@@ -346,7 +331,7 @@ function ensureMonth(db, ym) {
     for (const c of VISIT_COLS) {
       if (!have.has(c)) db.exec(`ALTER TABLE ${t} ADD COLUMN ${c} ${INT_COLS.has(c) ? 'INTEGER' : 'TEXT'}`);
     }
-  } catch (e) { /* 补列失败不该阻断写入，insertVisit 会报具体错 */ }
+  } catch (e) {  }
   db.exec(`CREATE INDEX IF NOT EXISTS idx_${t}_site_ts ON ${t}(site_id, ts)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_${t}_ses ON ${t}(site_id, session_id, ts)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_${t}_path ON ${t}(site_id, path, ts)`);
@@ -393,7 +378,7 @@ function pruneVisits(db, keepDays, nowSec) {
   let dropped = 0;
   for (const name of T.existingTables(db)) {
     const ym = name.slice(7);
-    const mEnd = T.monthEndUtc(ym, 0); // 用 UTC 边界判断整月是否全过期，足够安全
+    const mEnd = T.monthEndUtc(ym, 0); 
     if (mEnd <= cutoff) { db.exec(`DROP TABLE ${name}`); insCache.delete(ym); dropped++; }
   }
   return dropped;

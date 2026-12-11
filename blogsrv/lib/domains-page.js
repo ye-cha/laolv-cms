@@ -1,32 +1,5 @@
 'use strict';
-/**
- * /domains —— 我的博客地址（2026-12-04 老吕第 2 条）
- * ===========================================================================
- * 老吕：「登录之后要判断，如果没有开通博客，就提示可以开通博客。
- *        如果已经开通了博客，就应该有管理页面。」
- *
- * 这个页面只做一件事：**把"你现在处在哪一步"说清楚**。所以它只有两种形态，
- * 不存在第三种：
- *
- *   ① 没有博客 → 一个输入框（预填 ?sub=）+ 开通按钮
- *   ② 有博客   → 地址 + 「进后台」大按钮（后台入口 `sub.chake.org/admin`）
- *
- * ★ 为什么不做成"同一页上下两块"（上面永远给表单，下面永远给状态）：
- *   有博客的人看到"再开一个"的表单，第一反应是"我是不是开重了"；
- *   没博客的人看到一块空的"你的地址"，会以为自己已经有了。
- *   两句话互相打架的页面，比少一个功能糟。
- *
- * ★ 为什么地址一律写**完整 URL**（`https://xxx.chake.org/admin` 而不是
- *   `xxx.chake.org/admin`）：老吕的产品观 —— 用户是小白，给他一个能直接
- *   粘进地址栏、能直接发微信的东西。显示可以省略协议，`href` 不能省。
- *   而且后台在**另一个主机**（租户子域），相对路径 `/admin` 会指回当前站 ——
- *   这是本轮最容易出的错：在 `chake.org/domains` 上点"进后台"如果走相对路径，
- *   会打开 chake.org 的主站后台（别人的），而不是他自己的。
- *   ⇒ 所有租户地址都由 `BH.baseDomain()` 拼绝对地址，绝不写相对路径。
- *
- * ★ 不写"以后随时能改地址"这类话：改子域（P2-1）还没做。
- *   落地页承诺了一个做不到的功能，比不承诺更伤。
- */
+
 
 const { esc } = require('./md');
 
@@ -52,7 +25,6 @@ color:var(--brand-ink,#1f6ad4);text-decoration:none}
 .dm-btn.primary{background:var(--brand,#2f6fdc);border-color:var(--brand,#2f6fdc);color:#fff}
 .dm-btn.primary:hover{background:var(--brand-ink2,#2a63c9);border-color:var(--brand-ink2,#2a63c9);color:#fff}
 
-/* 申领表单：输入框 + 后缀 + 按钮排成一行，手机上折成两行 */
 .dm-form{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;max-width:560px;margin:0 0 14px}
 .dm-field{display:flex;align-items:center;flex:1 1 260px;min-width:0;
 border:1px solid var(--line,#dfe3e9);border-radius:7px;background:#fff;padding:0 2px 0 12px}
@@ -84,23 +56,19 @@ border-radius:50%;background:var(--brand-line,#c7dbfa)}
 }
 `;
 
-/** 子域输入框的 HTML5 约束必须与 subdomain.js 一致（不一致 = 前端放过去、后端拒） */
+
 function subPattern() {
   const S = require('./subdomain');
   return { min: S.MIN, max: S.MAX, re: '[a-z0-9][a-z0-9_-]{' + (S.MIN - 2) + ',' + (S.MAX - 2) + '}[a-z0-9]' };
 }
 
-/**
- * @param {{lang?:string, me:object, blog?:object|null, base:string, sub?:string,
- *          warn?:string, back?:string}} o
- * @returns {{body:string,title:string,noSide:boolean,noindex:boolean,pageType:string,css:string}}
- */
+
 function page(o) {
   const me = (o && o.me) || {};
   const base = String((o && o.base) || '');
   const blog = (o && o.blog) || null;
 
-  /* 没有多租户就别开这一页（server 已经拦过，这里再兜一次 —— 直接调本模块时不会出错） */
+  
   if (!base) return null;
 
   const p = subPattern();
@@ -114,8 +82,7 @@ function page(o) {
     const sub = String(blog.subdomain);
     const home = 'https://' + sub + '.' + base + '/';
     const admin = home + 'admin';
-    /* ★ 标题行给的是"博客名"，不是"用户名" —— 用户认自己的博客靠名字，
-       用户名是他登录用的东西，摆在博客地址旁边只会让人以为地址是登录名。 */
+    
     const title = String(blog.title || sub);
     const body = `
 <h1 class="dm-h1">我的博客</h1>
@@ -138,14 +105,14 @@ function page(o) {
     return {
       body,
       title: '我的博客',
-      noSide: false,      // 给左侧栏会重复导航；这里内容本身就是一件事
+      noSide: false,      
       noindex: true,
       pageType: 'domains',
       css: CSS,
     };
   }
 
-  /* ── 还没开通：一个输入框，别的一概不放 ───────────────────────────────── */
+  
   const body = `
 <h1 class="dm-h1">开通你的博客</h1>
 <p class="dm-sub">${nick ? esc(nick) + '，' : ''}你还没有自己的博客。填一个名字就能开 ——
@@ -181,7 +148,7 @@ ${warnHtml}
   };
 }
 
-/** 「我的博客」这几个字在页头要用的地址（三态共用一份判断，避免两处口径不同） */
+
 function adminUrl(blog, base) {
   const sub = String((blog && blog.subdomain) || '');
   if (!sub || !base) return '';

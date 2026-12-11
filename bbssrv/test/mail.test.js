@@ -1,18 +1,5 @@
 'use strict';
-/**
- * 邮件通知回归（2026-11-25）
- *
- * 跑法：node test/mail.test.js
- *
- * ★★ 这一份不是"读代码觉得对"的测试：它**真的起一个 SMTP 服务器**，
- *    让 lib/mail.js 真的连上去、真的走 AUTH LOGIN、真的发 DATA。
- *    理由：SMTP 是"命令-响应"协议，任何一处没等响应就往下发，
- *    代码读起来完全正常，跑起来才偶尔 500。这个项目在"看起来对"上吃过太多亏。
- *
- * ★ 为什么自己写一个假 SMTP 而不是连真实邮箱：
- *    测试要能在任何机器上跑（CI、别人电脑），不能依赖外部凭据；
- *    而且"发失败"的路径（RCPT 被拒）真实邮箱很难主动制造。
- */
+
 
 const os = require('os');
 const path = require('path');
@@ -28,8 +15,7 @@ function ok(name, cond, extra) {
   else { fail++; console.log('  ❌', name, extra === undefined ? '' : '→ ' + JSON.stringify(extra)); }
 }
 
-/* ── 假 SMTP 服务器 ─────────────────────────────────────────────────────
-   最小实现：AUTH LOGIN + MAIL/RCPT/DATA。记录收到的每一行，供断言用。 */
+
 function fakeSmtp(opts) {
   const o = opts || {};
   const log = { cmds: [], data: '', rcpt: [] };
@@ -64,7 +50,7 @@ function fakeSmtp(opts) {
         else if (cmd === 'RCPT') {
           const to = (line.match(/<([^>]+)>/) || [])[1] || '';
           log.rcpt.push(to);
-          /* 用 o.rejectRcpt 制造"收件人被拒"，验证失败路径会重试 */
+          
           sock.write(o.rejectRcpt && to.includes(o.rejectRcpt) ? '550 no such user\r\n' : '250 ok\r\n');
         }
         else if (cmd === 'DATA') { inData = true; sock.write('354 go ahead\r\n'); }
@@ -83,7 +69,7 @@ function fakeSmtp(opts) {
 }
 
 (async () => {
-  /* 【1】没配 SMTP：整块关闭，不产生队列 */
+  
   console.log('\n【1】未配置时整块不出现');
   let M = require('../lib/mail');
   ok('enabled() = false', M.enabled() === false);
@@ -95,7 +81,7 @@ function fakeSmtp(opts) {
   const { db } = require('../lib/db');
   ok('队列里一条都没有', db.prepare('SELECT COUNT(*) c FROM mail_queue').get().c === 0);
 
-  /* 【2】配置后：模板与开关 */
+  
   console.log('\n【2】配置后：开关与模板');
   const srv = await fakeSmtp();
   process.env.SMTP_HOST = '127.0.0.1';
@@ -116,7 +102,7 @@ function fakeSmtp(opts) {
   ok('HTML 版有链接', t.html.includes('https://bbs.laolv.org/topic/9'));
   ok('HTML 转义了尖括号', M.tmpl({ toName: '<b>x</b>', line1: '<script>' }).html.includes('&lt;script&gt;'));
 
-  /* 【3】真的发一封 */
+  
   console.log('\n【3】真发一封（走完整 SMTP 会话）');
   const before = srv.log.cmds.length;
   const sent = await M.sendMail({
@@ -133,9 +119,7 @@ function fakeSmtp(opts) {
   ok('走了 RCPT TO', cmds.includes('RCPT'), cmds);
   ok('走了 DATA', cmds.includes('DATA'), cmds);
   ok('收件人正确', srv.log.rcpt.includes('someone@example.com'), srv.log.rcpt);
-  /* 正文是 base64 编码的（中文必须编码，否则过 SMTP 会乱码），
-     所以断言要**先解码**再查内容 —— 直接 grep 明文是查不到的。
-     这个坑本身值得留一行注释：差点因此把"编码正确"判成"正文丢了"。 */
+  
   const decoded = srv.log.data.split(/--bbs-[0-9a-f]+/).map(part => {
     const b64 = part.split('\n')
       .map(l => l.trim())
@@ -149,7 +133,7 @@ function fakeSmtp(opts) {
   ok('邮件头有 Message-ID（避免进垃圾箱）', /Message-ID:/.test(srv.log.data));
   ok('主题是 base64 编码的 UTF-8（中文不乱码）', /^Subject: =\?UTF-8\?B\?/m.test(srv.log.data), srv.log.data.slice(0, 200));
 
-  /* 【4】队列：入队 → flush → 只有真在账号中心有邮箱的人才收 */
+  
   console.log('\n【4】队列与账号中心取邮箱');
   const q0 = db.prepare('SELECT COUNT(*) c FROM mail_queue').get().c;
   const n1 = M.enqueue({ to: 'has-mail', title: 'T', line1: 'L1', path: '/topic/1' });
@@ -157,9 +141,7 @@ function fakeSmtp(opts) {
   ok('两个人各入队一条', n1 === 1 && n2 === 1, { n1, n2 });
   ok('队列里多了 2 条', db.prepare('SELECT COUNT(*) c FROM mail_queue').get().c === q0 + 2);
 
-  /* 用一个本地假账号中心替身：替换 lookupEmails 的依赖不现实，
-     所以这里直接验证 flush 对"查不到邮箱"的处理 —— 把 ACCOUNTD 指向一个不存在的端口，
-     结果应该是 skipped（标记已发、放弃）而不是无限重试。 */
+  
   process.env.ACCOUNTD = 'http://127.0.0.1:1';
   delete require.cache[require.resolve('../lib/mail')];
   M = require('../lib/mail');
@@ -168,7 +150,7 @@ function fakeSmtp(opts) {
   ok('这些行被标记成已处理（不会无限重试）',
     db.prepare("SELECT COUNT(*) c FROM mail_queue WHERE sent_at=0 AND tries=0").get().c === 0);
 
-  /* 【5】个人偏好：关掉就不入队 */
+  
   console.log('\n【5】个人偏好与站点开关');
   M.setPref('has-mail', { mail_reply: 0, mail_mention: 1, mail_pm: 1 });
   const p = M.prefOf('has-mail');
@@ -181,17 +163,17 @@ function fakeSmtp(opts) {
   M.setPref('has-mail', { mail_reply: 1, mail_mention: 1, mail_pm: 1 });
   ok('重新打开后又收得到', M.canMail('has-mail', 'reply') === true);
 
-  /* 站点级开关：关掉总开关 → 谁都别发（管理员止损） */
+  
   db.prepare("INSERT INTO settings (k,v) VALUES ('notify_mail','0') ON CONFLICT(k) DO UPDATE SET v='0'").run();
   ok('站点总开关关掉后 canMail = false（压过个人偏好）', M.canMail('has-mail', 'reply') === false);
   ok('站点总开关关掉后 enqueue 返回 0', M.enqueue({ to: 'has-mail', title: 'T', line1: 'L' }) === 0);
   db.prepare("INSERT INTO settings (k,v) VALUES ('notify_mail','1') ON CONFLICT(k) DO UPDATE SET v='1'").run();
   ok('打开后恢复', M.canMail('has-mail', 'reply') === true);
 
-  /* 【6】发信失败不影响调用方 */
+  
   console.log('\n【6】SMTP 挂了不许把发帖拖死');
   process.env.SMTP_HOST = '127.0.0.1';
-  process.env.SMTP_PORT = '1';       // 连不上
+  process.env.SMTP_PORT = '1';       
   delete require.cache[require.resolve('../lib/mail')];
   M = require('../lib/mail');
   const t0 = Date.now();
@@ -203,10 +185,7 @@ function fakeSmtp(opts) {
   ok('但很快就失败，不是干等（<' + 3000 + 'ms）', cost < 3000, cost + 'ms');
   ok('enqueue 仍然不抛错（只写库）', M.enqueue({ to: 'has-mail', title: 'T', line1: 'L' }) >= 0);
 
-  /* 【7】假地址不发（2026-11-25 实测线上数据后加的）
-     ★ 这条守的是"域名信誉"：往 example.com 发信必然退信，
-       退信率会拖累整个发信域，阿里云先限流再停 SMTP。
-       到那时候连真用户也收不到，而且极难联想到"是几个假地址把域名发坏了"。 */
+  
   console.log('\n【7】不可投递的地址不发');
   ok('example.com 判为不可投递（RFC 2606 保留）', M.isDeliverable('admin@example.com') === false);
   ok('前面带子域也算（a@mail.example.com）', M.isDeliverable('a@mail.example.com') === false);
@@ -222,13 +201,11 @@ function fakeSmtp(opts) {
   ok('名字里带 example 但不是保留域名 → 放行（别误伤）',
     M.isDeliverable('a@examplesite.cn') === true);
 
-  /* flush 里的行为：假地址记 skipped + 原因，且**标成已处理不再重试** */
+  
   const q1 = db.prepare('SELECT COUNT(*) c FROM mail_queue').get().c;
   db.prepare(`INSERT INTO mail_queue (to_name, kind, topic_id, post_id, subject, body, created_at)
     VALUES (?,?,?,?,?,?,?)`).run('fake_box', 'reply', 0, 0, 'T', '{"text":"x"}', Math.floor(Date.now() / 1000));
-  /* 直接替换 lookupEmails 的返回值不现实（它在闭包里），所以用一个真的
-     假域名走一遍：把该用户名在 accountd 侧的邮箱设成 example.com 不可行，
-     这里改为验证"判定函数被调用到了"—— 通过 flush 后该行有 to_email 或 last_err。 */
+  
   const r7 = await M.flush({ limit: 5 });
   const row7 = db.prepare("SELECT * FROM mail_queue WHERE to_name='fake_box' ORDER BY id DESC LIMIT 1").get();
   ok('查不到邮箱时仍计入 skipped', r7.skipped >= 1, r7);

@@ -3,14 +3,7 @@
 const H = require('./html');
 const { BLOG, STAT: STAT_ORIGIN_RAW } = require('../lib/origins');
 
-/* ── 站名与站点地址（2026-12-11 开源版）───────────────────────────────────
-   ★ 原来这一页的 title / description / keywords / canonical / og:url
-     全是写死的站名 + 作者自己的域名。
-     别人装了统计站，页面 source 里 canonical 指着我们的域名 ——
-     等于告诉搜索引擎「这页的正版在别人的域名上」，是最伤的一种错。
-   ★ 默认值保持原样（不改生产行为）：STAT_SITE_NAME 不设 = 仍是「老吕统计」，
-     PUBLIC_ORIGIN 不配 = 不输出 canonical（不输出好过指向别人）。
-   ★ 开源版在 compose 里传 STAT_SITE_NAME + PUBLIC_ORIGIN 即可换成自己的。 */
+
 const SITE_NAME = String(process.env.STAT_SITE_NAME || '').trim() || '老吕统计';
 const ORIGIN = String(STAT_ORIGIN_RAW || '').replace(/\/+$/, '');
 const i18n = require('../lib/i18n');
@@ -18,10 +11,10 @@ const { t } = i18n;
 const esc = H.esc;
 const fmt = H.fmt;
 const CH = require('../lib/chrome');
-const S = require('../lib/shell');   // 前端重构 M2：页脚唯一实现
-const T = require('../lib/theme');   // 配色（默认色 + 访客 cookie）
-const SK = require('../lib/skins');  // 皮肤表（唯一真源）
-const ICONS = require('../lib/icons'); // 图标与品牌标记（四站同一个真源）
+const S = require('../lib/shell');   
+const T = require('../lib/theme');   
+const SK = require('../lib/skins');  
+const ICONS = require('../lib/icons'); 
 
 function hpNav(o) {
   const opt = o || {};
@@ -175,11 +168,7 @@ function layoutHome(db, opt) {
     <div><b>368</b><span>${esc(t('字节采集脚本'))}</span></div>
   </section>` : '';
 
-  /* 配色：这段 head 是手写的（没走 shared/shell.js 的 head），所以要自己接两样东西 ——
-   *   T.boot()      首屏前定 <html data-palette>（默认色 + 访客 cookie）
-   *   T.inlineCss() 9 套色系，放在本站 CSS **之后** 才盖得住
-   * 漏了这两行的表现：这一站永远是默认蓝，其余六站跟着后台变 ——
-   * 2026-11-25 就是这么发现的（七站里只有统计首页还是 #3f81f0）。 */
+  
   return `<!DOCTYPE html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${T.boot()}
@@ -389,9 +378,6 @@ ${hpNav({
 </main>
 
 ${S.footer({
-    /* ★ 2026-11-24 M2：落地页页脚改用公用外壳的三栏版。
-       统计站的个性全在 shared/skins.js 里（intro / footNote / footCols:3），
-       这里只给四个栏目的链接。 */
     skin: SK.skinOf('stat'),
     current: 'stat',
     cols: [

@@ -22,25 +22,12 @@ function dimValues(v) {
   if (v.utm_source || v.utm_medium || v.utm_campaign) {
     o.push(['utm', [v.utm_source || '-', v.utm_medium || '-', v.utm_campaign || '-'].join('/')]);
   }
-  /* ★ 伪造爬虫的 key 加 `FAKE:` 前缀（2026-12-03）：
-     聚合表 dim='bot' 是按 src_name 累加的，而伪造的神马蜘蛛与真蜘蛛同名
-     （都叫 YisouSpider(神马)）—— 不加前缀，两边会合并成一行，
-     面板就没法把「29 万次伪造」从「真蜘蛛」里拆出来。
-     用 ASCII 前缀而不是中文，避免编码与排序问题；面板负责翻译成人话。 */
+  
   if (v.isBot && v.src_name) o.push(['bot', (v.botFake ? 'FAKE:' : '') + v.src_name]);
   return o;
 }
 
-/* 「全站每日汇总」那一行的重算间隔（秒）。
- *
- * 为什么是重算而不是累加：UV 是**去重计数，不可加**。
- * 同一个人今天来三次，UV 只能是 1；分三批上报各算 1 再相加就是 3。
- * 会话数和新访客数其实可加，但它们和 UV 来自同一张表同一批条件，
- * 分开维护迟早会算出「uv 比 sessions 还大」这种自相矛盾的数字，所以一起重算。
- *
- * 节流是为了不让上报把 CPU 吃满：重算一次要扫当天该站的会话（1000 条约 1ms），
- * 每批上报都扫一遍不值得，30 秒一次足够 —— 而且这行只服务趋势图，
- * 单日 KPI 仍然直接查 sessions（那边的数字必须实时且精确）。 */
+
 const REFRESH_GAP = 30;
 const lastRefresh = new Map();
 
@@ -67,10 +54,10 @@ function refreshDayTotal(db, siteId, day, tz, force) {
 }
 
 function accumulate(db, rows, tz) {
-  const dayAgg = new Map();  // `${day}|${site}|${dim}|${key}` -> [pv, pv_bot]
-  const hourAgg = new Map(); // `${hour}|${site}` -> [pv, pv_bot]
-  const botTotal = new Map(); // `${day}|${site}` -> pv_bot（all 行的爬虫量，可加）
-  const touched = new Map();  // `${site}|${day}` -> siteId
+  const dayAgg = new Map();  
+  const hourAgg = new Map(); 
+  const botTotal = new Map(); 
+  const touched = new Map();  
 
   for (const v of rows) {
     const day = T.localDay(v.ts, tz);

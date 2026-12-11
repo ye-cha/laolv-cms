@@ -1,21 +1,5 @@
 'use strict';
-/**
- * 设备凭证的救援命令（只能在服务器上跑）
- *
- *   node tools/device-cli.js list
- *   node tools/device-cli.js list --user laolv
- *   node tools/device-cli.js revoke-all --user laolv
- *   node tools/device-cli.js revoke --id <设备id>
- *
- * 为什么必须有这条命令：所有设备都丢了（换电脑、手机重置、硬盘坏）时，
- * Web 面已经进不去了 —— 而"重新登记设备"这个动作本身要求先登录并且有设备。
- * 唯一的带外通道是 SSH。这不是漏洞，是设计的一部分：
- * 有 SSH 就等于有 root，本来就能改库；凭证保护的是 Web 面，不是服务器。
- *
- * 线上跑法（容器 /app 是只读挂载，不能 docker cp 进去）：
- *   scp tools/device-cli.js root@host:/opt/accountd/tools/
- *   docker exec accountd node /app/tools/device-cli.js revoke-all --user laolv
- */
+
 
 const { DatabaseSync } = require('node:sqlite');
 const path = require('path');

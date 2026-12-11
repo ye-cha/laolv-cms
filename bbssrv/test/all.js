@@ -1,10 +1,5 @@
 'use strict';
-/**
- * 论坛全部断言：node test/all.js
- *
- * 每个测试文件跑在**独立子进程**里 —— db.js 是单例，同一个进程里
- * 两个测试文件各自设 BBS_DB 会互相污染（后设的那个其实不生效）。
- */
+
 const { spawnSync } = require('child_process');
 const path = require('path');
 

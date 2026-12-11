@@ -64,7 +64,7 @@ function decodeXml(data) {
   const declared = /encoding=["']([\w-]+)["']/i.exec(head);
   if (declared && !/^utf-?8$/i.test(declared[1])) {
     try { return { text: new TextDecoder(declared[1].toLowerCase()).decode(b), encoding: declared[1] }; }
-    catch (e) { /* 环境不支持这个编码，往下走 */ }
+    catch (e) {  }
   }
 
   try {

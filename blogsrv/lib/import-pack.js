@@ -87,7 +87,7 @@ function read(buffer) {
       slug: String(fm.slug),
       title: String(fm.title || '(无标题)'),
       type: fm.type === 'page' ? 'page' : 'post',
-      date: String(fm.date || ''),          // 东八区 'YYYY-MM-DD HH:MM:SS'
+      date: String(fm.date || ''),          
       status: ['publish', 'draft', 'private'].includes(fm.status) ? fm.status : 'publish',
       excerpt: String(fm.excerpt || ''),
       cats: Array.isArray(fm.categories) ? fm.categories : [],
@@ -128,7 +128,7 @@ function plan(pkg) {
   const db = A.open();
   const warnings = [...(pkg.warnings || [])];
 
-  const slugTaken = new Map();       // slug → id
+  const slugTaken = new Map();       
   for (const r of db.prepare('SELECT id, slug FROM contents WHERE slug IS NOT NULL').all()) {
     slugTaken.set(String(r.slug), r.id);
   }
@@ -161,9 +161,7 @@ function plan(pkg) {
     }
     usedSlug.add(finalSlug);
 
-    /* ★ 不再回落到中文名（2026-12-05）：`A.metaSlug()` 现在只出 ASCII，
-       中文标签给空串 → 交给 `createMeta` 回填 `t<id>`。
-       原来写 `|| c` 会把中文当 slug 存进去，地址栏又变成 %E9%9A%8F%E7%AC%94。 */
+    
     for (const c of p.cats) if (!metaByName.category.has(c) && !cats.has(c)) cats.set(c, { name: c, slug: A.metaSlug(c) });
     for (const t of p.tags) if (!metaByName.tag.has(t) && !tags.has(t)) tags.set(t, { name: t, slug: A.metaSlug(t) });
 
@@ -265,7 +263,7 @@ function apply(pkg, pl, opt) {
 
     db.exec('COMMIT');
   } catch (e) {
-    try { db.exec('ROLLBACK'); } catch (e2) { /* 已经回滚过 */ }
+    try { db.exec('ROLLBACK'); } catch (e2) {  }
     throw e;
   }
   return out;
@@ -328,7 +326,7 @@ function resolveAlias(pathname) {
     row = db.prepare('SELECT new_path FROM url_alias WHERE old_path=?').get(p);
     if (!row && p !== '/') row = db.prepare('SELECT new_path FROM url_alias WHERE old_path=?').get(p + '/');
   } catch (e) {
-    return '';        // 表还不存在（没导入过）或库读不了，当作没有
+    return '';        
   }
   return row ? row.new_path : '';
 }

@@ -1,21 +1,5 @@
 'use strict';
-/* ============================================================================
-   后台 · 会员与付费墙（2026-12-12 · P2-2）
-   ----------------------------------------------------------------------------
-   一个页面回答站主四件事：
-     ① 我的会员卖多少钱、买多久
-     ② 现在有多少会员、谁快到期
-     ③ 哪些文章在收费、试读多少
-     ④ 有人线下付了钱/我要送一个朋友 → 手动开通
 
-   ★★ 价格存在 `blogs` 表的两列（`member_price` / `member_months`），
-     不是全局 options —— 十个子域博客共用一个进程，放全局就是
-     "A 站改价把 B 站也改了"，而两个站的主人根本不是一个人（理由同 lib/paywall.js）。
-
-   ★ 手动开通走 `paywall.extend`，与订单审核通过走**同一句**续期逻辑。
-     两处各写一份"加 12 个月"= 两处会各算出不同的到期日，
-     而用户只认他自己看到的那个日期。
-   ========================================================================== */
 
 const U = require('./admin');
 const { esc } = require('./md');
@@ -23,13 +7,12 @@ const B = require('./billing');
 
 const { fmtDate, notice } = U;
 
-/** 当前博客 id。**只从这里取**，不接受表单/查询串传进来的值 ——
- *  接受的话，一个博主能给自己开别人站的会员，或者把别人停掉。 */
+
 function curBid(ctx) {
   try {
     const fromHost = Number(require('./blog-host').blogId());
     if (fromHost) return fromHost;
-  } catch (e) { /* 没有 ALS 上下文（脚本里） */ }
+  } catch (e) {  }
   return Number(ctx && ctx.blogId) || 1;
 }
 
@@ -54,9 +37,7 @@ function daysLeft(iso) {
   return Math.ceil((t - Date.now()) / 86400000);
 }
 
-/**
- * @param {object} ctx  { url, me, blogId, platform }
- */
+
 function page(ctx) {
   const PW = require('./paywall');
   const bid = curBid(ctx);
@@ -70,7 +51,7 @@ function page(ctx) {
   const err = ctx.url.searchParams.get('err') || '';
   const note = notice(msg ? 'ok' : 'err', msg || err);
 
-  /* ── 会员列表 ─────────────────────────────────────────────────────────── */
+  
   const nowIso = new Date().toISOString();
   const rows = members.map(m => {
     const live = String(m.ends_at || '') > nowIso;
@@ -96,7 +77,7 @@ function page(ctx) {
 </tr>`;
   }).join('');
 
-  /* ── 收费文章清单 ─────────────────────────────────────────────────────── */
+  
   const itemRows = items.map(it => {
     const len = it.free_chars > 0 ? it.free_chars + ' 字' : (Number(it.free_pct) || 35) + '%';
     return `<tr>
@@ -211,14 +192,7 @@ ${note}
   return { title: '会员与付费墙', active: 'member', body, currentPath: '/admin/member' };
 }
 
-/**
- * POST 分派（`/admin/member/do`）。三种 op，全部同一个入口：
- *   price  改价
- *   grant  手动开通
- *   revoke 停掉
- * ★ 全部按当前 blogId 收口 —— 不接受表单里传来的 blog_id，
- *   否则一个博主能给自己开别人站的会员（或反过来把别人停掉）。
- */
+
 async function post(ctx, f) {
   const PW = require('./paywall');
   const bid = curBid(ctx);
@@ -230,9 +204,7 @@ async function post(ctx, f) {
     if (!Number.isFinite(yuanVal) || yuanVal < 0) {
       return { redirect: back + '?err=' + encodeURIComponent('价格填一个不小于 0 的数') };
     }
-    /* ★ 元 → 分。`Math.round(199.9 * 100)` 而不是 `199.9 * 100 | 0`：
-       浮点乘完可能落在 19989.999999，取整会少一分钱。
-       （钱的事一律整数分，见 lib/shop.js 的三条铁律。） */
+    
     const r = PW.setPrice(bid, Math.round(yuanVal * 100), Number(f.months) || 12);
     if (!r.ok) return { redirect: back + '?err=' + encodeURIComponent(r.err || '没存上') };
     return { redirect: back + '?msg=' + encodeURIComponent(

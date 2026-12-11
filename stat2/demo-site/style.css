@@ -1,4 +1,4 @@
-/* 疾风浏览器演示站共用样式（录屏回放用，视觉要经得起放大看） */
+
 :root{
   --ink:#14181f; --ink2:#4a5260; --ink3:#8b93a1;
   --line:#e6e9ef; --bg:#fff; --bg2:#f7f9fc;
@@ -15,7 +15,6 @@ a{color:var(--brand); text-decoration:none}
 a:hover{text-decoration:underline}
 img{max-width:100%}
 
-/* ---------- 顶栏 ---------- */
 .nav{
   position:sticky; top:0; z-index:50; height:62px;
   display:flex; align-items:center; gap:28px;
@@ -46,7 +45,6 @@ img{max-width:100%}
 .btn.lg{padding:13px 30px; font-size:15px; border-radius:10px}
 .btn.sm{padding:6px 14px; font-size:13px}
 
-/* ---------- 布局 ---------- */
 .wrap{max-width:1120px; margin:0 auto; padding:0 40px}
 .wrap-n{max-width:820px; margin:0 auto; padding:0 40px}
 .sec{padding:64px 0}
@@ -59,7 +57,6 @@ p{margin:0 0 16px; color:var(--ink2)}
 .muted{color:var(--ink3); font-size:13px}
 .center{text-align:center}
 
-/* ---------- 首页 hero ---------- */
 .hero{background:linear-gradient(180deg,#f4f8ff 0%,#fff 100%); padding:72px 0 56px; text-align:center}
 .hero h1{font-size:46px}
 .hero .sub{font-size:17px; color:var(--ink2); max-width:620px; margin:0 auto 30px; line-height:1.8}
@@ -83,7 +80,6 @@ p{margin:0 0 16px; color:var(--ink2)}
 .shot .view .row{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:20px}
 .shot .view .row div{height:74px; border-radius:9px; background:#fff; border:1px solid var(--line)}
 
-/* ---------- 卡片 ---------- */
 .grid{display:grid; gap:18px}
 .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -99,13 +95,11 @@ p{margin:0 0 16px; color:var(--ink2)}
 }
 .card p{margin:0; font-size:14px; line-height:1.75}
 
-/* ---------- 表格 ---------- */
 table.tb{width:100%; border-collapse:collapse; font-size:14px}
 table.tb th,table.tb td{padding:12px 14px; border-bottom:1px solid var(--line); text-align:left}
 table.tb th{background:var(--bg2); color:var(--ink2); font-weight:600; font-size:13px}
 table.tb tr:hover td{background:#fbfcfe}
 
-/* ---------- 表单 ---------- */
 .form .fld{margin-bottom:20px}
 .form label{display:block; font-size:13px; font-weight:600; color:var(--ink2); margin-bottom:7px}
 .form input[type=text],.form input[type=email],.form select,.form textarea{
@@ -120,7 +114,6 @@ table.tb tr:hover td{background:#fbfcfe}
 .form .radios label{display:flex; align-items:center; gap:7px; font-weight:400; margin:0; cursor:pointer}
 .form .hint{font-size:12px; color:var(--ink3); margin-top:6px}
 
-/* ---------- 文章 ---------- */
 .article{font-size:16px; line-height:1.95; color:#2b3139}
 .article h2{margin-top:38px}
 .article p{color:#2b3139}
@@ -133,7 +126,6 @@ table.tb tr:hover td{background:#fbfcfe}
 .article ul{padding-left:22px; color:#2b3139}
 .article li{margin-bottom:9px}
 
-/* ---------- 文档侧栏 ---------- */
 .docs{display:grid; grid-template-columns:220px minmax(0,1fr); gap:44px; padding:40px 0}
 .docs aside{position:sticky; top:86px; align-self:start}
 .docs aside .grp{font-size:12px; font-weight:700; color:var(--ink3); text-transform:uppercase; letter-spacing:.6px; margin:0 0 8px}
@@ -141,7 +133,6 @@ table.tb tr:hover td{background:#fbfcfe}
 .docs aside a:hover{background:var(--bg2); text-decoration:none}
 .docs aside a.on{background:var(--brand-l); color:var(--brand); font-weight:600}
 
-/* ---------- 定价 ---------- */
 .price{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px}
 .plan{border:1px solid var(--line); border-radius:14px; padding:28px 24px; background:#fff; position:relative}
 .plan.hot{border-color:var(--brand); box-shadow:0 10px 34px -14px rgba(27,110,243,.34)}
@@ -155,18 +146,15 @@ table.tb tr:hover td{background:#fbfcfe}
 .seg button{border:0; background:transparent; padding:8px 20px; font:inherit; font-size:14px; color:var(--ink2); cursor:pointer}
 .seg button.on{background:var(--brand); color:#fff; font-weight:600}
 
-/* ---------- 页脚 ---------- */
 footer{border-top:1px solid var(--line); background:var(--bg2); padding:44px 0 30px; margin-top:70px}
 footer .cols{display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:32px; margin-bottom:30px}
 footer h4{font-size:13px; font-weight:700; color:var(--ink); margin:0 0 12px}
 footer a{display:block; color:var(--ink2); font-size:13.5px; padding:4px 0}
 footer .cp{color:var(--ink3); font-size:12.5px; border-top:1px solid var(--line); padding-top:18px}
 
-/* ---------- 404 ---------- */
 .err{text-align:center; padding:110px 0 90px}
 .err .code{font-size:92px; font-weight:800; letter-spacing:-4px; color:var(--brand-l); line-height:1; margin-bottom:8px}
 
-/* ---------- 小工具 ---------- */
 .pill{display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600}
 .pill.b{background:var(--brand-l); color:var(--brand)}
 .pill.g{background:#e8f7ee; color:var(--ok)}

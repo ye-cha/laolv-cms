@@ -1,35 +1,5 @@
 'use strict';
-/* ============================================================================
-   ai-content.js —— 茶客博客的 AI 内容流水线（2026-12-04）
-   ----------------------------------------------------------------------------
-   老吕 12-04 定：**AI 内容不审、先发，后台只给待审列表。**
-   这一句把设计重心整个挪了位置：
 
-     旧：生成 → 人看一眼 → 发布
-     新：生成 → 机器全闸门 → 直接发布 → 事后进待审列表
-
-   好处是不用人天天守着（10 个人设，每天 ~3 条，谁审得完）；
-   代价是**闸门从"辅助"变成"唯一防线"**，而且错的内容已经对外可见，只能事后撤。
-   所以：
-
-     · 闸门不能有"人兜一下"的余地 —— 它得能独立挡住胡说。
-     · 必须有一键下架 + 改错留痕，否则撤不干净。
-     · 必须能回答"这句话是谁写的、依据什么" —— 第 8 道闸门专门管这个。
-
-   八道闸门（任一不过：可重试的退回重写，禁词直接丢弃）：
-     1 事实白名单   年份/价格/山头/工艺参数必须在站内已有语料或白名单里
-     2 去重         与近 90 天内容 simhash 相似度 < 0.8（AI 最会自己抄自己）
-     3 人设一致性   不能出现该人设"不该懂"的术语
-     4 长度与结构   博客 1400–2600 字且有小结；帖子 80–600 字
-     5 禁词         医疗功效 / 营销绝对化 → 直接丢弃，不重试
-     6 引用可查     引用的站内文章必须真实存在且标题一致
-     7 风险分级     low / mid / high；high **不自动发**，进"待决"
-     8 可追溯       persona / sources / 闸门快照 / 模型与时间，不落库不许发
-
-   ★ 第 7 道是这次的关键：既然不审，就必须承认"机器会判断错"。
-     分级不是为了拦住所有风险，是让高风险内容的发布速度慢下来 ——
-     没有分级，"不审"就是全速裸奔。
-   ========================================================================== */
 
 const path = require('path');
 const fs = require('fs');
@@ -41,10 +11,7 @@ const MODEL = process.env.AI_MODEL || 'deepseek-chat';
 const API = process.env.AI_API || 'https://api.deepseek.com/chat/completions';
 const KEY = process.env.DEEPSEEK_API_KEY || '';
 
-/* ── 人设卡 ────────────────────────────────────────────────────────────────
-   ★ 这不是"提示词模板"，是**约束**。每条 never 都对应一个会露馅的场景：
-     半山茶铺讲杀青锅温曲线，读者一眼就知道这人在装。
-   ★ ban 里的词也是闸门 3 的判据 —— 写了不查等于没写。 */
+
 const PERSONAS = {
   laolv: {
     nick: '老吕', role: '站长 · 茶人',
@@ -118,12 +85,7 @@ const PERSONAS = {
   },
 };
 
-/* ── 事实白名单（闸门 1 用）──────────────────────────────────────────────
-   ★ 人设可以虚构，事实不可以虚构。所以：
-     · 年份 / 价格 一律要求"站内已有语料里出现过"，出现不了就退回重写；
-     · 山头名走白名单，且必须与该人设的地盘相容（陈屿谈易武就是穿帮）。
-   ★ 白名单之外的山头**不是禁止写**，是"写之前站内得有人写过" ——
-     这条把 AI 的凭空发挥堵住，同时不限制真实内容的增长。 */
+
 const MOUNTAINS = [
   '老班章', '新班章', '易武', '冰岛', '昔归', '景迈', '布朗山', '南糯', '曼松', '麻黑',
   '刮风寨', '倚邦', '革登', '莽枝', '蛮砖', '攸乐', '勐宋', '巴达', '那卡', '老曼峨',
@@ -133,19 +95,17 @@ const MOUNTAINS = [
   '雅安', '蒙顶', '霍山', '君山',
 ];
 
-/* 禁词（闸门 5）：命中即丢弃，不重试。
-   ★ 只收"法律上真的会出事"和"营销上一定翻车"的，不收泛泛的形容，
-     否则一天到晚误杀，人就把它当噪音关掉了 —— 那等于没有这道闸门。 */
+
 const BAN_WORDS = [
   '降三高', '降血压', '降血糖', '抗癌', '防癌', '治癌', '治病', '药效', '根治', '排毒',
   '包治', '减肥', '丰胸', '延年益寿', '百病',
   '全网最低', '全网第一', '行业第一', '国家级', '特供', '独一无二', '绝对最好', '闭眼入',
 ];
 
-/* 争议词（闸门 7 提风险用，不拦发布） */
+
 const RISK_WORDS = ['农残', '农药', '添加', '香精', '拼配冒充', '假茶', '做旧', '骗', '维权', '举报', '打假'];
 
-/* ── 库 ──────────────────────────────────────────────────────────────────── */
+
 function db() {
   const d = new DatabaseSync(DB_FILE);
   d.exec('PRAGMA busy_timeout = 8000');
@@ -168,14 +128,10 @@ function ensure(d) {
     created_at TEXT    NOT NULL DEFAULT ''
   )`);
   d.exec(`CREATE INDEX IF NOT EXISTS idx_plan_due ON content_plan(status, due_at)`);
-  /* ★ 2026-12-04：`started_at` 是为 cron 加的。
-     没有它，一次进程被杀（OOM / 重启 / 手工 Ctrl-C）就把那条选题永远卡在 running，
-     而 cron 每 15 分钟来一次也只会看 status='queued' —— 那条再也不会被跑，也不报错。
-     「卡住」和「没到点」长得一模一样，这种静默失败必须靠留痕来区分。 */
-  try { d.exec("ALTER TABLE content_plan ADD COLUMN started_at TEXT NOT NULL DEFAULT ''"); } catch (e) { /* 已存在 */ }
+  
+  try { d.exec("ALTER TABLE content_plan ADD COLUMN started_at TEXT NOT NULL DEFAULT ''"); } catch (e) {  }
 
-  /* 事后待审队列。★ 只存"已发布的 AI 内容"，没发布的不进这里 ——
-     待审列表的意义是"已经在外面了，看一眼要不要撤"，不是"待发的草稿箱"。 */
+  
   d.exec(`CREATE TABLE IF NOT EXISTS ai_review (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     content_id INTEGER NOT NULL DEFAULT 0,
@@ -194,9 +150,9 @@ function ensure(d) {
   d.exec(`CREATE INDEX IF NOT EXISTS idx_review_state ON ai_review(state, risk)`);
 }
 
-/* ── 小工具 ──────────────────────────────────────────────────────────────── */
 
-/** 北京时间字符串（库里 contents.published_at 就是这种形态，字符串比较排序） */
+
+
 function nowBJ(offsetSec) {
   const d = new Date(Date.now() + 8 * 3600 * 1000 + (offsetSec || 0) * 1000);
   return d.toISOString().slice(0, 19).replace('T', ' ');
@@ -206,7 +162,7 @@ function cnLen(s) {
   return [...String(s || '').replace(/\s+/g, '')].length;
 }
 
-/** 3-gram shingles → 64 位 simhash */
+
 function simhash(text) {
   const s = String(text || '').replace(/[\s\p{P}]+/gu, '');
   const grams = [];
@@ -236,9 +192,7 @@ function stripMd(s) {
     .replace(/[#>*`_~\-]{1,}/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
 }
 
-/* ── ① 选题池 ──────────────────────────────────────────────────────────────
-   ★ 题**不由 AI 想**。AI 想题必然重复且飘（十个题八个"聊聊XX的滋味"）。
-     题由人定或模板轮转，AI 只负责把题写开。 */
+
 const TOPICS = {
   banshan_tea: [
     ['店里来的第一个人', '开门前后那半小时；第一个客人点什么；为什么记住他'],
@@ -307,11 +261,7 @@ const TOPICS = {
   ],
 };
 
-/* 每人每周篇数。★ 这是"节奏"的唯一开关。
-   ★★ 第一版按「题数/7」算，得到每人每天 1 篇 → 全站 10 条/天，
-     直接违反人设卡里那条「一次不超过 3 帖 —— 同一分钟冒出十个人，比没人说话更像假的」。
-     改成下面这种"每人两个固定日 + 起始日按人设错开"的排法，
-     单日峰值被结构性地压到 3 条（10 人 × 2 天铺 7 天，鸽巢原理最优就是 3）。 */
+
 const PER_WEEK = { laolv: 1, auditbot: 0.5 };
 
 function planSeed(opts) {
@@ -331,9 +281,9 @@ function planSeed(opts) {
       const b = bySub.get(sub);
       const list = TOPICS[sub];
       const per = PER_WEEK[sub] != null ? PER_WEEK[sub] : 2;
-      /* 0.5 的意思就是"隔周一篇"：奇数周没有它 */
+      
       let count = per >= 1 ? per : (w % 2 === 0 ? 1 : 0);
-      /* 每人两个固定日，第二个日 +3 天；起始日按人设序号错开 —— 这样任何一天都不会爆 */
+      
       const days = [i % 7, (i + 3) % 7].slice(0, count);
       days.forEach((day0, k) => {
         const dayOffset = w * 7 + day0;
@@ -349,19 +299,16 @@ function planSeed(opts) {
   }
   const ins = d.prepare(`INSERT INTO content_plan (blog_id, author_id, persona, kind, title, points, due_at, status, created_at)
     VALUES (?,?,?,?,?,?,?,'queued',?)`);
-  /* ★ 2026-12-04：`dry` 必须真的不写库。
-     第一版命令行传 --apply 才写、不传也照写，而提示语写着「试算，未写库」——
-     **打印的话和实际动作不一致**，比没有这个选项更坏。 */
+  
   if (!o.dry) for (const r of rows) ins.run(r[0], r[1], r[2], r[3], r[4], r[5], r[6], nowBJ());
   if (!o.dry) d.exec('PRAGMA wal_checkpoint(TRUNCATE)');
   return { n: rows.length, clock, dry: !!o.dry, sample: rows.slice(0, 8) };
 }
 
-/* ── ② 生成 ──────────────────────────────────────────────────────────────── */
+
 
 function corpus(d, blogId, needle, limit) {
-  /* RAG 取料：站内已有的真实文章（同一博客优先，取不到再放宽到全站）
-     ★ 只能给 AI 看**真实存在**的段落，它才不会编出不存在的人和事。 */
+  
   const q = `%${String(needle || '').replace(/[%_]/g, '')}%`;
   const own = d.prepare(`SELECT title, slug, substr(content,1,400) snip FROM contents
     WHERE blog_id=? AND status='publish' AND type='post' AND content LIKE ? LIMIT ?`).all(blogId, q, limit);
@@ -423,7 +370,7 @@ ${refText}`;
   };
 }
 
-/* ── ③ 八道闸门 ──────────────────────────────────────────────────────────── */
+
 
 function gates(d, row, art) {
   const P = PERSONAS[row.persona] || PERSONAS.laolv;
@@ -435,12 +382,12 @@ function gates(d, row, art) {
 
   const fail = (n, why) => { reasons.push({ gate: n, ok: false, why }); return reasons; };
 
-  /* 闸门 5 先跑：命中禁词直接丢弃，不值得为它再花钱重写 */
+  
   for (const w of BAN_WORDS) {
     if (text.includes(w)) return { ok: false, drop: true, risk: 'high', reasons: [{ gate: 5, ok: false, why: '命中禁词：' + w }], hits: [w] };
   }
 
-  /* 1 事实白名单 */
+  
   const nums = [];
   const years = plain.match(/(?:19|20)\d{2}\s*年/g) || [];
   const prices = plain.match(/\d+(?:\.\d+)?\s*元/g) || [];
@@ -458,7 +405,7 @@ function gates(d, row, art) {
   if (nums.length) { hits.push(...nums); risk = 'mid'; }
   if (mts.length) { hits.push(...mts); if (risk === 'mid' || nums.length) risk = (nums.length ? 'high' : 'mid'); }
 
-  /* 2 去重（近 90 天） */
+  
   const h = simhash(art.body);
   const recent = d.prepare(`SELECT id, title, content FROM contents
     WHERE status='publish' AND type='post' AND published_at >= ? ORDER BY id DESC LIMIT 400`)
@@ -474,17 +421,13 @@ function gates(d, row, art) {
   }
   reasons.push({ gate: 2, ok: true, why: '近 90 天最高相似度 ' + worst.toFixed(2) });
 
-  /* 3 人设一致性：人设"不该懂"的术语出现了就是穿帮 */
+  
   for (const w of (P.ban || [])) {
     if (text.includes(w)) return { ok: false, drop: false, risk: 'mid', reasons: fail(3, `「${P.nick}」不该写「${w}」`), hits: [w] };
   }
   reasons.push({ gate: 3, ok: true, why: '未出现人设禁区术语' });
 
-  /* 4 长度与结构
-     ★ `kind=new'` 别搞混：这里**只有博客**，阈值是长篇的量级。
-       第一版拿 `kind!=='page'` 当"短帖"，于是每篇 1200 字的博客文章
-       都被判成"论坛帖超长"而退回重写 —— 判据写反了，模型写得再好也过不去。
-       将来流水线要发论坛帖时，用 kind='bbs' 明确走短档。 */
+  
   const n = cnLen(plain);
   const isShort = row.kind === 'bbs';
   const lo = isShort ? 80 : 1200, hi = isShort ? 600 : 2600;
@@ -494,7 +437,7 @@ function gates(d, row, art) {
   }
   reasons.push({ gate: 4, ok: true, why: `${n} 字` });
 
-  /* 6 引用可查 */
+  
   const cites = [...art.body.matchAll(/【参考[:：]\s*([^】]{2,80})】/g)].map(m => m[1].trim());
   for (const t of cites) {
     const hit = d.prepare("SELECT 1 FROM contents WHERE status='publish' AND title=? LIMIT 1").get(t);
@@ -502,7 +445,7 @@ function gates(d, row, art) {
   }
   reasons.push({ gate: 6, ok: true, why: cites.length ? `引用 ${cites.length} 篇均可查` : '无引用' });
 
-  /* 7 风险分级：涉价格 + 涉山头 + 涉年份三条同现 → high，不自动发 */
+  
   const hitRisk = RISK_WORDS.filter(w => text.includes(w));
   const levels = [nums.length > 0, mts.length > 0, hitRisk.length > 0].filter(Boolean).length;
   if (levels >= 3 || hitRisk.length >= 2) risk = 'high';
@@ -510,7 +453,7 @@ function gates(d, row, art) {
   if (hitRisk.length) { hits.push(...hitRisk); risk = risk === 'low' ? 'mid' : risk; }
   reasons.push({ gate: 7, ok: true, why: '风险 ' + risk });
 
-  /* 8 可追溯：调用方负责落库，这里只确认关键字段都在 */
+  
   const missing = ['title', 'body'].filter(k => !String(art[k] || '').trim());
   if (missing.length) return { ok: false, drop: true, risk: 'high', reasons: fail(8, '缺字段：' + missing.join(',')), hits: [] };
   reasons.push({ gate: 8, ok: true, why: '字段齐备，可落库追溯' });
@@ -518,7 +461,7 @@ function gates(d, row, art) {
   return { ok: true, drop: false, risk, reasons, hits, cites };
 }
 
-/* ── ④ 发布 + ⑤ 进待审队列 ──────────────────────────────────────────────── */
+
 
 function slugOf(row) {
   return 'ai-' + row.id;
@@ -528,15 +471,11 @@ function publish(d, row, art, g, meta) {
   const slug = slugOf(row);
   const at = nowBJ();
   const y = at.slice(0, 4), m = at.slice(5, 7);
-  /* ★ NOT NULL 列一个都不能漏（2026-12-04 踩过：少一个 keywords 就整条插入失败，
-     而失败信息只说"约束不满足"，不说哪一列）。 */
+  
   d.prepare(`INSERT INTO contents
     (type,status,title,slug,excerpt,description,keywords,content,words,content_format,
      author_id,template,"order",featured,allow_comment,views,password,published_at,pub_y,pub_m,
      created_at,updated_at,blog_id)
-    /* ★ password 是 NOT NULL 且没有默认值 —— 写 NULL 会报
-       "NOT NULL constraint failed: contents.password"，而这条报错不会告诉你是哪一列缺值，
-       只给列名。空串 = 不加密，这才是"没设密码"的正确表示。 */
     VALUES ('post','publish',?,?,?,'','',?,?,'markdown',?,'',0,0,1,0,'',?,?,?,?,?,?)`)
     .run(art.title, slug, art.excerpt, art.body, cnLen(stripMd(art.body)),
       row.author_id, at, y, m, at, at, row.blog_id);
@@ -556,7 +495,7 @@ function publish(d, row, art, g, meta) {
   return { contentId: cid, slug, risk: g.risk };
 }
 
-/* ── 跑一条 ──────────────────────────────────────────────────────────────── */
+
 async function runOne(row, opts) {
   const d = db();
   ensure(d);
@@ -591,7 +530,7 @@ async function runOne(row, opts) {
   return last;
 }
 
-/* ── 待审队列操作 ────────────────────────────────────────────────────────── */
+
 const ACTIONS = { kept: '保留', hidden: '下架', refixed: '改错重发' };
 
 function reviewAct(id, action, by) {
@@ -599,7 +538,7 @@ function reviewAct(id, action, by) {
   const d = db();
   const r = d.prepare('SELECT * FROM ai_review WHERE id=?').get(Number(id));
   if (!r) return { ok: false, err: '没有这条' };
-  /* 下架 = 软删（status=hidden），原文留着；彻底删除是另一个动作 —— 删除要能后悔。 */
+  
   if (action === 'hidden' && r.content_id) {
     d.prepare("UPDATE contents SET status='hidden', updated_at=? WHERE id=?").run(nowBJ(), r.content_id);
   }

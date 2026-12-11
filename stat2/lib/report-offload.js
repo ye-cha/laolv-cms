@@ -12,9 +12,9 @@ class Slot {
     this.dbFile = dbFile;
     this.worker = null;
     this.ready = false;
-    this.inFlight = null;      // { id, resolve, reject, timer }
+    this.inFlight = null;      
     this.seq = 0;
-    this.closing = false;      // 主动关闭中：退出是预期内的，不能当崩溃重启
+    this.closing = false;      
     this.spawn();
   }
 
@@ -52,13 +52,13 @@ class Slot {
     const old = this.worker;
     this.worker = null;
     this.ready = false;
-    if (old) { try { old.terminate(); } catch (e) { /* 已死 */ } }
+    if (old) { try { old.terminate(); } catch (e) {  } }
     setTimeout(() => this.spawn(), 1000);
   }
 
   onMessage(msg) {
     const cur = this.inFlight;
-    if (!cur || cur.id !== msg.id) return;   // 过期响应（超时后才回来的），丢弃
+    if (!cur || cur.id !== msg.id) return;   
     clearTimeout(cur.timer);
     this.inFlight = null;
     if (msg.ok) cur.resolve(msg.data);
@@ -146,15 +146,15 @@ class ReportPool {
 
   broadcastClear() {
     for (const s of this.slots) {
-      if (s.worker) { try { s.worker.postMessage({ id: 0, kind: 'flushCache' }); } catch (e) { /* 线程可能正在重启 */ } }
+      if (s.worker) { try { s.worker.postMessage({ id: 0, kind: 'flushCache' }); } catch (e) {  } }
     }
   }
 
   async close() {
     for (const s of this.slots) {
-      s.closing = true;          // 标记：接下来 worker 退出是预期内的
+      s.closing = true;          
       s.fail('报表线程已关闭');
-      if (s.worker) { try { await s.worker.terminate(); } catch (e) { /* 已死 */ } }
+      if (s.worker) { try { await s.worker.terminate(); } catch (e) {  } }
       s.worker = null;
     }
     this.slots = [];

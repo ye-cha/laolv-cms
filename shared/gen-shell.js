@@ -10,7 +10,7 @@ const SRC = [
   { src: path.join(__dirname, 'shell.js'), name: 'shell.js', dest: 'lib', gen: true },
   { src: path.join(__dirname, 'skins.js'), name: 'skins.js', dest: 'lib', gen: true },
   { src: path.join(__dirname, 'theme.js'), name: 'theme.js', dest: 'lib', gen: true },
-  /* shell.css 输出时把配色选择器拼上：七站与主题包共用同一份 .pl-* 规则。 */
+  
   {
     src: null, name: 'shell.css', dest: 'public', gen: false,
     text: () => fs.readFileSync(path.join(__dirname, 'shell.css'), 'utf8')
@@ -20,14 +20,7 @@ const SRC = [
 
 const TARGETS = ['blogsrv', 'bbssrv', 'stat2', 'codesrv', 'dirsrv'];
 
-/* 色系索引必须**烘焙进生成物**。
- *
- * 第一版让 lib/theme.js 在运行时 require('./palettes-build')，
- * 而那个模块要读 blogsrv/themes/palettes/ —— 别的容器里没有这个目录，
- * 一启动就 require 失败。构建期能读到的东西，不该留到运行期读。
- *
- * 所以：这里把 {default, items[{key,name,swatch}]} 直接写成一个 JS 字面量文件，
- * 每站一份。改色系 → 重跑 gen-shell，不需要重建镜像。 */
+
 function palettesIndexSrc() {
   const PB = require('./palettes-build');
   const idx = PB.index();
@@ -35,8 +28,7 @@ function palettesIndexSrc() {
     default: idx.default || 'laolv',
     items: (idx.items || []).map(it => ({
       key: it.key, name: it.name || it.key,
-      /* name_zh / name_en（2026-11-27）：原来的 name 是「墨 Ink」中英混排，
-         纯英文页面上读屏会念出中文那半截。没有这两个字段的旧配置照常工作。 */
+      
       name_zh: it.name_zh || it.name || it.key,
       name_en: it.name_en || it.name || it.key,
       desc: it.desc || '', swatch: it.swatch || [], base: !!it.base,
@@ -68,7 +60,7 @@ for (const site of TARGETS) {
 
     if (check) {
       let cur = '';
-      try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) { /* 不存在 */ }
+      try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) {  }
       if (cur !== out) {
         bad++;
         console.log(`  ✗ ${site}/${f.dest}/${f.name} 与 shared 不一致`);
@@ -79,13 +71,13 @@ for (const site of TARGETS) {
     }
   }
 
-  // 色系索引（每站一份，构建期烘焙）
+  
   {
     const out = palettesIndexSrc();
     const dest = path.join(base, 'lib', 'palettes-index.js');
     if (check) {
       let cur = '';
-      try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) { /* 不存在 */ }
+      try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) {  }
       if (cur !== out) { bad++; console.log(`  ✗ ${site}/lib/palettes-index.js 与色系索引不一致`); }
     } else {
       fs.writeFileSync(dest, out);

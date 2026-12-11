@@ -1,23 +1,11 @@
 'use strict';
-/* ============================================================================
-   企业站主题 · 货架（corp-huojia）
-   ----------------------------------------------------------------------------
-   定位：电商促购。茶品数量多（生熟红白 60+ 款）时，靠"卡片墙 + 价格前置"
-   让人快速比价；左侧分类常驻，减少来回翻页。
 
-   ★ 独立性：类名 `hj-` 前缀；本文件不 require corp-views；只用 A 的公共能力。
-   ★ 与另外两套的差别在结构，不在颜色：
-     · 首屏不放大标题，直接把"推荐款 + 价格"摆出来；
-     · 列表页有左侧筛选栏（1100px 以下折成横向胶囊）；
-     · 详情页是"左图右购买区"，参数表在下方。
-   ========================================================================== */
 
 const money = s => String(s || '');
 
 function head(ctx, A) {
   const p = A.R.prefix(ctx.lang);
-  /* 导航（2026-12-03 · B4）：库里配过就接管，没配过保留货架原样
-     （货架的导航带分类子项，是它的特色，不能被一套通用导航抹掉）。 */
+  
   const _navDefault = `<a href="${p}/product/">全部${A.esc(A.label('product', '茶品'))}</a>
       ${A.cats().map(c => `<a href="${p}/product/${A.esc(c.slug)}/">${A.esc(c.name)}</a>`).join('')}
       <a href="${p}/case/">${A.esc(A.labelOf('case'))}</a>
@@ -81,7 +69,7 @@ function foot(ctx, A) {
 </footer>`;
 }
 
-/* 商品卡：图 / 名 / 副题 / 价格 / 询价。价格用暖色，是这一版唯一的高饱和色。 */
+
 function card(ctx, A, it) {
   const href = A.detailPath(ctx.lang, 'product', it.slug);
   const specs = (it.specs || []).slice(0, 2).map(s => A.esc(s.v)).join(' · ');
@@ -111,8 +99,6 @@ function home(ctx, A) {
   <div class="hj-in hj-hero-in">
     <div class="hj-hero-b">
       ${(() => {
-        /* 首屏小标可空（2026-12-07 老吕第 3 条）：原来默认"云南勐海 / 始于 2015"，
-           客户站上会凭空长出产地和成立年份。两段都空就整行不出。 */
         const a = A.o('hero_tag_l', ''), b = A.o('hero_tag_b', '');
         return (a || b) ? '<p class="hj-kicker">' + A.esc(a) + (a && b ? '　' : '') + A.esc(b) + '</p>' : '';
       })()}

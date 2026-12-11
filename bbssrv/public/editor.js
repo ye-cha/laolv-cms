@@ -1,43 +1,24 @@
-/* ============================================================================
-   老吕论坛 · Markdown 编辑器（与博客后台 /admin 的编辑器同一套，2026-11-23）
-   ----------------------------------------------------------------------------
-   老吕的要求是"编辑器和博客编辑器一致"，所以这里不是重新设计，而是把
-   blogsrv/public/editor.js 搬过来，保留同一套按钮、同一套快捷键、同一套行为：
-     · 工具栏分三组：行内样式 / 块级结构 / 插入
-     · Ctrl+B / Ctrl+I / Ctrl+K
-     · Tab 缩进两格、Shift+Tab 反缩进
-     · 粘贴图片、拖入图片直接上传
-     · 上传前在浏览器转 webp（服务器没有 cwebp，且这套是零依赖）
 
-   与博客的三处必要差异（不是风格差异，是运行环境差异）：
-     1. 上传走论坛自己的 /api/upload，不碰博客的 /admin-api/upload
-        —— 论坛用户不是博客管理员，不该拿到博客后台的上传通道。
-     2. 没有「把远程图片下载到本站」（↓图）按钮：那个功能要服务端代理抓任意
-        URL，在对外开放的论坛上等于给了一个 SSRF 入口。博客后台是管理员自用，风险不同。
-     3. 预览按钮在下面由页面自己接（发帖页有预览，回复框没有）。
-
-   零依赖口径不变：图片只在本机 canvas 转码，服务端只管存。
-   ========================================================================== */
 (function () {
   'use strict';
 
-  const MAX_SIDE = 2560;   // 长边上限：正文里不需要 6000px
-  const QUALITY = 0.86;    // webp 画质：肉眼无损与体积的平衡点
+  const MAX_SIDE = 2560;   
+  const QUALITY = 0.86;    
 
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-  // ── 图片：任意图 → webp ──────────────────────────────
+  
   async function toWebp(input) {
-    // GIF 不转：动图转 webp 会丢帧（浏览器只编单帧）
+    
     if (input.type === 'image/gif') return input;
-    if (input.type === 'image/svg+xml') return input;   // 矢量图不栅格化
+    if (input.type === 'image/svg+xml') return input;   
 
     let bmp;
     try {
       bmp = await createImageBitmap(input);
     } catch (e) {
-      return input;   // 浏览器解不开的格式就原样传
+      return input;   
     }
 
     const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
@@ -54,7 +35,7 @@
 
     const blob = await new Promise(res => cv.toBlob(res, 'image/webp', QUALITY));
     if (!blob || blob.type !== 'image/webp') return input;
-    // 转完比原图还大就用原图（小图转 webp 有时反而更大）
+    
     if (input.size && blob.size > input.size * 1.02) return input;
     return blob;
   }
@@ -74,21 +55,13 @@
     return j;
   }
 
-  /**
-   * 从"这张图被插在哪"推出 alt —— 老吕 2026-11-24：「图片根据上下文意思，
-   * 全部要做好 alt 设置」。
-   *
-   * 顺序：光标所在行 → 往上最近一行有字的 → 文章标题。
-   * 为什么不弹窗让用户每次手填：写十张图要弹十次，第二次就开始乱点了；
-   * 而拖动图片的那一刻，光标旁边那句话本来就是这张图的上下文。
-   * 算错了也不怕 —— 插入后在正文里就是 `![文字](url)`，改起来比弹窗快。
-   */
+  
   function contextText(ta) {
     const v = String(ta.value || '');
     const s = ta.selectionStart || 0;
     const strip = t => t
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')          // 已有图片
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')        // 链接只留文字
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')          
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')        
       .replace(/^[\s>#]+/, '')
       .replace(/^\s*(?:[-*+]|\d+\.)\s+/, '')
       .replace(/[*_`\[\]{}#|~]/g, '')
@@ -102,7 +75,7 @@
     };
     const cur = lineAt(s);
     if (cur.length >= 2) return cur;
-    // 光标在空行（最常见：另起一行插图）→ 往上找最近一句有字的
+    
     let i = s;
     for (let n = 0; n < 6 && i > 0; n++) {
       const p = v.lastIndexOf('\n', i - 1);
@@ -140,7 +113,7 @@
     }
   }
 
-  // ── 工具栏定义（与博客完全一致）───────────────────────
+  
   const BTN = [
     { t: 'h2', title: '二级标题', view: 'H2' },
     { t: 'h3', title: '三级标题', view: 'H3' },
@@ -177,7 +150,7 @@
       'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || '') + '</svg>';
   }
 
-  // ── 文本操作 ─────────────────────────────────────────
+  
   function insertAt(ta, text) {
     const s = ta.selectionStart;
     ta.setRangeText(text, s, ta.selectionEnd, 'end');
@@ -190,7 +163,7 @@
     const sel = ta.value.slice(s, e) || placeholder || '';
     const out = before + sel + after;
     ta.setRangeText(out, s, e, 'end');
-    // 有占位符时选中它，方便直接打字覆盖
+    
     if (!ta.value.slice(s, e - (e - s)) && placeholder) {
       ta.selectionStart = s + before.length;
       ta.selectionEnd = s + before.length + placeholder.length;
@@ -215,7 +188,7 @@
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  // ── 挂一套工具栏到 .aeditor ──────────────────────────
+  
   function mount(box) {
     const ta = box.querySelector('.aed-text');
     const bar = box.querySelector('[data-bar]');
@@ -270,7 +243,7 @@
       bar.appendChild(el);
     }
 
-    // 粘贴图片：从截图工具/网页直接 Ctrl+V
+    
     ta.addEventListener('paste', async e => {
       const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
       const imgs = items.filter(it => it.type && it.type.startsWith('image/'));
@@ -282,7 +255,7 @@
       }
     });
 
-    // 拖入图片
+    
     ta.addEventListener('dragover', e => { e.preventDefault(); });
     ta.addEventListener('drop', async e => {
       const files = Array.from((e.dataTransfer && e.dataTransfer.files) || [])
@@ -292,7 +265,7 @@
       for (const f of files) await insertImage(ta, f);
     });
 
-    // 快捷键
+    
     ta.addEventListener('keydown', e => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
@@ -301,7 +274,7 @@
       else if (k === 'k') { e.preventDefault(); wrap(ta, '[', '](https://)', '链接文字'); }
     });
 
-    // Tab 缩进（代码块里很常用）；Shift+Tab 反缩进
+    
     ta.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
       e.preventDefault();
@@ -314,11 +287,7 @@
       }
     });
 
-    /* 字数统计：博客编辑器底部有一个"0 字"，这里跟着做。
-       按"字符数（不含空格）"算 —— 中文写作里"字数"和"字符数"是同一件事，
-       而按字节或按词算在这类短帖上只会给出让人困惑的数字。
-       ★ 属性 data-stat 挂在 textarea 上（不是容器上），两处都读一下，
-         免得模板换写法时又变成永远 0 字。 */
+    
     const statId = ta.dataset.stat || box.dataset.stat;
     const stat = statId ? document.getElementById(statId) : null;
     if (stat) {

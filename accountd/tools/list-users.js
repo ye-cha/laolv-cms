@@ -1,4 +1,4 @@
-// 诊断：accountd 里到底有哪些账号、状态如何（绝不输出密码哈希）
+
 const { openDb } = require('/app/lib/db');
 const db = openDb();
 const rows = db.prepare(`SELECT id,username,email,role,status,approved,tier,pw_algo,

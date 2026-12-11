@@ -1,32 +1,17 @@
-/* ══════════════════════════════════════════════════════════════════════════
-   简白（jianbai）—— 学茶网主题
-   规格真源：docs/主题-简白-设计规格.md
-   来源：https://github.com/worable233/SimpleTheme（MIT，v2.1.3）
 
-   ★★★ 这个主题的世界观和留墨完全不同，改之前先读这三条：
-     ① 它**不靠阴影分层，靠"白区 vs 灰底" + 1px 竖线**。
-        1500px 的白卡片浮在 #f5f6f7 灰底上，卡片边缘勾 1px 线。
-     ② 它**没有任何彩色**（除了 danger/success/warning 三个功能色）。
-        主色就是 #333 近黑。所以"换配色"在这里不成立。
-     ③ 它的识别特征是**左侧 100px 竖向图标栏**，不是横向导航。
 
-   ★ 类名统一 `.jb-*`，不碰 `.lm-*`（留墨）/`.bk-*`（茶书）/`.docs-*`（teadoc）。
-   ★ 页头仍走 `.sh-*` 壳（铁律 9），本文件只改它的量。
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/* ── 0. 设计 token（逐字照抄 tokens.css）────────────────────────────── */
 :root {
-  /* 字体：MiSans VF / OPPO Sans 是可变字体，没有则落系统字体 */
+  
   --jb-font-sans: 'MiSans VF', 'OPPO Sans', 'SF Pro SC', HarmonyOS_Regular,
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'PingFang SC',
     'Segoe UI', 'Noto Sans', 'Microsoft Yahei', Helvetica, Arial, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji';
-  /* ★ 等宽栈末尾补中文等宽：代码里的中文注释要能对齐（留墨踩过） */
+  
   --jb-font-code: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono',
     'Consolas', 'Menlo', monospace, 'Noto Sans Mono CJK SC', 'Sarasa Mono SC',
     'PingFang SC', 'Microsoft YaHei';
 
-  /* 浅色（默认）。冷灰底 + 纯白卡片 */
+  
   --jb-bg: #f5f6f7;
   --jb-fg: #333333;
   --jb-card: #ffffff;
@@ -45,7 +30,7 @@
   --jb-warning: #e6a23c;
   --jb-menu-hover: #f5f5f5;
 
-  /* 圆角 */
+  
   --jb-r-xs: 2px;
   --jb-r-sm: 4px;
   --jb-r-md: 6px;
@@ -53,19 +38,19 @@
   --jb-r-xl: 12px;
   --jb-r-full: 9999px;
 
-  /* 阴影（浅色） */
+  
   --jb-sh-sm: 0 1px 2px 0 rgb(0 0 0 / .06);
   --jb-sh-md: 0 2px 4px rgb(0 0 0 / .08);
   --jb-sh-lg: 0 8px 30px rgb(0 0 0 / .1);
 
-  /* 动效 */
+  
   --jb-ease-out: cubic-bezier(0, 0, .2, 1);
   --jb-ease-in: cubic-bezier(.4, 0, 1, 1);
   --jb-ease-std: cubic-bezier(.4, 0, .2, 1);
   --jb-dur-enter: .3s;
   --jb-dur-leave: .2s;
 
-  /* 骨架（规格 §1） */
+  
   --jb-max: 1500px;
   --jb-page: 1200px;
   --jb-pad: 2rem;
@@ -74,7 +59,6 @@
   --jb-hd: 57px;
 }
 
-/* 深色 */
 html.dark {
   --jb-bg: #1a1a1a;
   --jb-fg: #e0e0e0;
@@ -98,7 +82,6 @@ html.dark {
   --jb-sh-lg: 0 8px 30px rgb(0 0 0 / .5);
 }
 
-/* 跟随系统：只在**没有** .light 时才吃系统深色（三态切换最常写错的一句） */
 @media (prefers-color-scheme: dark) {
   html:not(.light):not(.dark) {
     --jb-bg: #1a1a1a;
@@ -124,10 +107,6 @@ html.dark {
   }
 }
 
-/* ── 0.1 基础重置 ─────────────────────────────────────────────────────
-   ★★ `*{box-sizing:border-box}` 和 `body{margin:0}` 是留墨栽过两次的地方：
-     漏前者 → 容器 1500 变 1548（多 48 padding）；漏后者 → 移动端少 16px。
-   ────────────────────────────────────────────────────────────────────── */
 *, :before, :after { box-sizing: border-box; }
 
 body, h1, h2, h3, h4, h5, h6, p, ul, ol, li, dl, dt, dd, figure, blockquote, pre, table, fieldset {
@@ -135,7 +114,6 @@ body, h1, h2, h3, h4, h5, h6, p, ul, ol, li, dl, dt, dd, figure, blockquote, pre
   padding: 0;
 }
 
-/* ★ 中西文自动间距（默认 no-autospace，必须显式写才生效；不支持则退化，不会更差） */
 :root { text-autospace: normal; }
 pre, code, kbd, samp, textarea, input[type=password] { text-autospace: no-autospace; }
 
@@ -143,7 +121,7 @@ html {
   overflow-y: scroll;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* ★ 深色偏好必须在 <head> 里极早应用，否则会闪一帧白 —— 见 layout.js 的注入 */
+  
 }
 
 body {
@@ -154,12 +132,11 @@ body {
   font-family: var(--jb-font-sans);
   font-size: 14px;
   font-weight: 400;
-  /* ★ 1.65：14px 在中文属"小字"档（1.6–1.7）。1.5 是英文值 */
+  
   line-height: 1.65;
   margin: 0;
 }
 
-/* 铁律 10：无可见滚动条但必须能滚。三写齐全，内部容器同样算。 */
 html, body, .jb-rail, .jb-main, .jb-side, pre, .jb-tbl, .jb-drawer {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -175,7 +152,6 @@ hr { border: 0; border-top: 1px solid var(--jb-border); height: 0; margin: 28px 
 mark { background: rgba(230, 162, 60, .35); border-radius: 2px; color: inherit; padding: 0 1px; }
 ::selection { background: var(--jb-muted); }
 
-/* 视觉隐藏（SEO/读屏要，视觉不要） */
 .jb-sr {
   position: absolute;
   width: 1px; height: 1px;
@@ -186,10 +162,6 @@ mark { background: rgba(230, 162, 60, .35); border-radius: 2px; color: inherit; 
   border: 0;
 }
 
-/* ── 1. 页头：覆盖 .sh-* 壳（铁律 9，不重写结构）─────────────────────
-   留墨是米白底 + 无边框；简白是**卡片白底 + 下边框 1px**，因为页头属于
-   那张 1500px 白卡片的一部分。
-   ────────────────────────────────────────────────────────────────────── */
 .sh-hd {
   background: var(--jb-card);
   border-bottom: 1px solid var(--jb-border);
@@ -216,8 +188,6 @@ mark { background: rgba(230, 162, 60, .35); border-radius: 2px; color: inherit; 
   white-space: nowrap;
 }
 
-/* 站内导航（site.nav）—— 简白不用横排导航（它用左侧 100px 竖栏），
-   但配置了也不能消失，样式跟着它的语言/工具按钮走。 */
 .sh-site-nav { display: flex; align-items: center; gap: 2px; }
 .sh-site-nav-i {
   font-size: 13.5px;
@@ -245,9 +215,6 @@ mark { background: rgba(230, 162, 60, .35); border-radius: 2px; color: inherit; 
 }
 .sh-login:hover { background: var(--jb-menu-hover); border-color: var(--jb-primary); }
 
-/* ★★★ 语言切换：`shell.css` 把 summary 写死成 `color:#fff`（给深色页头），
-   简白的页头是白底 → 白图标看不见。这是留墨也踩过的同一个坑。
-   必须覆盖，而且**不能用 #fff**。 */
 .sh-lang > summary {
   color: var(--jb-secondary);
   width: 30px; height: 30px;
@@ -276,7 +243,6 @@ mark { background: rgba(230, 162, 60, .35); border-radius: 2px; color: inherit; 
 
 .sh-wap { display: none; }
 
-/* ── 2. 外观菜单（三态图标，同留墨的实现，配色换简白）──────────────── */
 .jb-app { position: relative; display: inline-flex; }
 .jb-app-btn {
   width: 30px; height: 30px;
@@ -290,7 +256,6 @@ mark { background: rgba(230, 162, 60, .35); border-radius: 2px; color: inherit; 
 .jb-app-btn:hover { background: var(--jb-menu-hover); color: var(--jb-fg); }
 .jb-app-btn[aria-expanded="true"] { background: var(--jb-menu-hover); color: var(--jb-fg); }
 
-/* 三态图标：只显示当前状态那个（不需要 JS 切图标） */
 [data-jb-icon] { display: none; }
 html.dark [data-jb-icon="dark"],
 html.light [data-jb-icon="light"],
@@ -328,9 +293,6 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
 .jb-app-check { margin-left: auto; opacity: 0; }
 .jb-app-i[aria-checked="true"] .jb-app-check { opacity: 1; }
 
-/* ── 3. 骨架（规格 §1：1500 白卡片 + 左 100 竖栏 + 右栏）──────────────
-   ★★★ 这一条是简白的"世界观"：不靠阴影，靠**白区 vs 灰底 + 1px 竖线**。
-   ────────────────────────────────────────────────────────────────────── */
 .jb-shell {
   width: 100%;
   max-width: var(--jb-max);
@@ -338,13 +300,12 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
   display: flex;
   align-items: stretch;
   background: var(--jb-card);
-  /* 左右各一条竖线 —— 卡片浮在灰底上的边界 */
+  
   border-left: 1px solid var(--jb-border);
   border-right: 1px solid var(--jb-border);
   min-height: calc(100vh - var(--jb-hd));
 }
 
-/* 左竖栏：100px 图标导航，跟随滚动（sticky） */
 .jb-rail {
   width: var(--jb-rail);
   flex: 0 0 var(--jb-rail);
@@ -369,7 +330,7 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 30px;   /* 实测 gap 30px */
+  gap: 30px;   
   width: 100%;
   list-style: none;
 }
@@ -401,15 +362,13 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
 }
 .jb-rail-i svg { width: 20px; height: 20px; display: block; }
 .jb-rail-t {
-  /* ★ 11 → 12px：这 5 个标签全是汉字（首页/归档/标签/分类/搜索），
-     11px 偏旁不可辨。100px 宽的竖栏放两个 12px 汉字完全够（24px）。
-     规格书 §8 记录这条偏离。 */
+  
   font-size: 12px;
   line-height: 1.3;
   letter-spacing: .02em;
   white-space: nowrap;
 }
-/* 竖栏底部：深浅色 / 登录 */
+
 .jb-rail-foot {
   flex: 0 0 auto;
   display: flex;
@@ -422,14 +381,12 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
   margin-top: 16px;
 }
 
-/* 主列 */
 .jb-main {
   flex: 1 1 auto;
   min-width: 0;
   padding: 25px;
 }
 
-/* 右栏 */
 .jb-side {
   width: 300px;
   flex: 0 0 300px;
@@ -440,7 +397,6 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
   min-width: 0;
 }
 
-/* ── 4. 页头块（列表页/归档/搜索共用）────────────────────────────── */
 .jb-ph { margin-bottom: 25px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .jb-ph h1, .jb-ph h2 {
   margin: 0;
@@ -451,7 +407,7 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
   letter-spacing: -.01em;
 }
 .jb-ph-sub { color: var(--jb-secondary); font-size: 14px; font-weight: 400; }
-/* 页头 + 排序条同一行（标签/分类页） */
+
 .jb-ph-row {
   display: flex;
   align-items: flex-end;
@@ -461,14 +417,6 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
 }
 .jb-ph-row .jb-ph { margin-bottom: 0; }
 
-/* ── 5. 首页卡片（规格 §5，本主题的核心组件）──────────────────────────
-   ★★ 三个关键点，少一个就不是这个主题：
-     ① 封面**右侧绝对定位**，宽 calc(40% + 2em)，mask 左侧 40px 渐隐
-     ② 文字区 **60% 宽**，padding 24/28，min-height 130
-     ③ meta **毛玻璃浮在封面右上角**（白半透明 + blur(10px)）
-   ★★ 形态由 `@container` 决定，不是 `@media` —— 必须给列表容器
-     `container-type: inline-size`，否则容器查询**静默失效**（不报错，只是不生效）。
-   ────────────────────────────────────────────────────────────────────── */
 .jb-list {
   container-type: inline-size;
   display: flex;
@@ -481,12 +429,12 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
   container-type: inline-size;
   background: var(--jb-card);
   border: 1px solid var(--jb-border);
-  border-radius: var(--jb-r-xl);   /* 12px */
+  border-radius: var(--jb-r-xl);   
   overflow: hidden;
   transition: border-color var(--jb-dur-enter), box-shadow var(--jb-dur-enter), transform var(--jb-dur-enter);
   cursor: pointer;
 }
-/* hover：边框变主色 + 上浮 2px + 阴影 */
+
 .jb-card:hover {
   border-color: var(--jb-primary);
   box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
@@ -494,7 +442,6 @@ html:not(.light):not(.dark) [data-jb-icon="auto"] { display: block; }
 }
 html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
 
-/* 整卡可点的伸展链接：标题 a 的伪元素铺满卡片 */
 .jb-card-t a::after {
   content: '';
   position: absolute;
@@ -502,7 +449,6 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
   z-index: 1;
 }
 
-/* 封面外层：右侧绝对定位浮层 */
 .jb-card-cv {
   position: absolute;
   inset-inline-end: 0;
@@ -512,7 +458,7 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
   z-index: 2;
   display: block;
 }
-/* 封面图：**mask 左侧渐隐 40px** —— 图不是贴在卡片上，是"化"进去的 */
+
 .jb-card-cv img {
   position: absolute;
   inset-inline-end: 0;
@@ -530,7 +476,6 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
 }
 .jb-card:hover .jb-card-cv img { opacity: 1; transform: scale(1.04); }
 
-/* 文字区：60% 宽 */
 .jb-card-bd {
   position: relative;
   display: flex;
@@ -542,7 +487,6 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
   z-index: 1;
 }
 
-/* 标题：18px / 650 / 1.5，2 行截断 */
 .jb-card-t {
   margin: 0;
   font-size: 1.125rem;
@@ -556,7 +500,6 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
 .jb-card-t a { color: var(--jb-fg); text-decoration: none; transition: color var(--jb-dur-enter); }
 .jb-card-t a:hover { color: var(--jb-primary); }
 
-/* 摘要：14px / 1.7 / secondary / 3 行截断 */
 .jb-card-x {
   color: var(--jb-secondary);
   font-size: .875rem;
@@ -568,7 +511,6 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
   overflow: hidden;
 }
 
-/* meta：绝对定位右上角 + **毛玻璃** */
 .jb-card-meta {
   position: absolute;
   top: 8px;
@@ -582,9 +524,7 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-radius: var(--jb-r-lg);
-  /* ★ 源站是 11px（.6875rem），但它那里主要是分类名；我们的分类名也是汉字，
-     11px 下「学习」的偏旁会糊（chinese-frontend CN001 的 FAIL 档）。
-     → 提到 12px，卡片右上角仍然轻，不影响它的分量。规格书 §8 记录这条偏离。 */
+  
   font-size: 12px;
   line-height: 1.6;
   color: var(--jb-fg);
@@ -592,7 +532,7 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
   pointer-events: none;
   white-space: nowrap;
 }
-/* 无封面时：背景/模糊/阴影全部去掉，只留文字 */
+
 .jb-card:not(:has(.jb-card-cv)) .jb-card-meta {
   background: none;
   -webkit-backdrop-filter: none;
@@ -602,12 +542,8 @@ html.dark .jb-card:hover { box-shadow: 0 4px 20px rgba(0, 0, 0, .25); }
 .jb-card-meta-i { white-space: nowrap; }
 .jb-card-meta a { color: var(--jb-fg); text-decoration: none; }
 
-/* 深色下的毛玻璃要用黑半透明，否则白蒙蒙一片 */
 html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 
-/* ★★★ 容器查询：卡片窄于 440px 时改为"上图下文"
-   ★ 必须写在 `.jb-card` 自己身上（它是 container），不能用 @media：
-     三栏布局下中间栏只有 480-520px，视口却是 1440 —— 媒体查询会判错。 */
 @container (max-width: 440px) {
   .jb-card-cv {
     position: revert;
@@ -635,7 +571,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
   .jb-card-meta { top: 8px; right: 8px; }
 }
 
-/* ── 6. 分页 ──────────────────────────────────────────────────────────── */
 .jb-pager { display: flex; align-items: center; gap: 8px; margin-top: 25px; font-size: 13.5px; flex-wrap: wrap; }
 .jb-pager a, .jb-pager span {
   min-width: 32px; height: 32px;
@@ -657,10 +592,8 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-pager .jb-pg-gap { border: 0; background: none; min-width: 14px; padding: 0; color: var(--jb-secondary); }
 
-/* ── 7. 文章页（规格 §6：350px 大封面 + 标题压图）──────────────────── */
 .jb-post { width: 100%; }
 
-/* 大封面 */
 .jb-cover {
   width: 100%;
   height: 350px;
@@ -670,7 +603,7 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
   margin-bottom: 25px;
 }
 .jb-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* 底部 50% 渐变：保证白字在任意亮度的图上都读得清 */
+
 .jb-cover::after {
   content: '';
   position: absolute;
@@ -706,7 +639,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 .jb-cover-meta a { color: #fff; text-decoration: none; }
 .jb-cover-meta time { font-variant-numeric: tabular-nums; }
 
-/* 无封面时的标题区（不能没有标题） */
 .jb-post-hd { margin-bottom: 25px; }
 .jb-post-hd h1 {
   margin: 0 0 10px;
@@ -727,12 +659,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 .jb-post-meta time { font-variant-numeric: tabular-nums; }
 .jb-post-meta .jb-dot { color: var(--jb-border); }
 
-/* ── 8. 正文（规格 §8：17px / 1.75 / 46 字行宽）─────────────────────
-   ★★ SimpleTheme 原文是 16px / 1.75 —— **行高已经符合中文**（不像 skk 的 1.5）。
-     但 `--article-max-width: 900px ÷ 16 = 56 字`，超中文 45 字上限。
-     所以：字号提到 17px（中文桌机 17–18 更舒服）+ 正文收窄到 46em（=782px≈46 字）。
-     外层 900px 不变，图片仍可撑满 —— "图宽文窄"是常见的杂志排版。
-   ────────────────────────────────────────────────────────────────────── */
 .jb-body {
   font-size: 17px;
   line-height: 1.75;
@@ -743,23 +669,22 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 .jb-body > *:first-child { margin-top: 0; }
 .jb-body p { margin: 0 0 1.4em; }
 
-/* 标题阶梯（照抄 prose.css：30/24/20/17.6）*/
 .jb-body h1 {
   margin: 1.6em 0 .6em;
-  font-size: 1.875rem;      /* 30px */
+  font-size: 1.875rem;      
   font-weight: 700;
   line-height: 1.11;
   letter-spacing: -.02em;
 }
 .jb-body h2 {
   margin: 1.5em 0 .6em;
-  font-size: 1.5rem;        /* 24px */
+  font-size: 1.5rem;        
   font-weight: 700;
   line-height: 1.33;
 }
 .jb-body h3 {
   margin: 1.4em 0 .5em;
-  font-size: 1.25rem;       /* 20px */
+  font-size: 1.25rem;       
   font-weight: 700;
   line-height: 1.6;
 }
@@ -776,7 +701,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 .jb-body li { margin: 0 0 .5em; font-size: inherit; line-height: inherit; }
 .jb-body li::marker { color: var(--jb-secondary); }
 
-/* 引用：左侧竖线 + 弱底 */
 .jb-body blockquote {
   margin: 0 0 1.4em;
   padding: .8em 1.1em;
@@ -787,7 +711,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-body blockquote p:last-child { margin-bottom: 0; }
 
-/* 代码块：两层（外层圆角 + 内层 padding），与留墨同一套理由 */
 .jb-body pre {
   margin: 0 0 1.4em;
   padding: 0;
@@ -812,7 +735,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-body pre > code::-webkit-scrollbar { display: none; }
 
-/* 行内代码 */
 .jb-body :not(pre) > code {
   padding: .12em .4em;
   border-radius: var(--jb-r-sm);
@@ -823,7 +745,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
   overflow-wrap: break-word;
 }
 
-/* 图片：圆角 + 居中 */
 .jb-body img {
   max-width: 100%;
   height: auto;
@@ -834,7 +755,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 .jb-body figure { margin: 0 0 1.4em; }
 .jb-body figcaption { margin-top: 8px; font-size: 13px; color: var(--jb-secondary); text-align: center; }
 
-/* 表格 */
 .jb-body table {
   width: 100%;
   border-collapse: collapse;
@@ -847,7 +767,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 .jb-body th, .jb-body td { padding: 8px 12px; border: 1px solid var(--jb-border); text-align: left; }
 .jb-body th { background: var(--jb-accent); font-weight: 700; }
 
-/* 正文内链接：主色 + 常驻下划线（静止态就看得出能点） */
 .jb-body a {
   color: var(--jb-fg);
   text-decoration: underline;
@@ -856,7 +775,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-body a:hover { text-decoration-color: currentColor; color: var(--jb-primary); }
 
-/* ── 9. 标签 / 授权 / 作者 ────────────────────────────────────────────── */
 .jb-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 25px; max-width: 46em; }
 .jb-tag {
   display: inline-flex; align-items: center;
@@ -870,7 +788,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-tag:hover { background: var(--jb-muted); }
 
-/* 授权块（该主题有 license 区，我们用简洁版） */
 .jb-license {
   margin-top: 25px;
   padding: 14px 16px;
@@ -884,7 +801,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-license b { color: var(--jb-fg); font-weight: 700; }
 
-/* 作者卡 */
 .jb-author {
   margin-top: 25px;
   padding-top: 20px;
@@ -911,7 +827,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-author-bio { margin: 10px 0 0; font-size: 13px; line-height: 1.7; color: var(--jb-secondary); }
 
-/* 上下篇 */
 .jb-pn { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 46em; }
 .jb-pn-i {
   display: flex; flex-direction: column; gap: 4px;
@@ -932,7 +847,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-pn-next { text-align: right; }
 
-/* ── 10. 右栏卡片（aside-card：radius 12 / padding 0 20 20）────────── */
 .jb-sc {
   background: var(--jb-card);
   border: 1px solid var(--jb-border);
@@ -952,7 +866,6 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
 }
 .jb-sc-t span { font-weight: 400; font-size: 12px; color: var(--jb-secondary); }
 
-/* 资料卡（无 padding，头像区自带留白） */
 .jb-sc-prof { padding: 20px; }
 .jb-prof-hd { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .jb-prof-av {
@@ -969,7 +882,7 @@ html.dark .jb-card-meta { background: rgba(0, 0, 0, .45); color: var(--jb-fg); }
   font-size: 13px; line-height: 1.7; color: var(--jb-secondary);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-/* 统计：4 格数字（数字大、单位小） */
+
 .jb-prof-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1003,7 +916,6 @@ a.jb-prof-stat:hover { background: var(--jb-menu-hover); }
   text-overflow: ellipsis;
 }
 
-/* 资料卡里的订阅按钮（满宽，与卡片边界对齐） */
 .jb-prof-rss {
   display: flex;
   align-items: center;
@@ -1023,7 +935,6 @@ a.jb-prof-stat:hover { background: var(--jb-menu-hover); }
 .jb-prof-rss:hover { background: var(--jb-menu-hover); border-color: var(--jb-primary); }
 .jb-prof-rss svg { width: 14px; height: 14px; flex: 0 0 14px; }
 
-/* 最近文章 / 分类列表 */
 .jb-sc-list { display: grid; gap: 2px; }
 .jb-sc-i {
   display: flex; align-items: baseline; gap: 8px;
@@ -1051,7 +962,6 @@ a.jb-prof-stat:hover { background: var(--jb-menu-hover); }
 .jb-sc-cat:hover { color: var(--jb-primary); }
 .jb-sc-cat b { font-weight: 400; color: var(--jb-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-/* ── 11. 归档 / 标签 / 搜索 ──────────────────────────────────────────── */
 .jb-year { margin-bottom: 25px; }
 .jb-year-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
 .jb-year-h h2 { margin: 0; font-size: 20px; font-weight: 600; color: var(--jb-fg); }
@@ -1069,7 +979,6 @@ a.jb-prof-stat:hover { background: var(--jb-menu-hover); }
 .jb-arow-t { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.6; color: var(--jb-fg); }
 .jb-arow:hover .jb-arow-t { color: var(--jb-primary); }
 
-/* 标签/分类云：白底卡片（与首页卡片同一套边界语言） */
 .jb-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
 .jb-cloud a {
   display: inline-flex; align-items: center; gap: 7px;
@@ -1085,7 +994,6 @@ a.jb-prof-stat:hover { background: var(--jb-menu-hover); }
 .jb-cloud a:hover { border-color: var(--jb-primary); background: var(--jb-menu-hover); }
 .jb-cloud a > b { font-weight: 400; font-size: 12px; color: var(--jb-secondary); font-variant-numeric: tabular-nums; }
 
-/* 排序分段控件（按数量 / 按名称） */
 .jb-sort {
   display: inline-flex; align-items: center; gap: 2px;
   padding: 2px;
@@ -1108,7 +1016,6 @@ a.jb-prof-stat:hover { background: var(--jb-menu-hover); }
 .jb-sort-i:hover { color: var(--jb-fg); background: var(--jb-menu-hover); }
 .jb-sort-i[aria-current="true"] { color: var(--jb-fg); font-weight: 700; background: var(--jb-menu-hover); }
 
-/* 搜索页：大号输入框（主色边框 + 光晕） */
 .jb-se { display: flex; gap: 8px; margin: 16px 0 0; max-width: 46em; }
 .jb-se-field { position: relative; flex: 1 1 auto; min-width: 0; }
 .jb-se input {
@@ -1126,7 +1033,7 @@ a.jb-prof-stat:hover { background: var(--jb-menu-hover); }
   transition: border-color var(--jb-dur-enter), box-shadow var(--jb-dur-enter);
 }
 .jb-se input::placeholder { color: var(--jb-secondary); }
-/* 聚焦才上主色边框 + 光晕（常驻会太吵） */
+
 .jb-se input:focus {
   border-color: var(--jb-primary);
   box-shadow: 0 0 0 3px rgba(51, 51, 51, .1);
@@ -1167,12 +1074,6 @@ html.dark .jb-se input:focus { box-shadow: 0 0 0 3px rgba(224, 224, 224, .12); }
 
 .jb-empty { padding: 48px 0; text-align: center; color: var(--jb-secondary); font-size: 14px; }
 
-/* ── 12. 页脚：覆盖 .sh-*（它原本的页脚是深色的，我们改成浅色与卡片一致）
-   ★★ shell.css 的页脚是深蓝底白字。简白是浅色体系 → 必须逐条压掉白色：
-      `.sh-ft-in` 的 color / `.sh-ft-links a` 白字+白下划线 /
-      `.sh-ft-ch` 白字与白线 / `.sh-ft-bot a` / `.sh-ft-name` / `.sh-ft-col h5`。
-      漏一条就是"页面上有一段看不见的字"（留墨栽过）。
-   ────────────────────────────────────────────────────────────────────── */
 .sh-ft {
   margin-top: 0;
   padding: 0;
@@ -1202,7 +1103,7 @@ html.dark .jb-se input:focus { box-shadow: 0 0 0 3px rgba(224, 224, 224, .12); }
 .sh-ft-sub { color: var(--jb-secondary); }
 .sh-ft-intro { color: var(--jb-secondary); max-width: 30em; }
 .sh-ft-col h5 { color: var(--jb-fg); }
-/* 「其他频道」：简白下不要（学茶网是独立站的道理同顶栏） */
+
 .sh-ft-ch { display: none; }
 .sh-ft-bot {
   margin: 0;
@@ -1217,14 +1118,9 @@ html.dark .jb-se input:focus { box-shadow: 0 0 0 3px rgba(224, 224, 224, .12); }
 .sh-ft-bot a { color: var(--jb-secondary); border-bottom: 0; text-decoration: none; }
 .sh-ft-bot a:hover { color: var(--jb-fg); border-bottom: 0; }
 .sh-ft-note { color: var(--jb-secondary); margin-left: 0; font-size: 12px; }
-/* 配色浮层：简白没有彩色可换，关掉（同留墨） */
+
 .pl-pick { display: none !important; }
 
-/* ── 13. 中和 layout.js 的外层包裹 ────────────────────────────────────
-   `page()` 输出 `<div class="wrap"><main class="main">body</main></div>`，
-   简白的骨架在 body 内部自己输出（`.jb-shell > .jb-rail + .jb-main + .jb-side`），
-   所以这两层只该当透明包裹。
-   ────────────────────────────────────────────────────────────────────── */
 body .wrap {
   max-width: none;
   width: auto;
@@ -1240,7 +1136,6 @@ body .main {
   display: block;
 }
 
-/* ── 14. 评论区（沿用 lib/comments 结构，换简白的皮）───────────────── */
 .jb-cm {
   margin-top: 32px;
   padding-top: 32px;
@@ -1251,7 +1146,6 @@ body .main {
 .jb-cm .cm-title { margin: 0 0 16px; font-size: 15px; font-weight: 700; color: var(--jb-fg); }
 .jb-cm .cm-count { font-size: 13px; font-weight: 400; color: var(--jb-secondary); font-variant-numeric: tabular-nums; }
 
-/* 评论条目：一条细线分隔，无卡片 */
 .jb-cm .cm-item { display: flex; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--jb-border); }
 .jb-cm .cm-item:first-of-type { margin-top: 0; }
 .jb-cm .cm-av {
@@ -1296,7 +1190,6 @@ body .main {
 .jb-cm .cm-act.on { color: var(--jb-fg); font-weight: 700; }
 .jb-cm .cm-act i { font-style: normal; font-variant-numeric: tabular-nums; }
 
-/* 表单：白底 + 1px 边框 + 8 圆角 */
 .jb-cm .cm-form { margin-top: 16px; }
 .jb-cm .cm-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
 .jb-cm .cm-form textarea {
@@ -1307,7 +1200,7 @@ body .main {
   background: var(--jb-card);
   color: var(--jb-fg);
   font-family: inherit;
-  font-size: 16px;   /* iOS 不放大整页的下限 */
+  font-size: 16px;   
   line-height: 1.5;
   outline: none;
   transition: border-color var(--jb-dur-enter), box-shadow var(--jb-dur-enter);
@@ -1338,7 +1231,6 @@ body .main {
 }
 .jb-cm .cm-btn:hover { opacity: .88; }
 
-/* ★ 蜜罐：width 之外必须连 padding/border 一起清 0，否则被撑宽（留墨栽过） */
 .jb-cm .cm-hp {
   position: absolute !important;
   left: -9999px !important;
@@ -1378,17 +1270,13 @@ body .main {
 .jb-cm .cm-to em { font-style: normal; color: var(--jb-fg); }
 .jb-cm .cm-mention { color: var(--jb-primary); font-weight: 700; }
 
-/* 右侧栏内的链接不能拿浏览器默认蓝 */
 .jb-side a { color: inherit; text-decoration: none; }
 
-/* ── 15. 响应式（照它自己的断点：1200 / 1000 / 768 / 600）────────────── */
-/* ≤1200：左竖栏折叠（它自己就是 75rem = 1200 收 0） */
 @media (max-width: 1200px) {
   .jb-rail { display: none; }
   .jb-shell { border-left: 0; border-right: 0; }
 }
 
-/* ≤1000：右栏收进底部（它自己在 62.5rem = 1000 做抽屉） */
 @media (max-width: 1000px) {
   .jb-side { display: none; }
   .jb-main { padding: 20px; }
@@ -1407,13 +1295,13 @@ body .main {
   .jb-cover-info { bottom: 16px; left: 16px; right: 16px; }
   .jb-cover-info h1 { font-size: 20px; }
   .jb-post-hd h1 { font-size: 22px; }
-  .jb-body { font-size: 16px; }   /* 移动端 16px 起（iOS 输入框另算） */
+  .jb-body { font-size: 16px; }   
   .jb-body h1 { font-size: 1.5rem; }
   .jb-body h2 { font-size: 1.25rem; }
   .jb-body h3 { font-size: 1.125rem; }
   .jb-ph h1, .jb-ph h2 { font-size: 22px; }
   .jb-pn { grid-template-columns: 1fr; }
-  .jb-se input { font-size: 16px; }   /* iOS 聚焦不放大整页 */
+  .jb-se input { font-size: 16px; }   
 }
 
 @media (max-width: 600px) {
@@ -1423,7 +1311,6 @@ body .main {
   .jb-card-bd { padding: 1rem 1.25rem; }
 }
 
-/* ── 16. 移动抽屉（右栏内容在窄屏的落点）────────────────────────────── */
 .jb-drawer {
   margin-top: 25px;
   padding-top: 20px;
@@ -1431,7 +1318,6 @@ body .main {
   display: none;
 }
 
-/* ── 17. 打印 ────────────────────────────────────────────────────────── */
 @media print {
   .sh-hd, .sh-ft, .jb-side, .jb-rail, .jb-pager, .jb-tags, .jb-app, .jb-pn { display: none !important; }
   .jb-shell { display: block; border: 0; max-width: none; }
@@ -1440,34 +1326,10 @@ body .main {
   body { background: #fff; color: #000; }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   用户中心（/user 及其 9 个子页，2026-11-28）
-   ----------------------------------------------------------------------------
-   老吕：「主题都应该有自己风格的用户中心。」
-
-   ★★★ 为什么必须新写：`.uc-*` 那 40 多个类原来**只写在 laolv/theme.css**，
-     换到简白后那个文件不加载 → 用户中心**整页裸奔**（.uc-wrap 变 block、
-     头像 9×18、导航是浏览器默认蓝）。实测见 docs/主题-简白-设计规格.md §12。
-
-   ★★ 简白的语言（照 `App.vue` 的骨架，不是把 laolv 的卡片改个色）：
-     · **1500px 白卡片 + 左右各 1px 竖线**，浮在 `#f5f6f7` 灰底上 ——
-       与 `.jb-shell` 完全同一套边界，所以用户中心看起来"还在这个站里"。
-     · 侧栏靠**右侧一条 1px 竖线**分区，不是靠卡片阴影（这是它和留墨最大的区别：
-       留墨靠留白，简白靠边框）。
-     · 主色就是 **#333 近黑**，全站无彩色 —— 按钮、当前项、箭头全用它。
-     · 圆角 6/8，卡片式内容块（1px 边框 + 8 圆角 + 20 内边距）。
-     · 数字紧排 `letter-spacing: -0.16px`（与首页卡片 meta / 统计同一口径）。
-
-   ★★ 侧栏 220 而不是 100：简白的 100px 是**图标栏**（只有图标 + 2 字标签），
-     用户中心有 9 个导航项、最长的「通知（未读 3）」在 13px 下要 90px，
-     100px 减去 padding 就放不下 —— 硬塞会折行成两行，比"不像"更糟。
-     角色对齐：它仍是"内容区左导航"，跟首页 100px 竖栏同一个位置与语义。
-   ══════════════════════════════════════════════════════════════════════════ */
-
 .uc-wrap {
   max-width: var(--jb-max);
   margin: 0 auto;
-  /* 与 .jb-shell 同一套边界：白卡片 + 左右竖线 + 撑满视口余高 */
+  
   background: var(--jb-card);
   border-left: 1px solid var(--jb-border);
   border-right: 1px solid var(--jb-border);
@@ -1478,7 +1340,6 @@ body .main {
   padding: 0;
 }
 
-/* ── 左栏：右侧 1px 竖线分区 ───────────────────────────────────────── */
 .uc-side {
   display: flex;
   flex-direction: column;
@@ -1488,7 +1349,6 @@ body .main {
   min-width: 0;
 }
 
-/* 身份块：头像 56（与首页侧栏资料卡同尺寸）+ 名字 16/700 + 角色 12 */
 .uc-card-who {
   display: flex;
   align-items: center;
@@ -1502,8 +1362,7 @@ body .main {
   border-radius: 50%;
   object-fit: cover;
 }
-/* 无头像：昵称首字 + 散列色相。散列色的饱和度压到 26% —— 简白全站无彩色，
-   头像这一点点色是唯一的例外（它代表"人"，不给色就只剩灰块） */
+
 .uc-av-t {
   display: inline-flex;
   align-items: center;
@@ -1536,7 +1395,6 @@ body .main {
   line-height: 1.7;
 }
 
-/* 导航：竖排；当前项 = 浅灰底 + 近黑字 + 加粗（简白没有彩色可用） */
 .uc-nav {
   display: flex;
   flex-direction: column;
@@ -1556,8 +1414,7 @@ body .main {
   transition: background var(--jb-dur-enter) var(--jb-ease-std);
 }
 .uc-nav-i:hover { background: var(--jb-menu-hover); }
-/* 当前项：近黑底 + 反白字 —— 与首页 `jb-rail-i` 的当前态完全一致。
-   只在浅灰底上加粗是"看不出"的（灰底本身太轻）。 */
+
 .uc-nav-i.on {
   background: var(--jb-primary);
   color: var(--jb-primary-fg);
@@ -1573,7 +1430,7 @@ body .main {
   align-items: center;
   justify-content: center;
   border-radius: var(--jb-r-full);
-  /* 当前项是近黑底 → 徽章要反白，否则同色看不见 */
+  
   background: var(--jb-primary-fg);
   color: var(--jb-primary);
   font-size: 12px;
@@ -1597,14 +1454,13 @@ body .main {
   transition: color var(--jb-dur-enter) var(--jb-ease-std);
 }
 .uc-back:hover { color: var(--jb-fg); }
-/* 退出：静止态就带下划线（可点必须在静止态看得出来） */
+
 .uc-side-foot a:last-child {
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-color: var(--jb-border);
 }
 
-/* ── 右栏 ─────────────────────────────────────────────────────────── */
 .uc-main {
   min-width: 0;
   max-width: 860px;
@@ -1644,7 +1500,6 @@ body .main {
 .uc-flash.ok  { border-color: var(--jb-success); color: #3d7a24; background: #f4fbf1; }
 .uc-flash.err { border-color: var(--jb-danger); color: #a81c1c; background: #fdf4f4; }
 
-/* 统计：4 格卡片（简白是卡片式，不是留墨那种纯数字） */
 .uc-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -1679,7 +1534,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
   color: var(--jb-muted-fg);
 }
 
-/* 内容块：卡片（1px + 8 圆角 + 20 内边距）—— 简白的所有区块都长这样 */
 .uc-blk {
   margin: 20px 0 0;
   padding: 20px;
@@ -1695,7 +1549,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
   color: var(--jb-secondary);
 }
 
-/* ── 表单 ─────────────────────────────────────────────────────────── */
 .uc-form {
   display: flex;
   flex-direction: column;
@@ -1733,7 +1586,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
 .uc-form textarea { resize: vertical; min-height: 92px; }
 .uc-act { margin-top: 6px; }
 
-/* 按钮：近黑底反白（简白唯一的"主色"就是它） */
 .uc-btn {
   align-self: flex-start;
   height: 38px;
@@ -1760,7 +1612,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
 }
 .uc-btn.ghost:hover { border-color: var(--jb-primary); opacity: 1; }
 
-/* ── 列表 ─────────────────────────────────────────────────────────── */
 .uc-list { list-style: none; margin: 0; padding: 0; }
 .uc-item {
   padding: 14px 0;
@@ -1802,7 +1653,7 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
 }
 .uc-item-m.top { margin-bottom: 5px; }
 .uc-item-m.top b { font-size: 13px; font-weight: 700; color: var(--jb-fg); }
-/* 未读：左侧近黑竖条（简白没有彩色，用主色条 + 极浅灰底） */
+
 .uc-item.unread {
   margin: 0 -12px;
   padding: 14px 12px;
@@ -1840,7 +1691,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
   color: var(--jb-secondary);
 }
 
-/* ── 笔记 ─────────────────────────────────────────────────────────── */
 .uc-group { margin-bottom: 28px; }
 .uc-group-h {
   margin: 0 0 10px;
@@ -1853,8 +1703,7 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
 .uc-group-h a { color: var(--jb-fg); text-decoration: none; }
 .uc-group-h a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .uc-mark { margin: 0 0 14px; }
-/* 划线：颜色由 inline --mc 给
-   ★ 不用 color-mix()：老内核不支持会整条失效。用"填原色 + inset 白影压淡" */
+
 .uc-quote {
   margin: 0 0 6px;
   padding: 8px 12px;
@@ -1874,9 +1723,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
 }
 .uc-ann p { margin: 0 0 3px; font-size: 13px; line-height: 1.75; color: var(--jb-fg); }
 
-/* 通知来源标签（2026-11-28）：合并博客与论坛两套通知后必须标明来源。
-   ★ 简白全站无彩色 → 博客用近黑底反白（重），论坛用浅灰底灰字（轻）。
-     靠"重量"区分来源，不引入颜色。 */
 .uc-src {
   display: inline-flex;
   align-items: center;
@@ -1890,7 +1736,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
 }
 .uc-src-bbs { background: var(--jb-muted); color: var(--jb-muted-fg); }
 
-/* ── 通知条与状态胶囊 ──────────────────────────────────────────────── */
 .uc-notif-bar {
   display: flex;
   align-items: center;
@@ -1911,7 +1756,6 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
 .uc-st.spam     { background: var(--jb-muted); color: var(--jb-muted-fg); }
 .uc-st.seg      { background: var(--jb-primary); color: var(--jb-primary-fg); }
 
-/* ── 窄屏（≤1000，与简白全局断点一致）：左栏收到上方、导航横排 ─────── */
 @media (max-width: 1000px) {
   .uc-wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -1930,7 +1774,7 @@ a.uc-stat:hover { border-color: var(--jb-primary); box-shadow: var(--jb-sh-sm); 
     gap: 4px;
     overflow-x: auto;
     padding-bottom: 12px;
-    /* 无可见滚动条但还能滚（三写齐全） */
+    
     scrollbar-width: none;
     -ms-overflow-style: none;
   }

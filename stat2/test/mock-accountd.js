@@ -1,42 +1,15 @@
 'use strict';
-/**
- * 测试用的假账号中心（mock accountd）
- *
- * ★ 为什么测试里必须有它（2026-11-23）
- *   统计登录/注册/改密码改为走后，本地跑测试时账号服务根本不存在 ——
- *   不 mock 的话注册直接 503，141 条断言会全红，而且红得没有信息量
- *   （"账号服务不可用"这一条会盖掉所有真正的回归）。
- *
- * ★ 为什么不去掉"连不上就回退本地"来让测试通过
- *   那等于为了测试在生产行为上开一个口子。生产里本地已经没有密码了
- *   （pw_hash 是 '!accountd' 占位），回退本地只会让人登不进去，
- *   还会把"账号服务挂了"伪装成"密码错"。宁可测试里多一个 mock。
- *
- * 行为对齐真实 accountd（/opt/accountd）：
- *   POST /api/login            { login, pw }    → { ok, user } + Set-Cookie lvsess
- *   POST /api/register         { username, pw, nickname, siteName, siteUrl }
- *   POST /api/password         { old, pw }      需要 cookie
- *   GET  /api/session                           需要 cookie
- *   POST /api/internal/reset-password          需要 x-internal-key
- *   POST /api/internal/seed    （仅 mock 有）测试里要造"库里已有的人"时用
- *
- * 用法：
- *   const mock = require('./mock-accountd');
- *   mock.start();                                  // 异步，端口固定
- *   process.env.ACCOUNTD = mock.url();             // 必须在 require('./server') 之前
- *   process.env.ACCOUNTD_INTERNAL_KEY = mock.KEY;
- *   await main();                                  // main 里先 await mock.ready()
- */
+
 
 const http = require('http');
 
-// 端口可配：本地联调（tmp/dev-with-mock.js）会占着 3299，
-// 那时跑测试要换一个，否则 EADDRINUSE 会把整轮测试打断。
+
+
 const PORT = Number(process.env.MOCK_ACCOUNTD_PORT || 3299);
 const KEY = 'test-internal-key';
 
-const users = new Map();   // username(lower) → { id, username, email, nickname, pw, role, tier, approved, status }
-const sessions = new Map(); // token → username
+const users = new Map();   
+const sessions = new Map(); 
 let nextId = 1;
 
 function addUser(u) {
@@ -107,7 +80,7 @@ function start() {
 
     if (path === '/api/health') return send(res, 200, { ok: true, mock: true });
 
-    // 测试专用的造号入口：模拟"这个人早就在账号中心里"
+    
     if (path === '/api/internal/seed' && req.method === 'POST') {
       if (req.headers['x-internal-key'] !== KEY) return send(res, 403, { ok: false });
       const b = await body(req);
@@ -146,9 +119,9 @@ function start() {
       if (!username || !pw) return send(res, 400, { ok: false, err: '缺少账号或密码' });
       if (find(username)) return send(res, 409, { ok: false, err: '这个账号已经被用了' });
       if (String(b.email || '') && find(b.email)) return send(res, 409, { ok: false, err: '这个邮箱已经注册过了' });
-      // 与真实 accountd 一致：**第一个注册的用户自动是超管 + 已通过 + VIP**。
-      // 这条很重要 —— 统计那边"本地还没有超管时，账号中心的超管直接成为统计超管"，
-      // 如果 mock 不给 admin，测试里第一个账号就进不了统计管理，全链路验不了。
+      
+      
+      
       const first = users.size === 0;
       const u = addUser({
         username, pw, email: b.email || '', nickname: b.nickname || username,
@@ -173,9 +146,9 @@ function start() {
       return send(res, 200, { ok: true });
     }
 
-    // ── 管理接口（对齐真实 accountd 的 /api/admin/users）──
-    // 统计超管点「重置密码」时会用**自己的会话**调这两个接口，
-    // 所以这里必须按会话判断"你是不是管理员"，否则测不出真正的权限边界。
+    
+    
+    
     if (path === '/api/admin/users' && req.method === 'GET') {
       const me = users.get(sessions.get(cookieOf(req)) || '');
       if (!me) return send(res, 401, { ok: false, err: '请先登录' });
@@ -198,7 +171,7 @@ function start() {
       if (b && b.pw) {
         if (String(b.pw).length < 8) return send(res, 400, { ok: false, err: '密码至少 8 位' });
         target.pw = String(b.pw);
-        // 密码变了 → 该用户所有会话作废（与真实实现一致）
+        
         for (const [t, name] of [...sessions]) if (name === target.username.toLowerCase()) sessions.delete(t);
       }
       if (b && b.status) target.status = b.status === 'disabled' ? 'disabled' : 'active';
@@ -223,7 +196,7 @@ function start() {
   return readyPromise;
 }
 
-/** 打一次 mock 服务的接口（测试用） */
+
 function api(path, body, cookie) {
   return new Promise(resolve => {
     const payload = body == null ? null : JSON.stringify(body);
@@ -251,18 +224,13 @@ function api(path, body, cookie) {
   });
 }
 
-/**
- * 注册一个账号并返回它的 lvsess cookie
- *
- * 测试里必须**真的走一遍账号中心**，不能自己捏一个 cookie ——
- * 否则验的是"我伪造的会话能不能用"，而不是"laolv.org 登录后统计认不认"。
- */
+
 async function signUp(username, pw, extra) {
   const r = await api('/api/register', { username, pw, siteName: '测试站', siteUrl: 'demo.example.com', ...(extra || {}) });
   return { status: r.status, json: r.json, cookie: r.cookie, ok: r.status === 200 };
 }
 
-/** 登录已有账号，返回 lvsess cookie */
+
 async function signIn(username, pw) {
   const r = await api('/api/login', { login: username, pw });
   return { status: r.status, json: r.json, cookie: r.cookie, ok: r.status === 200 };
@@ -276,7 +244,7 @@ module.exports = {
   ready: () => readyPromise,
   url: () => 'http://127.0.0.1:' + PORT,
   KEY,
-  // 测试里要造"账号中心里已有的人"，用这个（不是 http，省一层）
+  
   seed: list => { for (const u of list) addUser(u); },
   reset: () => { users.clear(); sessions.clear(); nextId = 1; },
   stop: () => new Promise(r => { if (!server) return r(); server.close(() => { server = null; r(); }); }),

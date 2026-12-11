@@ -1,21 +1,5 @@
-/* AUTO-GENERATED from shared/map.css (f4748ffb9576) — 不要直接改这个文件，改 shared/map.css 后跑 node shared/gen-css.js */
 
-/* ══════════════════════════════════════════════════════════════════════════
-   地图卡片（公用模块 · 2026-12-02）
-   ----------------------------------------------------------------------------
-   由 blogsrv/lib/map.js 输出 DOM，这里只管样式。**博客与企业站共用这一份**：
-   拼装在 themeCss() 里（tokens + blocks + shell + map + 版式），
-   所以任何主题只要有 <figure class="mp-card"> 就能用，不需要各自再写一遍。
 
-   ★ 只用公用 token（--panel / --line / --ink*），颜色随色板走；
-     强调色留给主题覆盖：`.mp-card{--mp-accent:…}` 一行即可。
-   ★ 汉字标签 13px 起（审计 CN001），地图上那行版权也是汉字，别按 11px 做。
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/* ★ 强调色不在这里定义。主题在 `:root{--mp-accent:…}` 上覆盖，
-   若这里再写一条 `.mp-card{--mp-accent:…}`，**元素上的声明会盖掉继承**，
-   主题的覆盖就永远不生效（第一版就是这么错的：五个主题全是蓝按钮）。
-   取值一律写 `var(--mp-accent, var(--brand, #3f81f0))` —— 有覆盖用覆盖，没有用品牌色。 */
 .mp-card{
   margin: 0 0 20px;
   border: 1px solid var(--line, #ddd);
@@ -25,12 +9,11 @@
   max-width: 896px;
 }
 
-/* 画布：固定高、居中裁切。瓦片由服务端算好绝对定位，窄屏等比裁两侧 */
 .mp-canvas{
   position: relative; display: block;
   height: 256px; overflow: hidden;
   background-color: #e9edf0;
-  /* 瓦片没加载出来时也能看出"这里是一张图"，不是空白破图 */
+  
   background-image:
     linear-gradient(rgba(255,255,255,.55) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,.55) 1px, transparent 1px);
@@ -38,7 +21,7 @@
   color: inherit; text-decoration: none;
 }
 .mp-canvas::after{
-  /* 轻微压暗四角，让白色图钉与版权字在任何底图上都看得清 */
+  
   content: ""; position: absolute; inset: 0; pointer-events: none;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 -40px 48px -28px rgba(0,0,0,.28);
 }
@@ -52,7 +35,7 @@
   max-width: none; display: block;
   user-select: none; -webkit-user-drag: none;
 }
-/* 图钉：尖端落在画布正中（= 坐标点） */
+
 .mp-pin{
   position: absolute; left: 50%; top: 50%; z-index: 2;
   transform: translate(-50%, -100%);
@@ -67,7 +50,6 @@
   pointer-events: none;
 }
 
-/* 说明区 */
 .mp-info{
   display: flex; flex-direction: column; gap: 6px;
   padding: 13px 15px 15px;
@@ -104,18 +86,15 @@
 .mp-card .mp-tel{ color: var(--mp-accent, var(--brand, #3f81f0)); font-weight: 700; text-decoration: none; }
 .mp-card .mp-tel:hover{ text-decoration: underline; }
 
-/* 焦点必须看得出来：键盘用户靠它知道"现在选中哪颗按钮" */
 .mp-card .mp-nav:focus-visible, .mp-card .mp-alt:focus-visible,
 .mp-card .mp-copy:focus-visible, .mp-card .mp-canvas:focus-visible{
   outline: 3px solid var(--mp-accent, var(--brand, #3f81f0)); outline-offset: 2px;
 }
 
-/* 紧凑版：卡片里已有地址文字时，地图只做"看一眼"，不要重复一遍标题 */
 .mp-card.mp-compact .mp-canvas{ height: 200px; }
 .mp-card.mp-compact .mp-info{ padding: 10px 12px 12px; gap: 4px; }
 .mp-card.mp-compact .mp-name{ font-size: 15px; }
 
-/* 窄屏：高度压到 180（瓦片仍是按 256 算的，居中裁切，不用重算坐标） */
 @media (max-width: 720px){
   .mp-card .mp-canvas{ height: 180px; }
   .mp-card .mp-info{ padding: 12px 13px 13px; }

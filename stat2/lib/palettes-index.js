@@ -1,4 +1,4 @@
-/* AUTO-GENERATED from shared/palettes-build.js (bc9a2bad9fd0) — 不要直接改这个文件，改 blogsrv/themes/palettes/_index.json 后跑 node shared/gen-shell.js */
+
 'use strict';
 
 module.exports = {
@@ -35,7 +35,7 @@ module.exports = {
       "name": "茶绿 Tea",
       "name_zh": "茶绿",
       "name_en": "Tea Green",
-      "desc": "普洱生茶的青绿，配白卡。与后月同色系，长文看着最不累。",
+      "desc": "普洱生茶的青绿，配白卡。长文看着最不累。",
       "swatch": [
         "#3e7c46",
         "#2f6b46",

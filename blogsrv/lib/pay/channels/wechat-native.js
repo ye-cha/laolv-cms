@@ -1,41 +1,26 @@
 'use strict';
-/* ============================================================================
-   支付适配器 · 微信支付扫码（wechat-native）
-   ----------------------------------------------------------------------------
-   ★ 实现的是微信支付 API v3 的 Native 下单 + 回调验签。
-   ★★ 这份实现**只用部署方自己的商户号**：
-     不读我们自己的任何密钥，不从环境变量兜底，不写死任何 mchid。
-     资质与密钥由部署方在后台「支付设置」里填（文档 4.6）。
-   ★★★ ready() 只检查**技术完整性**（缺哪个字段），
-     不判断"你有没有营业执照"——那是部署方的事，我们不查也不代办。
 
-   ★ 签名要点（这部分写错就是"签名错误"，而渠道不会告诉你哪一步错）：
-     · 签名串：METHOD\nURL\nTIMESTAMP\nNONCE\nBODY\n（每行都以 \n 结尾）
-     · 用商户 API 私钥 SHA256withRSA 签名，Base64 后放进 Authorization
-     · 回调验签用**平台证书**公钥，不是商户私钥
-     · 应答 body 必须 204 或 200（不是 200 + 一段 JSON）
-   ========================================================================== */
 
 const crypto = require('crypto');
 
-/* ── 小工具 ───────────────────────────────────────────────────────────── */
+
 
 function nonce() {
   return crypto.randomBytes(16).toString('hex');
 }
 
 function rfc3339() {
-  /* 微信要 RFC3339：2026-12-03T10:00:00+08:00 */
+  
   const d = new Date(Date.now() + 8 * 3600 * 1000);
   return d.toISOString().replace(/\.\d{3}Z$/, '+08:00');
 }
 
-/** 规范化私钥：后台粘贴时常带换行/引号/空格 */
+
 function normKey(pem) {
   let s = String(pem || '').trim().replace(/^["']|["']$/g, '');
   s = s.replace(/\\n/g, '\n');
   if (!/BEGIN/.test(s)) {
-    /* 没头没尾：当裸 base64，按 PKCS8 包一层 */
+    
     s = '-----BEGIN PRIVATE KEY-----\n'
       + s.replace(/\s+/g, '').replace(/(.{64})/g, '$1\n')
       + '\n-----END PRIVATE KEY-----';
@@ -43,13 +28,13 @@ function normKey(pem) {
   return s;
 }
 
-/** 私钥签名（SHA256withRSA） */
+
 function signWith(privateKeyPem, message) {
   const key = normKey(privateKeyPem);
   return crypto.createSign('RSA-SHA256').update(message, 'utf8').sign(key, 'base64');
 }
 
-/** 构造 Authorization 头 */
+
 function authHeader(cfg, method, urlPath, body) {
   const ts = String(Math.floor(Date.now() / 1000));
   const nc = nonce();
@@ -59,7 +44,7 @@ function authHeader(cfg, method, urlPath, body) {
     + '",signature="' + sig + '",timestamp="' + ts + '",serial_no="' + cfg.serial + '"';
 }
 
-/** 平台证书验签（回调） */
+
 function verifyCallback(cfg, headers, body) {
   const ts = String(headers['wechatpay-timestamp'] || '');
   const nc = String(headers['wechatpay-nonce'] || '');
@@ -67,7 +52,7 @@ function verifyCallback(cfg, headers, body) {
   const serial = String(headers['wechatpay-serial'] || '');
   if (!ts || !nc || !sig) return { ok: false, err: '回调缺签名头' };
 
-  /* 证书序列号要能对上（防止用旧证书伪造） */
+  
   if (cfg.platformSerial && serial && serial !== cfg.platformSerial) {
     return { ok: false, err: '平台证书序列号不符（' + serial + '）' };
   }
@@ -83,7 +68,7 @@ function verifyCallback(cfg, headers, body) {
   }
 }
 
-/* ── 适配器 ───────────────────────────────────────────────────────────── */
+
 
 const API = 'https://api.mch.weixin.qq.com';
 
@@ -104,7 +89,7 @@ module.exports = {
     { k: 'notifyUrl', label: '回调地址', ph: 'https://你的域名/pay/notify/wechat-native' },
   ],
 
-  /** ★ 只查技术完整性；不查资质 */
+  
   ready(cfg) {
     const miss = [];
     if (!String(cfg.mchid || '').trim()) miss.push('商户号 mchid');
@@ -115,7 +100,7 @@ module.exports = {
     if (!String(cfg.platformCert || '').trim()) miss.push('平台证书');
     if (!String(cfg.notifyUrl || '').trim()) miss.push('回调地址');
     else if (!/^https:\/\//i.test(String(cfg.notifyUrl).trim())) miss.push('回调地址（必须是 https）');
-    /* 私钥能不能用：解析一次，不能解析就提示格式错（比"签名错误"可查得多） */
+    
     if (String(cfg.privateKey || '').trim()) {
       try { crypto.createPrivateKey(normKey(cfg.privateKey)); }
       catch (e) { miss.push('商户私钥格式不对（' + (e && e.message) + '）'); }
@@ -123,7 +108,7 @@ module.exports = {
     return { ok: !miss.length, miss };
   },
 
-  /** Native 下单：拿 code_url 生成二维码 */
+  
   async create(session, cfg, order) {
     const body = JSON.stringify({
       appid: cfg.appid,
@@ -156,7 +141,7 @@ module.exports = {
     try { j = JSON.parse(txt); } catch (e) { j = {}; }
 
     if (!resp.ok) {
-      /* ★ 把微信的错误码翻成人话：客户看到"NO_AUTH"会以为是我们坏了 */
+      
       const code = j.code || ('HTTP' + resp.status);
       const map = {
         NO_AUTH: '这个商户号没有开通「扫码支付」这个产品',
@@ -170,7 +155,7 @@ module.exports = {
     return { ok: true, pay_url: j.code_url || '', raw: txt.slice(0, 500) };
   },
 
-  /** 回调：验签 + 解密 resource */
+  
   async notify(headers, rawBody, cfg) {
     const v = verifyCallback(cfg, headers, rawBody);
     if (!v.ok) return { ok: false, err: v.err };
@@ -178,14 +163,14 @@ module.exports = {
     let j = {};
     try { j = JSON.parse(rawBody); } catch (e) { return { ok: false, err: '回调不是 JSON' }; }
 
-    /* 解密 resource（AEAD_AES_256_GCM） */
+    
     let tx = null;
     try {
       const res = j.resource || {};
       const key = String(cfg.key || '');
       const data = Buffer.from(String(res.ciphertext || ''), 'base64');
       const aad = Buffer.from(String(res.associated_data || ''), 'utf8');
-      /* 密文尾部 16 字节是 tag */
+      
       const tag = data.slice(data.length - 16);
       const enc = data.slice(0, data.length - 16);
       const decipher = crypto.createDecipheriv('aes-256-gcm', Buffer.from(key, 'utf8'), Buffer.from(String(res.nonce || ''), 'utf8'));
@@ -209,10 +194,10 @@ module.exports = {
     };
   },
 
-  /** ★ 微信 v3 要求 204 或 200，body 为空 */
+  
   ack() { return { status: 204, body: '' }; },
 
-  /** 主动查单（回调丢了靠它兜底） */
+  
   async query(outTradeNo, cfg) {
     const urlPath = '/v3/pay/transactions/out-trade-no/' + encodeURIComponent(outTradeNo) + '?mchid=' + encodeURIComponent(cfg.mchid);
     try {

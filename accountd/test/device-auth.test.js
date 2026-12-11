@@ -1,14 +1,5 @@
 'use strict';
-/**
- * WebAuthn 服务端验签自测：用一个"软件认证器"跑完整两条路径。
- *
- *   node accountd/test/device-auth.test.js
- *
- * 为什么必须自己造一个认证器：真浏览器只在 https + 真实域下工作，
- * 而验签错一个字节（rpIdHash 的位置、签名的拼接顺序、ES256 的 DER/raw）
- * 会**静默返回 false** —— 表现是"按了指纹但没反应"，最难查的一类。
- * 这里把字节布局钉死，浏览器端只负责发同样的东西。
- */
+
 
 const crypto = require('crypto');
 const assert = require('assert');
@@ -19,7 +10,7 @@ const os = require('os');
 const WA = require('../lib/webauthn');
 const DEV = require('../lib/devices');
 
-// ── 最小的 CBOR 编码器（只为造 attestationObject）──
+
 function cborEnc(v) {
   const head = (major, len) => {
     if (len < 24) return Buffer.from([(major << 5) | len]);
@@ -49,13 +40,13 @@ const RP_ID = DEV.RP_ID;
 const ORIGIN = 'https://laolv.org';
 const b64u = WA.b64u;
 
-/** 软件认证器：持有一对 EC P-256 密钥 */
+
 function makeAuthenticator() {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = publicKey.export({ format: 'jwk' });
   const credId = crypto.randomBytes(32);
-  // COSE_Key: {1:kty=2(EC2), 3:alg=-7(ES256), -1:crv=1(P-256), -2:x, -3:y}
-  // 负数键在对象字面量里必须写成字符串，cborEnc 会把能转成数字的键转回去
+  
+  
   const cose = {
     1: 2,
     3: -7,
@@ -69,11 +60,11 @@ function makeAuthenticator() {
 function rpIdHash() { return crypto.createHash('sha256').update(RP_ID).digest(); }
 
 function makeAuthData(au, { at }) {
-  const flags = Buffer.from([0x01 | 0x04 | (at ? 0x40 : 0x00)]);   // UP + UV (+ AT)
+  const flags = Buffer.from([0x01 | 0x04 | (at ? 0x40 : 0x00)]);   
   const counter = Buffer.alloc(4); counter.writeUInt32BE(au.signCount);
   const parts = [rpIdHash(), flags, counter];
   if (at) {
-    parts.push(Buffer.alloc(16));                                   // aaguid
+    parts.push(Buffer.alloc(16));                                   
     const len = Buffer.alloc(2); len.writeUInt16BE(au.credId.length);
     parts.push(len, au.credId, cborEnc(au.cose));
   }
@@ -111,7 +102,7 @@ function assertionResponse(au, challengeB64u) {
   };
 }
 
-// ── 测试 ──
+
 let pass = 0, fail = 0;
 function ok(name, cond, extra) {
   if (cond) { pass++; console.log('  ✓ ' + name); }
@@ -119,14 +110,14 @@ function ok(name, cond, extra) {
 }
 
 function main() {
-  // 临时库
+  
   const tmp = path.join(os.tmpdir(), 'laolv-dev-test-' + Date.now() + '.db');
   process.env.DB_FILE = tmp;
   delete require.cache[require.resolve('../lib/db')];
   const { openDb } = require('../lib/db');
   const db = openDb(tmp);
 
-  // devices.user_id 有外键指向 users，测试账号必须先真的存在
+  
   db.prepare("INSERT INTO users (id,username,pw_hash,role) VALUES (77,'tester','x','user')").run();
   db.prepare("INSERT INTO users (id,username,pw_hash,role) VALUES (88,'nodev','x','user')").run();
 
@@ -170,7 +161,7 @@ function main() {
       ok('注册成功', false, e.message);
     }
 
-    // 挑战一次性
+    
     try {
       DEV.register(db, user, Object.assign({ challengeId: ch.id }, registrationResponse(au, ch.data)));
       ok('挑战不能用第二次', false);
@@ -178,7 +169,7 @@ function main() {
       ok('挑战不能用第二次', e.message === 'challenge_expired', e.message);
     }
 
-    // 错误 origin 必须拒
+    
     const ch2 = DEV.newChallenge(db, user.id, 'register');
     const au2 = makeAuthenticator();
     const bad = registrationResponse(au2, ch2.data);
@@ -192,7 +183,7 @@ function main() {
       ok('伪造 origin 被拒', e.message === 'origin_mismatch', e.message);
     }
 
-    // 错的 challenge 必须拒
+    
     const ch3 = DEV.newChallenge(db, user.id, 'register');
     try {
       DEV.register(db, user, Object.assign({ challengeId: ch3.id }, registrationResponse(makeAuthenticator(), 'WRONG-CHALLENGE')));
@@ -204,8 +195,8 @@ function main() {
 
   console.log('\n── 4. 认证（assertion）');
   {
-    // 用注册过的那个认证器 —— 重新造一个会签名对不上
-    // 这里把注册时用的 au 拿出来（上面是块作用域，重造一份等价流程）
+    
+    
     const au = makeAuthenticator();
     const ch = DEV.newChallenge(db, user.id, 'register');
     const reg = DEV.register(db, user, Object.assign({ challengeId: ch.id }, registrationResponse(au, ch.data)));
@@ -223,7 +214,7 @@ function main() {
       ok('认证通过', false, e.message);
     }
 
-    // 签过名的 challenge 不能再给别的 action 用
+    
     const ch3 = DEV.newChallenge(db, user.id, 'action:password');
     const a3 = assertionResponse(au, ch3.data);
     try {
@@ -233,7 +224,7 @@ function main() {
       ok('挑战绑定了操作名', e.message === 'challenge_expired', e.message);
     }
 
-    // 篡改签名必须失败
+    
     const ch4 = DEV.newChallenge(db, user.id, 'action:password');
     const a4 = assertionResponse(au, ch4.data);
     const sigBuf = Buffer.from(a4.signature, 'base64url');
@@ -246,12 +237,12 @@ function main() {
       ok('篡改签名被拒', e.message === 'signature_invalid', e.message);
     }
 
-    // 重放：signCount 不增
+    
     const ch5 = DEV.newChallenge(db, user.id, 'action:password');
     const a5 = assertionResponse(au, ch5.data);
     try {
       DEV.verify(db, user, 'tok-test-4', Object.assign({ challengeId: ch5.id, action: 'password' }, a5));
-      // 把 signCount 改回旧值再试
+      
       const ch6 = DEV.newChallenge(db, user.id, 'action:password');
       const past = au.signCount;
       au.signCount = 0;

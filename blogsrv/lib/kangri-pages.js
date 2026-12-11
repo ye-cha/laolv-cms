@@ -1,25 +1,17 @@
 'use strict';
-/**
- * kangri.org 专属页面模块（自包含，不改动任何共享文件）。
- *
- * 导出：resolve(pathname, searchParams) / render(r, url, ctx)
- * 数据：process.env.CONTENT_DB || <blogsrv>/data/content.db，只读打开 node:sqlite。
- * 静态数据：从 themes/kangri/data/{kangri,topics}.php 与 plugins/victory/page.php 移植为 JS 常量。
- */
+
 
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 1. 静态数据（源：data/kangri.php / data/topics.php）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const KG_STATS = {
   contents: 5341, docs: 115, wiki: 5143, topics: 55,
   replies: 96, events: 83, dated: 2273,
 };
 
-// [id, date, year, title, cat, src]
+
 const KG_EVENTS_RAW = [
   [2, '1931-09-18', 1931, '九一八事变', '事变', '维基百科'],
   [64, '1931-11-04', 1931, '江桥抗战', '战役', '维基百科'],
@@ -107,7 +99,7 @@ const KG_EVENTS_RAW = [
 ];
 const KG_EVENTS = KG_EVENTS_RAW.map(x => ({ id: x[0], date: x[1], year: x[2], title: x[3], cat: x[4], src: x[5] }));
 
-// 源：themes/kangri/data/topics.php（导语为史实表述，逐字移植）
+
 const KG_TOPICS = {
   nanjing: {
     title: '南京大屠杀', sub: '1937 年 12 月 · 南京',
@@ -152,7 +144,7 @@ const KG_TOPICS = {
 };
 const TOPIC_KEYS = Object.keys(KG_TOPICS);
 
-// 源：Front::dictCats() 硬编码 id 3408–3420（qita=0 表示未分类）
+
 const DICT_CATS = [
   ['zhanji', '战役战斗', 3410], ['dili', '地理', 3411], ['shijian', '事件', 3409],
   ['jianzhi', '建制单位', 3412], ['jinian', '纪念地', 3413], ['wuqi', '武器装备', 3414],
@@ -161,9 +153,7 @@ const DICT_CATS = [
   ['yiliao', '医疗卫生', 3420], ['qita', '其他', 0],
 ];
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 2. /victory.html 静态数据（源：plugins/victory/page.php）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const VICTORY_ROAD = [
   { date: '1945.7.26', title: '《波茨坦公告》发表', body: '中、美、英三国发表《波茨坦公告》，促令日本无条件投降；8 月苏联加入后，公告增至四国。', images: [['/static/img/victory-0.webp', '1945 年 7 月，波茨坦会议期间的与会者（德国联邦档案馆藏）。']] },
@@ -175,8 +165,7 @@ const VICTORY_ROAD = [
   { date: '1946.5.3', title: '东京审判', body: '远东国际军事法庭（东京审判）在东京市谷开庭，对东条英机等 28 名甲级战犯进行正义的审判。', images: [['/static/img/victory-5.webp', '甲级战犯东条英机。'], ['/static/img/victory-6.webp', '远东国际军事法庭庭审现场。'], ['/static/img/victory-7.webp', '东京市谷，远东国际军事法庭所在地。']] },
   { date: '1947.2', title: '南京审判', body: '中国国防部审判战犯军事法庭判处南京大屠杀主犯谷寿夫死刑，同年执行；此前 1946 年已开庭审理制造惨案的责任者。', images: [['/static/img/victory-8.webp', '战犯谷寿夫在南京受审。'], ['/static/img/victory-9.webp', '谷寿夫被依法处决。']] },
 ];
-/* 事件 → 出口（2026-11-30）：优先已有的条目页，没有就回落到站内检索。
-   ★ 用日期做 key：标题以后改字也不会让映射失效。 */
+
 const VICTORY_LINK = {
   '1945.7.26': { href: '/search?q=' + encodeURIComponent('波茨坦公告'), label: '检索「波茨坦公告」' },
   '1945.8.15': { href: '/search?q=' + encodeURIComponent('日本投降'), label: '检索「日本投降」' },
@@ -203,21 +192,16 @@ const VICTORY_PORTALS = [
   ['中华英烈网', '退役军人事务部', '网上祭英烈，查询烈士名录与纪念设施。', 'http://www.chinamartyrs.gov.cn/'],
 ];
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 3. CSS（源站自包含样式，逐字移植）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const VICTORY_CSS = `<style>
-/* ===== /victory 纪念页（自包含样式，kgv- 前缀）===== */
+
 html:has(.kgv){scroll-behavior:smooth;overflow-x:hidden}
-.kgv{--kgv-red:#a8322a;--kgv-red-d:#8d2820;--kgv-gold:#c49a4d;   /* 深底上的金（hero）—— 在 #2a1210 上 6.77:1 */
-     --kgv-gold-ink:#856934; /* 浅底上的金（标签/更多链接）—— 原 #c49a4d 在米底仅 2.43:1 */--kgv-ink:#2c231d;--kgv-mute:#7a6a5c;
+.kgv{--kgv-red:#a8322a;--kgv-red-d:#8d2820;--kgv-gold:#c49a4d;   
+     --kgv-gold-ink:#856934; --kgv-ink:#2c231d;--kgv-mute:#7a6a5c;
      --kgv-line:#e6dccd;--kgv-card:#fffdf9;font-family:inherit;color:var(--kgv-ink)}
 .kgv-bleed{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}
-/* ★ .kgv-sec 自带 max-width:1220px，和 .kgv-bleed 撞车：
-   width:100vw 被压成 1220，而 margin:calc(50%-50vw) 按整屏算出来是 0
-   → 底色块左边贴边、右边空 220，看着就是"没居中"。
-   满宽底色段必须解掉 max-width，内容居中交给里面的 .kgv-in。 */
+
 .kgv-sec.kgv-bleed{max-width:none}
 @media(max-width:1280px){.kgv-bleed{width:auto;margin-left:-16px;margin-right:-16px}
   .kgv-sec.kgv-bleed{margin-left:0;margin-right:0}}
@@ -231,7 +215,7 @@ html:has(.kgv){scroll-behavior:smooth;overflow-x:hidden}
 .kgv-hero-star.s2{width:170px;height:170px;left:24px;bottom:30px}
 .kgv-hero-in{position:relative;z-index:2;padding:96px 20px 84px;max-width:1220px;margin:0 auto}
 .kgv-kicker{margin:0 0 18px;color:var(--kgv-gold);font-size:13px;font-weight:600;letter-spacing:.32em}
-/* hero 导流带：深底上要能一眼看出"这些能点"。描边 + 亮字，不用 hover 才显示。 */
+
 .kgv-route{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:26px 0 0;
   padding-top:22px;border-top:1px solid rgba(246,239,230,.16)}
 .kgv-route-lb{font-size:12px;letter-spacing:.18em;color:rgba(246,239,230,.62);margin-right:4px}
@@ -260,7 +244,7 @@ html:has(.kgv){scroll-behavior:smooth;overflow-x:hidden}
 .kgv-sec.alt{background:#f7f2ea}
 .kgv-sec.alt>.kgv-in2{max-width:1220px;margin:0 auto;padding:0}
 .kgv-head{text-align:center;margin-bottom:46px}
-.kgv-head .en{margin:0;color:var(--kgv-gold-ink);font-size:12.5px;font-weight:600;letter-spacing:.3em}  /* 在浅底上，用压深的金 */
+.kgv-head .en{margin:0;color:var(--kgv-gold-ink);font-size:12.5px;font-weight:600;letter-spacing:.3em}  
 .kgv-head h2{margin:12px 0 0;font-size:29px;font-weight:800;letter-spacing:.5px}
 .kgv-head p{margin:12px auto 0;max-width:640px;color:var(--kgv-mute);font-size:14px;line-height:1.85}
 .kgv-road{position:relative;max-width:980px;margin:0 auto}
@@ -303,7 +287,7 @@ html:has(.kgv){scroll-behavior:smooth;overflow-x:hidden}
 .kgv-more{display:inline-flex;align-items:center;gap:5px;margin-top:14px;font-size:12.5px;font-weight:600;color:var(--kgv-gold-ink)}
 .kgv-plain{background:var(--kgv-card);border:1px solid var(--kgv-line);border-radius:12px;padding:22px 24px}
 .kgv-plain p{margin:0;font-size:14px;line-height:1.9;color:#3c3229}
-.kgv-src{display:inline-block;margin-top:12px;font-size:12px;color:#8a6728}  /* 原 #96702c 在米底 4.44:1，压一档到 4.57 */
+.kgv-src{display:inline-block;margin-top:12px;font-size:12px;color:#8a6728}  
 .kgv-src:hover{text-decoration:underline}
 .kgv-portal{padding:20px 22px}
 .kgv-portal .kgv-phd{display:flex;align-items:center;gap:12px}
@@ -355,7 +339,7 @@ const SC_CSS = `<style>.sc-wrap{max-width:1120px;margin:0 auto}.sc-hero{padding:
 
 const ST_CSS = `<style>.st-hero h1{font-size:28px;margin:20px 0 6px}.st-hero p{color:#5f666e;max-width:780px;line-height:1.9;margin:0 0 4px}.st-tabs{display:flex;gap:6px;margin:16px 0 6px}.st-tab{padding:6px 16px;border-radius:999px;border:1px solid #d9dee3;color:#333;text-decoration:none;font-size:14px;background:#fff}.st-tab.on{background:#AC4429;border-color:#AC4429;color:#fff;font-weight:600}.st-tab:hover{border-color:#AC4429;color:#AC4429}.st-search{margin:10px 0 4px;display:flex;gap:8px;max-width:420px}.st-search input{flex:1;border:1px solid #d9dee3;border-radius:999px;padding:7px 14px;font:inherit}.st-search .btn{border-radius:999px}.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}.st-card{display:flex;gap:12px;border:1px solid var(--line,#e6e6e2);background:#fff;border-radius:16px;padding:16px;text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}.st-card:hover{box-shadow:0 10px 26px rgba(0,0,0,.08);transform:translateY(-2px)}.st-ic{width:52px;height:52px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;background:#F7EDE0}.st-body{min-width:0}.st-top{display:flex;align-items:center;gap:6px}.st-chip{font-size:12px;border-radius:999px;padding:1px 9px}.st-chip.p{background:#E7EFEA;color:#2e6b34}.st-chip.t{background:#F3E2D2;color:#8F3520}.st-ver{margin-left:auto;color:#6d6d66;font-size:12px}.st-name{display:block;font-size:15.5px;margin:6px 0 4px;font-family:var(--font-serif,"Noto Serif SC",serif);color:#1f2328}.st-desc{color:#5f666e;font-size:12.5px;line-height:1.7;min-height:2.4em}.st-meta{color:#6d6d66;font-size:12px;margin-top:6px}.st-go{color:#AC4429}@media(max-width:600px){.st-grid{grid-template-columns:1fr}}</style>`;
 
-// 源：/downloads 页表格（文件系统扫描结果，无 DB 数据）
+
 const SHOWCASE_THEMES = [
   ['antai', '案台 Antai', '1.0.0'], ['astra', 'Astra 蓝调轻盈', '1.0.0'], ['bl', 'bl', '1.0.0'],
   ['chawiki', 'ChaWiki', '1.0.0'], ['duyi', '独一 Duyi', '1.0.0'], ['forest', '森林 Forest', '1.0.0'],
@@ -380,9 +364,7 @@ const SHOWCASE_PLUGINS = [
   ['statx', '统计与站点健康', '1.3.2.r12'], ['subscribe', '邮件订阅', '1.0.0'], ['victory', '抗战胜利纪念页', '1.0.0'],
 ];
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 4. 通用工具
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const N = x => (Number.isFinite(Number(x)) ? Number(x) : 0);
 function esc(s) {
@@ -413,31 +395,21 @@ function chars(s) { return Array.from(String(s == null ? '' : s)); }
 function badgeCls(c) {
   return ({ '事变': 'b-shibian', '战役': 'b-zhanyi', '政策': 'b-zhengce', '国际': 'b-guoji', '胜利': 'b-shengli' })[c] || 'b-qita';
 }
-// 北京时间（不使用 Date.parse 解析无时区历史日期）
+
 function bjNow() {
   const d = new Date(Date.now() + 8 * 3600 * 1000);
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() };
 }
-/**
- * 抗战胜利周年（唯一口径，2026-11-30）
- * ---------------------------------------------------------------------------
- * 老吕：「这个年份要会自动修改，到 2027 年自动切换，包括周年纪念」。
- *
- * ★ **切换点是 9 月 3 日**（中国人民抗日战争胜利纪念日），不是 1 月 1 日。
- *   2027-01-15 打开时，"第 82 个周年" 还没到 —— 那时仍处在第 81 个周年里。
- *   按自然年切换会整整提前 8 个月把周年数说大一年，这是史实级错误。
- * ★ 时间取 bjNow()（北京时间），不取服务器本地时区 —— 见铁律"时间与时区-唯一口径"。
- * ★ **只写这一处**。首页和纪念页必须同源，否则同一时刻两个页面说两个数。
- */
+
 function annivNow() {
   const now = bjNow();
   const passed = (now.m > 9) || (now.m === 9 && now.d >= 3);
   const annivYear = passed ? now.y : now.y - 1;
   return {
-    year: now.y,                      // 自然年（"1945 — 2026" 这种跨度用）
-    annivYear,                        // 这个周年所属的年份
+    year: now.y,                      
+    annivYear,                        
     anniv: Math.max(1, annivYear - 1945),
-    passed,                           // 今年 9·3 过了没有
+    passed,                           
   };
 }
 
@@ -446,9 +418,7 @@ function intParam(v, def, min, max) {
   return Number.isInteger(n) && n >= min && n <= max ? n : def;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 5. 只读数据库（显式 SQL，无共享依赖）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const POST = "type='post' AND status='publish' AND deleted_at IS NULL";
 const POST_C = "c.type='post' AND c.status='publish' AND c.deleted_at IS NULL";
@@ -462,7 +432,7 @@ function getDb() {
   try {
     const d = new DatabaseSync(p, { readOnly: true });
     if (typeof d.function === 'function') {
-      // MySQL REGEXP_REPLACE 的 SQLite 等价口径：先去图片路径与 URL，再按字符计数（阈值 130）
+      
       d.function('lq_plain_len', { deterministic: true }, s => {
         const t = String(s == null ? '' : s)
           .replace(/\/static\/img\/[^ )]+/g, '')
@@ -529,9 +499,7 @@ function navItems(zone) {
   }));
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 6. 与 themes/kangri/views.js 一致的 shell（共享 shell 被主题 CSS 隐藏，必须自带）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const SKIN = '/theme/kangri/';
 const ICO_CHEVRON = '<svg class="ico nav-dd-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>';
@@ -629,10 +597,7 @@ function drawerNavHtml(items) {
   }).join('');
 }
 function shell(mainHtml, opts) {
-  /* 统一走主题外壳（`.layout` 容器 + 可选右栏）。
-     ★ `opts.noSide` 必须**透传**下去（2026-11-30 踩过）：这个函数原来只收
-       mainHtml，调用方传的 `{noSide:true}` 被静默丢掉 → 纪念页照样带 290px
-       空右栏。参数丢掉不报错、页面 200，只有量列宽才看得见。 */
+  
   const o = opts || {};
   try {
     const TV = require('../themes/kangri/views');
@@ -642,7 +607,7 @@ function shell(mainHtml, opts) {
         side: o.noSide ? '' : (typeof TV.sidebarHtml === 'function' ? TV.sidebarHtml('zh') : ''),
       });
     }
-  } catch (e) { /* 主题未部署时用下面的兜底骨架 */ }
+  } catch (e) {  }
   const top = navItems('top'), foot = navItems('foot');
   const accent = String(opt('theme.accent') || '').trim();
   const accentStyle = /^#[0-9a-fA-F]{3,8}$/.test(accent) ? `<style>:root{--accent:${accent}}</style>` : '';
@@ -692,9 +657,7 @@ function notFoundView(title) {
   return { html: `<div class="empty" style="padding:70px 0">404 · ${esc(title || '页面不存在')}</div>`, title: '404 · ' + siteLabel(), status: 404 };
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 7. 各页面视图（模板 DOM 与源站 partials 一致）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const MONTH_NAMES = ['', '一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 
@@ -786,7 +749,7 @@ function topicIndexView() {
       + `<div class="n">${cnt} 条史料 →</div></a>`;
   }
   html += '</div>';
-  /* 频道化侧栏（2026-11-30）：左栏=专题目录，右栏=全馆规模 + 关键词 + 换读法 */
+  
   const S = require('./kg-side');
   const deps = { TOPIC_KEYS, KG_TOPICS, topicWhere, one, POST_C, N, DICT_CATS, dictWhereClause };
   return {
@@ -890,20 +853,8 @@ function dictIndexView() {
     sideRightHtml: S.dictRight(deps, '', [], total, 1, 1),
   };
 }
-/**
- * 词典条目渲染（2026-11-30）
- * ---------------------------------------------------------------------------
- * 老吕：「词典的图片和代码都需要修正，图片显示，代码渲染好」。
- *
- * 原来 dd 里直接 esc(gloss) —— markdown 原样吐给读者：
- *   ![万全](/static/img/wiki/xxx.webp) *图片来源：中文维基百科「万全区」* 万全，河北西部坝下县。
- * 现在拆成三段分别处理：
- *   ① 图片 → <img class="kg-dict-thumb"> 右浮缩略图（图在 data/static 下，走 /static 路由）
- *   ② 「*图片来源：…*」→ 缩略图下方的小字署名（不占正文）
- *   ③ 其余正文 → md.inline()（链接、行内代码、强调都能正确渲染）
- * 保底：正文里若出现 ``` 围栏码，转成 <pre><code>（当前数据没有，防御未来）
- */
-/* md 模块导出 inline()（没有 mdInline）—— 起个别名，让下面读起来仍然是"行内渲染" */
+
+
 function mdInline(s) { return require('./md').inline(s); }
 
 const DICT_IMG = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
@@ -914,14 +865,14 @@ function dictEntry(glossRaw, title) {
   if (!glossRaw) return out;
 
   let text = String(glossRaw);
-  /* ① 抽图 */
+  
   text = text.replace(DICT_IMG, function (m0, alt, src) {
     const u = String(src || '');
     if (!/^\/(static|themes|uploads)\//.test(u) && !/^https?:\/\//i.test(u)) return '';
     out.imgs.push({ alt: alt || '', src: u });
     return ' ';
   });
-  /* ② 抽来源 */
+  
   const cm = text.match(DICT_CREDIT);
   if (cm) {
     out.credit = String(cm[1] || '').trim();
@@ -930,7 +881,7 @@ function dictEntry(glossRaw, title) {
   }
   text = text.replace(/\s+/g, ' ').trim();
 
-  /* ③ 正文：围栏码单独处理，其余走 inline */
+  
   if (/\`\`\`/.test(glossRaw)) {
     const parts = String(glossRaw).split(/\`\`\`/);
     out.html = parts.map(function (seg, i) {
@@ -946,7 +897,7 @@ function dictEntry(glossRaw, title) {
   return out;
 }
 
-/** dd 的内容：缩略图（右浮）+ 正文 + 来源署名 */
+
 function dictDd(entry) {
   if (!entry) return '';
   let h = '';
@@ -984,8 +935,7 @@ function dictCatView(slug, page) {
     + ' ORDER BY c.title ASC LIMIT ' + size + ' OFFSET ' + ((p - 1) * size), w.params);
   const items = [];
   for (const r of rows) {
-    /* gloss 只用来判断"这条要不要显示"（有的条目正文就是标题本身）。
-       渲染走 dictEntry()：图片抽成缩略图、来源变署名、其余走 md.inline()。 */
+    
     const g = dictGloss(r.content, r.title);
     if (!g && !/!\[/.test(String(r.content || ''))) continue;
     items.push({ title: r.title, slug: r.slug, entry: dictEntry(r.content, r.title) });
@@ -1114,21 +1064,11 @@ function peopleView() {
 
 function victoryView() {
   const label = siteLabel(), now = bjNow();
-  /**
-   * 胜利周年怎么算（2026-11-30 老吕：「这个年份要会自动修改，到 2027 年自动切换，
-   * 包括周年纪念」）
-   *
-   * ★ 切换点是 **9 月 3 日**（中国人民抗日战争胜利纪念日），不是 1 月 1 日。
-   *   2026-01-15 打开时，"第 81 个周年" 还没到 —— 那时仍处在第 80 个周年里。
-   *   按自然年切换会整整提前 8 个月就把周年数说大一年，这是史实级错误。
-   *
-   * ★ 全部由 bjNow() 现算，不写死年号：2027、2028… 打开就是对的，不用改代码。
-   *   hero 的 "1945 — <年>" 用的是**自然年**（这是个时间跨度，不是周年数）。
-   */
+  
   const year = now.y;
-  /* 周年统一走 annivNow()：首页/纪念页同一个数，别再各算一遍 */
+  
   const { anniv, annivYear } = annivNow();
-  // 源站 bug：原 SQL 查 t.body / status='published'（列为 content / normal），聚合永远为空。此处修正。
+  
   const threads = all('SELECT t.id,t.title,t.content,t.created_at FROM kangri_forum_threads t'
     + " JOIN kangri_forum_boards b ON b.id=t.board_id WHERE b.slug='memorial' AND t.status='normal'"
     + ' ORDER BY t.created_at DESC LIMIT 4');
@@ -1141,11 +1081,7 @@ function victoryView() {
     + `<p class="kgv-hero-sub">${anniv} 年前，中国人民取得了抗日战争的伟大胜利。铭记那段苦难与荣光，是为了不让历史的悲剧重演，也是为了让和平的种子在后来者心中生根。</p>`
     + '<div class="kgv-btns"><a class="kgv-btn kgv-btn-red" href="/archives">回顾抗战大事件</a>'
     + '<a class="kgv-btn kgv-btn-ghost" href="/category/">走进史料馆</a></div>'
-    /* ★ hero 导流（2026-11-30 老吕：「链接导流加到 hero 处」）。
-       纪念页是**入口页**：读完这段感言，读者要知道"下一步读什么"。
-       原来只有两个大按钮，专题馆/编年/词典/论坛这些真正的深水区全埋在下半页。
-       这里给一条带标签的导流带，点完就在首屏能走。
-       ★ 链接必须在静止态就看得见（不能只靠 hover）——用描边胶囊 + 亮金文字。 */
+    
     + '<nav class="kgv-route" aria-label="继续浏览"><span class="kgv-route-lb">继续浏览</span>'
     + '<a class="kgv-route-i" href="/topic">专题馆<em>42 个专题</em></a>'
     + '<a class="kgv-route-i" href="/chrono">抗战编年<em>2081 条</em></a>'
@@ -1162,7 +1098,7 @@ function victoryView() {
   for (const nd of VICTORY_ROAD) {
     i++;
     const lk = VICTORY_LINK[nd.date] || null;
-    /* 标题即链接：读者第一眼看到的那行字必须能点（不能只靠底部的"相关史料"）。 */
+    
     const titleHtml = lk
       ? `<a class="kgv-tag gold kgv-tag-link" href="${esc(lk.href)}">${esc(nd.title)}</a>`
       : `<span class="kgv-tag gold">${esc(nd.title)}</span>`;
@@ -1239,15 +1175,14 @@ function victoryView() {
     + '<div class="kgv-btns"><a class="kgv-btn kgv-btn-red" href="/bbs/">参与纪念讨论</a><a class="kgv-btn kgv-btn-ghost" href="/search">检索史料</a></div>'
     + '<p class="note">本页史料图片来源：维基共享资源（Wikimedia Commons），已本地化为 WebP 格式。</p></div></section></div>';
   return {
-    /* 源站纪念页是单列（实测 cols: 1248px，无右栏）—— 必须声明 noSide，
-       否则会多出 290px 空右栏，内容被挤到左边。 */
+    
     noSide: true,
     html, title: `纪念抗战胜利 ${anniv} 周年 · 抗战记忆`,
     desc: `中国人民抗日战争暨世界反法西斯战争胜利 ${anniv} 周年纪念专题：胜利之路时间线、五大史实专题、当年纪念动态、纪念入口与论坛纪念活动实时更新。`,
   };
 }
 
-/* 展示页：源站为文件系统扫描，无 DB 数据，静态复刻同一套 sc-/st- 类名与链接 */
+
 function showcaseCard(type, it) {
   const [id, name, ver] = it;
   const href = '/' + type + '/' + encodeURIComponent(id) + '/';
@@ -1311,26 +1246,24 @@ function storeView() {
   return { html, title: '应用商店 · ' + label };
 }
 function marketView() {
-  // 源站 /market 当前 301 → /（curl 实测）
+  
   const html = '<div class="sc-wrap"><div class="sc-hero"><h1>应用市场</h1>'
     + '<p>本页已迁往应用商店，<a href="/store">前往应用商店 →</a></p></div></div>'
     + '<meta http-equiv="refresh" content="0;url=/">';
   return { html, title: '应用市场', status: 301, location: '/' };
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 8. 导出
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 function resolve(pathname, searchParams) {
   let p = String(pathname == null ? '' : pathname).split('?')[0];
-  try { p = decodeURIComponent(p); } catch (e) { /* 原样使用 */ }
+  try { p = decodeURIComponent(p); } catch (e) {  }
   const segs = p.split('/').filter(Boolean);
   if (!segs.length) return null;
   const q = searchParams || new URLSearchParams();
   const head = segs[0].toLowerCase();
 
-  /* 源站 nginx 的 301 原样保留（含 6 条历史文章别名）。 */
+  
   const ALIAS301 = {
     '/victory': '/victory.html', '/mall': '/', '/market': '/',
     '/95.html': '/93.html', '/121.html': '/147.html', '/129.html': '/100.html',
@@ -1349,7 +1282,7 @@ function resolve(pathname, searchParams) {
     if (head === 'downloads' || head === 'store' || head === 'theme' || head === 'plugin' || head === 'market') {
       return { kind: head };
     }
-    // /docs 与 /changelog 在源站当前 404，交给平台既有 404 处理
+    
     return null;
   }
   if (segs.length === 2) {
@@ -1393,14 +1326,8 @@ function render(r, url, ctx) {
     case 'market': v = marketView(); break;
     default: return null;
   }
-  /* ★ 2026-11-30 口径终定：专题页也走**平台默认版式**（老吕：「chrono/topic/dict
-     这几项都没有彻底用默认主题改色系」「之前的抗日论坛除数据其他都不要」）。
-     所以这里只输出内容 body，页头/页脚/三栏/侧栏全部交给 L.page() ——
-     不再自带 .layout（那是源站版式），也不再自带 header/footer。
-     ★ victory 保留单列：它不是"右栏不要"，而是这一页本来就是通栏专题页，
-       平台下用 noSide 表示"不挂侧栏"，效果一致。 */
-  /* ★ sideLeftHtml / sideRightHtml 交给布局层（layout.js 优先用它们）——
-     频道页的侧栏必须是"本频道的内容"，不能沿用博客那套最新文章/标签云。 */
+  
+  
   const out = { body: v.html, title: v.title || '', noSide: !!v.noSide };
   if (v.sideLeftHtml !== undefined) out.sideLeftHtml = v.sideLeftHtml;
   if (v.sideRightHtml !== undefined) out.sideRightHtml = v.sideRightHtml;
@@ -1410,20 +1337,7 @@ function render(r, url, ctx) {
   return out;
 }
 
-/**
- * 首页 hero（`blog.home_style = 'kangri'`）
- * ---------------------------------------------------------------------------
- * 老吕：「老站首页 hero、纪念页、专题等样式需要本地化 + 特点保留」。
- *
- * 保留的是**内容特点**：一句话立场 + 三个入口 + 四个数字。
- * 本地化的是**外壳**：DOM 用平台类名（.kg-hm-*），样式写在 laolv/theme.css 里，
- * 走纸墨色板与平台字号 —— 不再加载源站那 153KB bundle，也不用源站的 15px/800。
- *
- * ★ 文章列表直接复用 views.postItem()：首页下半部分就是平台自己的列表，
- *   否则"首页"和"第 2 页"会长得不一样（这是上一版被指出的问题）。
- * ★ 延迟 require('./views')：views.js 会 require 本模块，直接互相 require 会拿到
- *   半初始化的空对象。
- */
+
 function homeView(ctx) {
   const lang = String(ctx.lang || 'zh');
   const V = require('./views');
@@ -1435,10 +1349,7 @@ function homeView(ctx) {
   const d = D.listPosts(lang, page);
   const site = String(D.opt('site.name', '') || '抗战记忆');
   const sub = String(D.opt('site.subtitle', '') || '');
-  /* ★ 原来这里写 `new Date().getFullYear() - 1945`，两个错（2026-11-30 修）：
-     ① 用服务器本地时区，不是北京时间；
-     ② 没算 9·3 这个分界点 —— 2027 年 1~9 月会显示 82 周年（实际还是 81）。
-     现在统一走 annivNow()，与纪念页同源。 */
+  
   const A = annivNow();
 
   const hero = `<section class="kg-hm">
@@ -1475,11 +1386,7 @@ function homeView(ctx) {
     : '';
 
   return {
-    /* ★ hero 走 `preMain` 插槽（2026-11-30），**不再用 100vw 全出血**：
-       原来 `width:100vw; margin-left:calc(50% - 50vw)` 是在 .main（827px 的
-       网格列）里算百分比的 —— 得到 -306px，hero 被推到 left:-29，
-       右边留 29px 白边、文字比正文左移 269px。实测截图就是"乱版"。
-       preMain 渲染在 .wrap 之外，天生全宽，不需要任何负边距。 */
+    
     preMain: hero,
     body: head + `<div class="posts">${items}</div>` + pg,
     title: '',

@@ -54,7 +54,7 @@ function phpBin() {
       require('fs').accessSync(p, require('fs').constants.X_OK);
       phpBinCache = p;
       break;
-    } catch (e) { /* 继续找 */ }
+    } catch (e) {  }
   }
   return phpBinCache;
 }
@@ -86,7 +86,7 @@ function verifyPassword(pw, stored, algo) {
   }
   if (/^\$2[aby]\$/.test(String(stored))) {
     const r = verifyBcryptWithPhp(pw, stored);
-    if (r === 'ok') return { ok: true, needUpgrade: true };     // 验过了，顺手升级
+    if (r === 'ok') return { ok: true, needUpgrade: true };     
     if (r === 'bad') return { ok: false, needUpgrade: false };
     return { ok: false, needUpgrade: false, reason: 'bcrypt_unavailable' };
   }

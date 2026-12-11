@@ -1,24 +1,5 @@
 'use strict';
-/* ============================================================================
-   茶客 · 开通/续费页面（2026-12-07 老吕第 1 条）
-   ----------------------------------------------------------------------------
-   三张页，一条线：
 
-     /pricing              价格页（公开）—— 两档、原价划掉、说清免费与付费的差别
-     /order/<单号>         付款页 —— 支付宝账号 + 金额 + 单号 + 上传截图
-     /order/<单号>/proof   收图（POST，multipart）
-
-   ★★ 小白原则（老吕定过很多次）：用户拿到的东西必须能直接用。
-     所以这里三件事必须做到：
-       ① 金额用**大字**，不塞进一句话里让他自己找；
-       ② 支付宝账号和单号都带「复制」按钮，复制的是完整内容；
-       ③ 传完截图立刻说"收到了，我在审"，不让他猜到底成没成。
-
-   ★ 为什么不把收款二维码画在页面上：
-     那需要一张图，而图和账号会对不上（老吕换账号忘了换图 = 客户付给错的人）。
-     文字账号 + 复制按钮，永远不会过期，也永远和配置一致。
-     以后要贴码，加一张 `site.pay_qr` 就行，不动这里。
-   ========================================================================== */
 
 const { esc } = require('./md');
 const B = require('./billing');
@@ -28,7 +9,6 @@ const CSS = `
 .bg-h1{margin:0 0 8px;font-size:24px;line-height:1.35;letter-spacing:-.01em;color:var(--ink,#14181d)}
 .bg-sub{margin:0 0 24px;font-size:14px;line-height:1.78;color:var(--ink2,#454d57);max-width:38em}
 
-/* ── 价格卡 ─────────────────────────────────────────────────────────── */
 .bg-grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px}
 .bg-card{display:flex;flex-direction:column;background:var(--panel,#fff);border:1px solid var(--line,#dfe3e9);
 border-radius:12px;padding:22px 22px 20px}
@@ -55,11 +35,7 @@ text-decoration:none;cursor:pointer}
 .bg-cta.ghost{background:#fff;color:var(--brand-ink,#1f6ad4)}
 .bg-cta.ghost:hover{background:var(--brand-soft,#eef4fe);color:var(--brand-ink,#1f6ad4)}
 
-/* ── 订单页 ─────────────────────────────────────────────────────────── */
 .bg-order{max-width:640px}
-/* ★ max-width 写在这里而不是行内（2026-12-07）：ordersList 原来用 style=max-width:620px，
-   和 /domains 里 640 的卡片列右边缘差 20px。宽度属于栅格，归 CSS 管；
-   行内宽度一多，改一次要满文件找。 */
 .bg-box{max-width:640px;background:var(--panel,#fff);border:1px solid var(--line,#dfe3e9);
 border-radius:12px;padding:20px 22px;margin:0 0 16px}
 .bg-box h2{margin:0 0 14px;font-size:15px;line-height:1.4;color:var(--ink,#14181d)}
@@ -94,7 +70,6 @@ font:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:0 0 auto}
 .bg-btn:hover{background:var(--brand-ink2,#2a63c9)}
 .bg-btn:disabled{opacity:.55;cursor:not-allowed}
 
-/* ── 状态时间线 ─────────────────────────────────────────────────────── */
 .bg-steps{list-style:none;margin:0;padding:0}
 .bg-step{position:relative;padding:0 0 18px 26px;font-size:13.5px;line-height:1.65;color:var(--ink3,#616a75)}
 .bg-step::before{content:"";position:absolute;left:3px;top:5px;width:9px;height:9px;border-radius:50%;
@@ -130,7 +105,7 @@ function shell(o) {
   };
 }
 
-/* ── 价格页 ─────────────────────────────────────────────────────────────── */
+
 function pricingPage(ctx) {
   const base = ctx.base || '';
   const t = B.priceTable();
@@ -171,11 +146,8 @@ function pricingPage(ctx) {
   });
 }
 
-/* ── 订单页 ─────────────────────────────────────────────────────────────── */
-/* ★ 三种单共用这一页（2026-12-12，P2-2 加了 member）。
-   原来只有 `corp ? 企业站 : 茶博客` 两分，会员单会被写成「茶博客」——
-   读者付 ¥99 买会员，看到的却是"开通茶博客 ¥99/12 个月"，
-   他会以为买错了东西（而且他会去点"取消"）。 */
+
+
 const KIND_NAME = { corp: '企业站', blog: '茶博客', member: '会员' };
 function kindNameOf(o) { return KIND_NAME[String((o && o.kind) || '')] || '茶博客'; }
 
@@ -189,7 +161,7 @@ function orderPage(ctx) {
   const ok = ctx.ok ? `<div class="bg-ok">${esc(ctx.ok)}</div>` : '';
 
   const st = String(o.status);
-  /* 时间线四步：下单 → 付款传图 → 审核 → 开通 */
+  
   const steps = [
     { k: 'created', t: '下单', d: '单号 ' + o.order_no + '，金额 ' + B.yuan(o.amount) },
     { k: 'proof', t: '付款并上传截图', d: o.proof_at ? '已收到凭证（' + String(o.proof_at).slice(0, 16).replace('T', ' ') + '）' : '用支付宝转下面这笔钱，回传截图' },
@@ -202,7 +174,7 @@ function orderPage(ctx) {
     return `<li class="bg-step ${cls}"><b>${esc(s.t)}</b>${esc(s.d)}</li>`;
   }).join('');
 
-  /* 收款信息：只有"待付款/被驳回"才需要他再付 */
+  
   const needPay = st === 'created' || st === 'rejected';
   const payBox = needPay ? `
 <div class="bg-box">
@@ -227,7 +199,7 @@ function orderPage(ctx) {
     忘了填也没关系，把截图传上来，我按时间对。</p>
 </div>` : '';
 
-  /* 传图区 */
+  
   const upBox = (st === 'created' || st === 'rejected') ? `
 <div class="bg-box">
   <h2>付款后，把截图传上来</h2>
@@ -300,7 +272,7 @@ function orderPage(ctx) {
   });
 }
 
-/* ── 我的订单（/domains 里引用）────────────────────────────────────────── */
+
 function ordersList(rows, base) {
   if (!rows.length) return '';
   const trs = rows.map(o => {

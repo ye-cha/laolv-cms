@@ -1,9 +1,5 @@
-/* AUTO-GENERATED from shared/palettes.css (46a6a32d1f46) — 不要直接改这个文件，改 shared/palettes.css 后跑 node shared/gen-css.js */
-/* 由 shared/gen-css.js 生成，不要手改。
-   9 套色系合并成一份：换色只改 <html data-palette="key">，不产生任何网络请求。
-   laolv 是基准色，取值就在 tokens.css / theme.css 的 :root 里，所以这份文件没有它的规则。 */
 
-/* 墨 Ink —— 纸墨底 + 朱砂点缀 + 衬线正文，顶栏与页脚转墨色。 */
+
 [data-palette="ink"]{--bg:        #fdfcfa;
   --panel:     #fffefc;
   --card:      #fffefc;
@@ -83,7 +79,6 @@
 [data-palette="ink"] .article-content{font-size: 11.5pt; line-height: 1.7;}
 }
 
-/* 茶绿 Tea —— 普洱生茶的青绿，配白卡。长文看着最不累。 */
 [data-palette="tea"]{--brand:      #3e7c46;
   --brand-deep: #356e3d;
   --brand-ink:  #2f6b46;
@@ -96,7 +91,6 @@
   --foot-bg:    var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #3e7c46 0%, #5a9c62 46%, #8dc194 100%);}
 
-/* 青碧 Cyan —— 偏冷的青，比蓝安静，适合技术长文与文档型站点。 */
 [data-palette="cyan"]{--brand:      #0e7c86;
   --brand-deep: #0c6f79;
   --brand-ink:  #0b6570;
@@ -109,7 +103,6 @@
   --foot-bg:    var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #0e7c86 0%, #2f9ea8 46%, #7cc8cf 100%);}
 
-/* 琥珀 Amber —— 秋茶与旧纸的暖橙，白天读不刺眼，夜里也不发灰。 */
 [data-palette="amber"]{--brand:      #b45309;
   --brand-deep: #9d4808;
   --brand-ink:  #8a4a08;
@@ -122,7 +115,6 @@
   --foot-bg:    var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #b45309 0%, #d07a25 46%, #e8b478 100%);}
 
-/* 朱红 Crimson —— 正红偏暗，印章色。适合有观点的评论型博客。 */
 [data-palette="crimson"]{--brand:      #c02c38;
   --brand-deep: #a9262f;
   --brand-ink:  #9c2230;
@@ -135,7 +127,6 @@
   --foot-bg:    var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #c02c38 0%, #d95560 46%, #eba7ad 100%);}
 
-/* 紫罗兰 Violet —— 低饱和紫，比蓝多一点个性，仍能撑住正文链接的可读性。 */
 [data-palette="violet"]{--brand:      #6d4bc9;
   --brand-deep: #5f3fb5;
   --brand-ink:  #5b3fb0;
@@ -148,7 +139,6 @@
   --foot-bg:    var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #6d4bc9 0%, #8d72dc 46%, #bdabeb 100%);}
 
-/* 石墨 Slate —— 中性灰蓝，几乎是黑白稿。图片多的站最适合当背景。 */
 [data-palette="slate"]{--brand:      #475569;
   --brand-deep: #3d4a5c;
   --brand-ink:  #334155;
@@ -161,7 +151,6 @@
   --foot-bg:    var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #475569 0%, #6b7b91 46%, #a3aebd 100%);}
 
-/* 暖纸 WarmPaper —— 暖米纸底 + 赭红强调 + 衬线标题（老 octern 的气质感）。 */
 [data-palette="warmpaper"]{--bg:        #FBF8EE;   
   --panel:     #FFFDF7;
   --card:      #FFFDF7;   
@@ -239,7 +228,6 @@
 [data-palette="warmpaper"] .hd-search input:focus::placeholder{color: var(--ink3);}
 [data-palette="warmpaper"] .hd-search button:hover{background: var(--brand-dim); color: var(--brand-ink);}
 
-/* 纸墨 Paper —— 米纸底 + 墨字 + 朱砂点缀。浅色不刺眼，与抗战记忆频道同一套色。 */
 [data-palette="paper"]{--bg:        #faf7f1;
   --panel:     #fffdfa;
   --card:      #fffdfa;

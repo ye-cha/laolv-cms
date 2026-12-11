@@ -86,7 +86,7 @@ function render(src) {
       const buf = [];
       i++;
       while (i < n && !phpTrim(lines[i]).startsWith(FENCE)) { buf.push(lines[i]); i++; }
-      i++;  // 跳过闭合围栏
+      i++;  
       out += '<pre><code>' + esc(buf.join('\n')) + '</code></pre>';
       continue;
     }
@@ -134,7 +134,7 @@ function render(src) {
 
     if (t.includes('|') && i + 1 < n && /^\s*\|?[\s:|-]+\|/.test(lines[i + 1])) {
       const rows = [splitRow(t)];
-      i += 2;   // 跳过表头与分隔行
+      i += 2;   
       while (i < n && phpTrim(lines[i]) !== '' && lines[i].includes('|')) {
         rows.push(splitRow(phpTrim(lines[i])));
         i++;

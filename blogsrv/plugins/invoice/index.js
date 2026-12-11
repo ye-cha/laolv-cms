@@ -1,6 +1,5 @@
 'use strict';
-/* 插件 · 发票助手：把「需要开票」的订单列出来，给一个导出。
-   ★ 开票本身是财务流程，我们只整理数据，不接任何开票系统。 */
+
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 function pending(){
   const S=require('../../lib/shop');

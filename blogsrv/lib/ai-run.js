@@ -1,19 +1,5 @@
 'use strict';
-/* ============================================================================
-   ai-run.js —— AI 内容流水线的命令行入口（2026-12-04）
-   ----------------------------------------------------------------------------
-   ★ 为什么是命令行而不是网页按钮：
-     这条流水线要跑在 cron 上（每天几次、凌晨也要发），
-     做成网页按钮就得有人点 —— 那就不叫"自动更新"了。
-     网页只留两件事：看已发布的、下架。写和发都由这里做。
 
-   用法（node ≥22）：
-     node tools/ai-run.js plan   --weeks 1 [--apply]
-     node tools/ai-run.js list   [--status queued]
-     node tools/ai-run.js run    --limit 2 [--dry]
-     node tools/ai-run.js review [--state pending]
-     node tools/ai-run.js act    --id 3 --action hidden --by laolv
-   ========================================================================== */
 
 const AI = require('../lib/ai-content');
 
@@ -40,8 +26,7 @@ async function main() {
   AI.ensure(d);
 
   if (CMD === 'plan') {
-    /* 不传 --apply 就是**真的**不写库（只算条数与样张）。
-       第一版这里打印了「未写库」却照样 INSERT —— 打印的话和实际动作必须一致。 */
+    
     const apply = has('apply');
     const r = AI.planSeed({ weeks: Number(arg('weeks', 1)) || 1, dry: !apply });
     console.log('选题池' + (apply ? '已写入 ' : '试算（未写库）') + r.n + ' 条（--weeks ' + (arg('weeks', 1)) + '）');
@@ -65,16 +50,14 @@ async function main() {
   if (CMD === 'run') {
     const limit = Math.max(1, Number(arg('limit', 1)) || 1);
     const dry = has('dry');
-    /* --force：忽略"到点没有"。人工补发是真实场景（今天漏了一条、想立刻见效果） */
+    
     const force = has('force');
-    /* ★ 复位僵尸：上一条进程被杀（OOM/重启/Ctrl-C）时，选题永远停在 running，
-       cron 只看 queued ⇒ 那条再也不会被跑，而且不报错。
-       超过 40 分钟还在 running 的，认它已经死了，退回 queued 并在 note 里留痕。 */
+    
     const stale = d.prepare(`UPDATE content_plan
       SET status='queued', note=substr(note || ' | 超时复位 ', 1, 200)
       WHERE status='running' AND started_at<>'' AND started_at < ?`).run(AI.nowBJ(-40 * 60));
     if (stale.changes) console.log('（复位超时占用 ' + stale.changes + ' 条）');
-    /* 只跑"到点了"的；没到点的排进去没意义（真人作息就是错开的） */
+    
     const now = AI.nowBJ();
     const rows = d.prepare(`SELECT p.*, b.subdomain FROM content_plan p JOIN blogs b ON b.id=p.blog_id
       WHERE p.status='queued' AND (?=1 OR p.due_at<=?) ORDER BY p.due_at LIMIT ?`)

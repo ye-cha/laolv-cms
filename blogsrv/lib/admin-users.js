@@ -4,7 +4,7 @@ const { esc, icon, notice } = require('./admin');
 
 const ACC = (process.env.ACCOUNTD || 'http://127.0.0.1:3200').replace(/\/$/, '');
 const TIMEOUT = Number(process.env.ACC_TIMEOUT_MS || 1500);
-const TIME = require('./time');        // unix 秒 → 北京时间（唯一真源）
+const TIME = require('./time');        
 
 const ROLES = [
   { key: 'admin', name: '超级管理员', desc: '全部权限，含装/卸模块、管用户、改设置' },
@@ -14,7 +14,7 @@ const ROLES = [
 ];
 const ROLE_LABEL = Object.fromEntries(ROLES.map(r => [r.key, r.name]));
 
-let ACC_MODE = null;        // null | 'raw' | 'strip'
+let ACC_MODE = null;        
 
 function accCandidates(path) {
   const p = String(path || '');
@@ -60,7 +60,7 @@ async function acc(cookie, method, path, body) {
         r = one;
         break;
       }
-      r = one;   // 全 404 时留最后一个，下面报"没有这个接口"
+      r = one;   
     }
   }
 
@@ -76,7 +76,7 @@ async function acc(cookie, method, path, body) {
 
 
 async function fetchUsers(cookie, q) {
-  /* ★ 独立站（AUTH_LOCAL=1）：用户在本库，不问账号中心。 */
+  
   if (String(process.env.AUTH_LOCAL || '') === '1') {
     return require('./admin-users-local').fetchUsers(cookie, q);
   }
@@ -89,7 +89,7 @@ async function fetchUsers(cookie, q) {
 }
 
 async function act(cookie, form) {
-  /* ★ 同上：所有用户操作写本库。form.meId 用来拦"删除自己"。 */
+  
   if (String(process.env.AUTH_LOCAL || '') === '1') {
     return require('./admin-users-local').act(cookie, form);
   }
@@ -128,8 +128,7 @@ async function act(cookie, form) {
     return r.password
       ? {
         ok: true, msg: `已创建，初始密码只显示这一次：${r.password}`, strong: true,
-        /* ★ P0-12：把口令本身也带出来，装站向导要在"装好了"那屏显示一次。
-           原来只有 msg 里有，调用方 parse 字符串取密码 —— 那种写法迟早出错。 */
+        
         password: r.password, mustChangePw: r.mustChangePw !== false,
       }
       : { ok: true, msg: '已创建', mustChangePw: false };
@@ -143,8 +142,7 @@ function pick(r, okMsg) {
 }
 
 
-/* ★ 直接用 TIME.fromSec，不要自己 new Date(ts*1000).toISOString() ——
-   那得到的是 UTC 时间（容器跑 UTC），后台显示会少 8 小时。 */
+
 function fmtTs(ts) {
   return TIME.fromSec(ts);
 }
@@ -163,7 +161,7 @@ function actForm(op, fields, label, cls) {
   </form>`;
 }
 
-/** 「现在确认」按钮：走一遍 WebAuthn 验证，成功后有 5 分钟窗口 */
+
 function gateScript() {
   return `
 <script>
@@ -221,17 +219,7 @@ function gateScript() {
 </script>`;
 }
 
-/**
- * 单个用户的操作页（/admin/users/:id）。
- *
- * 为什么单独一页而不是列表里的浮层：
- *   改角色、重置密码、删除用户这三件事各要填字段。塞进列表的 `<details>` 浮层里
- *   会同时存在 21 个浮层，点开一个盖住三行，滚动一下就跑，保存后整页刷新又丢了位置。
- *   规范 §4.1 写的是：≥3 个字段或分几步填 → 独立页面（与 WordPress 的 user-edit.php 同款）。
- *
- * 数据从哪来：accountd 只提供"列表"，没有"按 id 取一个"。一页最多几十个账号，
- * 取全量再挑一个，比为拿一个字段新开一个接口划算（返回的数据完全一样）。
- */
+
 function userPage(ctx, id) {
   const list = ctx.userList || { ok: false, err: '没取到数据' };
   if (!list.ok) {
@@ -424,14 +412,7 @@ ${notice('err', list.err || '取不到用户列表')}
       : (disabled ? actForm('enable', { id: u.id }, '启用', 'abtn abtn-ghost abtn-sm')
         : actForm('disable', { id: u.id }, '停用', 'abtn abtn-ghost abtn-sm'));
 
-    /* 「更多」浮层 → 一个「编辑」链接（去 /admin/users/:id 独立页）。
-     *
-     * 老吕 2026-11-25：「后台所有的操作方式统一。」
-     * 这里原来是 `<details>` + position:absolute 的浮层，一页 21 个；
-     * 罗列的是改角色 / 重置密码 / 删除用户 —— 每样都要填字段。
-     * 按后台规范 §4.1：≥3 个字段或分几步填的动作走独立页面。
-     * 列表里只留「一个动作一个按钮」（通过 / 驳回 / 停用 / 启用），
-     * 要填东西的统一进详情页。 */
+    
     const more = `<a class="abtn abtn-ghost abtn-sm" href="/admin/users/${u.id}">编辑</a>`;
 
     return `<tr>
@@ -455,13 +436,7 @@ ${notice('err', list.err || '取不到用户列表')}
     论坛页脚把发过言的那些叫「参与者」，那个数只会 ≤ 这里的总数（有人注册了还没说话）。
   </p>`;
 
-  /* 设备管控开着的时候，这一页的操作（改角色 / 停用 / 删除）都要过 L3 —— 现场按一次指纹。
-   *
-   * 但表单是普通的 POST，遇到 403 会整页跳回来只显示一句"需要按一下指纹"，
-   * 而页面上根本没有按的地方 —— 那等于把这一页弄坏了。
-   * 所以在页面顶部给一个「现在确认」：验证一次，后面 5 分钟内所有敏感操作直接过。
-   *
-   * 判据来自 accountd 的 /api/device/state 里的 enforce（真源在那边，不在前端猜）。 */
+  
   const devRaw = (ctx.deviceState && ctx.deviceState.ok) ? ctx.deviceState.state : null;
   const devEnforce = !!(devRaw && devRaw.enforce);
   const devList = ((devRaw && devRaw.devices) || []).filter(d => !d.revoked);

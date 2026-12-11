@@ -1,38 +1,9 @@
 'use strict';
-/* ============================================================================
-   企业站 · 主题总览与演示（2026-12-04）
-   ----------------------------------------------------------------------------
-   老吕：「参考 chinacss，做企业的主页，各个主题进入演示界面」
 
-   chinacss 的做法值得学的只有版式：Hero（一句话+两个按钮）→ 模板库（卡片网格，
-   每张卡是"图标 + 名字 + 适用场景 + 预览入口"）→ 特性区。它的视觉是通用 SaaS 白，
-   那是它没有品牌；后月有 —— 所以版式照抄结构，颜色用后月自己的米纸/墨/朱砂。
-
-   ★ 为什么单独一个文件，不塞进 corp-views.js：
-     corp-views 是**所有企业主题共用的渲染层**，它输出的每个字节都会进入五套主题的
-     页面。这个总览页不属于任何一套主题（它正是用来选主题的），
-     放进去会让五个主题都背一份用不上的代码。
-
-   ★ 为什么用 `dm-` 前缀而不是 `c-`：
-     五套主题各占一个类名前缀（c- / sj- / hj- / ys- / zs-），一条规则匹配不到别人的 DOM。
-     总览页用第六个前缀，保证它既不吃主题的规则，也不被主题的规则吃到。
-     只借用主题的**颜色变量**（--ink / --brand / --line 那一套），那是共用契约。
-
-   ★ 演示怎么做到"真的在跑这台站"：
-     不另做静态快照。`/demo/<key>/` 走的是**同一条渲染链**（corp-views），
-     `ctx.layout` 换成那套主题，所以演示页里的内容、导航、询盘表单全是真的。
-     代价是"演示"与"正式"共用同一批数据 —— 这恰好是要的效果：
-     客户看到的就是换成这套主题后、他自己的站会变成什么样子。
-   ========================================================================== */
 
 const CT = require('./corp-theme');
 
-/* ── 每套主题补两条元数据 ────────────────────────────────────────────────
- * THEMES 里已有 name / en / desc / swatch（后台主题页在用，是唯一真源）。
- * 这里只补**总览页才需要**的两项：一个图标、一句"什么时候选它"。
- * ★ 不写进 THEMES：后台主题卡片用不着图标，而且两边都写必然不一致。
- * ★ 键必须与 THEMES 的 key 完全一致，缺了用兜底，不会白屏。
- */
+
 const EXTRA = {
   corp: {
     icon: '🍃',
@@ -69,17 +40,12 @@ function metaOf(t) {
   };
 }
 
-/* 演示路径。唯一实现 —— 链接、提示条、卡片按钮全走这里，
- * 免得"某个地方少写一个斜杠"导致 301 再跳一次（实测过一次，很难看出差别）。 */
+
 const demoUrl = (key) => '/demo/' + encodeURIComponent(key) + '/';
 
-/* ── 总览页样式 ──────────────────────────────────────────────────────────
- * 全部 `dm-` 前缀。取色一律走 CSS 变量（corp 主题已经定义好那套），
- * 不写死十六进制 —— 否则老板换色板时这个页面不跟着变。
- */
+
 const CSS_TEXT = `
 .dm-wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-/* ── 首屏 ── */
 .dm-hero{padding:72px 0 44px;border-bottom:1px solid var(--line)}
 .dm-kicker{display:inline-block;font-size:13px;letter-spacing:.14em;color:var(--brand);border:1px solid var(--brand-line);border-radius:999px;padding:5px 14px;margin-bottom:20px}
 .dm-h1{font-size:clamp(30px,4.6vw,52px);line-height:1.18;letter-spacing:-.02em;margin:0 0 18px;color:var(--ink)}
@@ -93,7 +59,6 @@ const CSS_TEXT = `
 .dm-btn-ghost:hover{border-color:var(--brand);color:var(--brand)}
 .dm-note{margin-top:16px;font-size:13px;color:var(--ink3)}
 
-/* ── 主题网格 ── */
 .dm-sec{padding:56px 0}
 .dm-sec-hd{margin-bottom:30px}
 .dm-h2{font-size:clamp(21px,2.4vw,28px);margin:0 0 8px;color:var(--ink)}
@@ -114,13 +79,11 @@ const CSS_TEXT = `
 .dm-go span{transition:transform .18s}
 .dm-go:hover span{transform:translateX(3px)}
 
-/* ── 特性 ── */
 .dm-feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
 .dm-f{background:var(--box);border:1px solid var(--line2);border-radius:10px;padding:20px}
 .dm-f b{display:block;font-size:15px;color:var(--ink);margin-bottom:7px}
 .dm-f p{margin:0;font-size:13.6px;line-height:1.7;color:var(--ink2)}
 
-/* ── 移动端 ── */
 @media(max-width:640px){
   .dm-hero{padding:44px 0 32px}
   .dm-sec{padding:38px 0}
@@ -129,40 +92,23 @@ const CSS_TEXT = `
 }
 `;
 
-/* ── 演示页里的站内链接要带上主题前缀 ────────────────────────────────────
- * 主题的 views.js 输出的是正式站路径（`/product/xx.html`）。演示页原样输出的话，
- * 访客点"产品"就悄悄跳回**库里那套主题**了 —— 看着像"点一下就走样"。
- * 这里把站内页面链接改写成 `/demo/<key>/...`，内页于是也留在演示主题里。
- *
- * ★ 只改 href，**不改 action**：表单提交走的是另一条路（见下面的拦截脚本），
- *   把 action 也改掉等于让它打到 `/demo/<key>/inquiry`，
- *   那仍然会进真实收件箱 —— 改了个假地址反而更难查。
- * ★ 白名单式排除：资源、接口、已经是 demo 的、锚点，一律不动。
- *   漏排除主题 CSS 会让整页没样式；漏排除 uploads 会让图片全挂。
- */
+
 const SKIP_PREFIX = ['/theme', '/uploads/', '/static/', '/prod/', '/favicon',
   '/apple-touch', '/site.webmanifest', '/robots.txt', '/sitemap', '/account-api', '/admin'];
 
 function rebase(html, key) {
   const base = '/demo/' + encodeURIComponent(key);
   return String(html || '').replace(/href="(\/[^"]*)"/g, (m, p) => {
-    /* ★ `/demo` 与 `/demo/` 都要排除。只写 '/demo/' 时，裸的 `/demo`
-     *   会因为 startsWith('/demo/') 为假而被改写成 `/demo/<key>/demo`
-     *   —— 一条点出去 404 的链接（实测过，很容易漏）。 */
+    
     if (p === '/demo' || p.startsWith('/demo/')) return m;
     if (p === '/') return `href="${base}/"`;
     for (const s of SKIP_PREFIX) if (p === s || p.startsWith(s)) return m;
-    /* 带协议的、锚点、mailto/tel 都不以 / 开头，进不来；这里只剩站内绝对路径 */
+    
     return `href="${base}${p}"`;
   });
 }
 
-/* ── 拦掉演示页的表单提交 ────────────────────────────────────────────────
- * ★ 这是必须的，不是"顺手加一下"：演示页用的就是正式站的询盘表单，
- *   不拦，任何人点进来填一遍就会在后台收件箱里留一条假线索，
- *   而老板会当成真实客户去回访 —— 比页面难看严重得多。
- * 用捕获阶段拦截，比给每个 form 挂 onsubmit 稳（表单可能是主题动态渲染的）。
- */
+
 const GUARD = `<script>(function(){
 document.addEventListener('submit',function(e){
   var f=e.target;
@@ -172,13 +118,7 @@ document.addEventListener('submit',function(e){
 },true);
 })();</script>`;
 
-/* ── 演示提示条 ──────────────────────────────────────────────────────────
- * ★ 必须有：否则访客点进演示页后不知道自己在看"样板间"，
- *   会以为自己把正式站弄坏了；也回不到主题列表。
- * ★ 用 fixed 悬浮而不是插进页面顶部：演示页的骨架来自主题本身
- *   （bare:true，各主题自己的 header），插进去会把某个主题的排版顶歪。
- *   悬浮层不影响任何主题的布局计算。
- */
+
 function bar(activeKey) {
   const items = CT.THEMES.map(t => {
     const m = metaOf(t);
@@ -199,7 +139,7 @@ function bar(activeKey) {
 .dm-bar-t.on{background:#fff;color:#1c1a16;border-color:#fff;font-weight:600}
 .dm-bar-back{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.3);padding:5px 13px;border-radius:6px;white-space:nowrap}
 .dm-bar-back:hover{background:rgba(255,255,255,.14)}
-/* 给提示条留出高度，别压住页面最后的页脚 */
+
 body{padding-bottom:58px}
 @media(max-width:640px){
   .dm-bar{padding:8px 10px;gap:8px}
@@ -215,12 +155,7 @@ body{padding-bottom:58px}
 </div>`;
 }
 
-/* ── 总览页 ──────────────────────────────────────────────────────────────
- * 返回结构与其它 corp 页面一致（body/bare/pageType/...），由 server.js 用
- * L.page 包壳。bare:true 表示"我自己给完整骨架"，与 defHome 的做法一致。
- * ★ 不调用 head/foot：那两件是主题的页头页脚，本页不属于任何主题，
- *   借用它们会把某一套主题的导航带到"选主题"的页面上（自我指涉）。
- */
+
 function indexPage(ctx) {
   const themes = CT.THEMES.map(metaOf);
   const cur = CT.current();
@@ -290,8 +225,7 @@ ${cards}
     bare: true,
     noSide: true,
     title: '企业站主题 · 五套可选',
-    /* ★ 演示页的 SEO 描述也不带品牌（2026-12-07 老吕第 3 条）：
-       这是**主题演示**，不是某家公司的宣传页。 */
+    
     desc: '企业站提供五套独立主题：森林茶、素笺、货架、夜山、朱砂。同一后台维护内容，换主题只换外观。',
     pageType: 'corp-demo-index',
     canonical: (ctx && ctx.origin ? ctx.origin : '') + '/demo',

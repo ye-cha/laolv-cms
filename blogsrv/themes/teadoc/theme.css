@@ -1,49 +1,7 @@
-/* ============================================================================
-   teadoc · 文档站版式（2026-11-26 全部重写）
-   ----------------------------------------------------------------------------
-   ★★ 这一版的每一条数值都是老站 xuecha.org **实测出来的计算样式**，
-      不是"看着像"估的。量法：Playwright 打开老站，1440×1000 视口，
-      逐选择器取 getComputedStyle + getBoundingClientRect，
-      结果存在 tmp/old-style.json / old-art-style.json / old-home-docs.json。
 
-   ★★ 上一版为什么"都不对"（老吕原话）：
-      我按"中文排版规范"替老站做了决定 —— 正文 15.8px/1.98 被我"纠正"成
-      17px/1.78、不限宽被我"纠正"成 38em、容器 1120 被我"放大"到 1320、
-      hero 的左右布局被我"重设计"成居中 logo 在上、60px 标题被我压到 40px。
-      每一条单看都有道理，合起来就不是老站了。
-      **这一版不再替老站做决定。**
-
-   ── 老站实测骨架（1440 视口）──
-   页头    高 61（min-height 60 + 1px 线），背景 --card #F7FAF2，sticky + blur
-            内层 max-width 1280 / padding 0 24 / gap 12
-            站名 17/700，导航 14.5/500 药丸(7×13, 999, 当前项 #E4F1DF)，
-            搜索 药丸(4/6/4/15, 底 #E4ECDC)，input 13.5/150px
-   首页    layout 全宽（max-width none / padding 0）
-            hero   padding 110/20/150，text-align LEFT，高 700
-                   container max-width 1200 / flex row / gap 44 / space-between
-                   文字列 max-width 600（左）· logo 300×300（右）
-                   徽章 13/6×18 · 标题 60/800/lh72/ls1 · 描述 19.2/lh33.6/mb38
-                   按钮 12×30/16/600/药丸，两个都是实心绿
-            特性   max-width 940 / padding 0 22 / 3 列 gap 20
-                   卡片 26×24/圆角16/card 底 / 标题 16.5/700 / 描述 13.5/lh24.3
-            目录   section padding 56/22/40 · inner max-width 940 / padding 26/28
-                   grid 240px 608px / gap 34
-                   左树：标题 15/800 · 分类 14/700 · 计数 11.5 药丸 · 叶子 13.4
-                   右列：序号 12.5/30px 宽 · 标题 15.5/600 · 元信息 11.6
-   文章页  layout grid 268 / 1fr / 320 · gap 40 · padding 30/0/40 · max-width none
-            左树 ln-title 12.5/800 · ln-cap 15/400 · ln-item 13(3×10×3×14, 圆角8)
-            正文 标题 40/700/lh50 · meta 14 · 正文 15.8/lh 1.98/不限宽
-                 h2 23/700 下划线 · h3 18.5/700 · p margin 16.59
-            右栏 目录 13.2 / 不吸顶
-            上下篇 12×15 / 圆角12 / 底 #E4ECDC
-   页脚    底 #E4ECDC · 内层 max-width 1120 / padding 22/22/24 · 链接 13
-
-   ★ 色系仍是参数（themes/palettes/ 下各 css 覆盖 --brand*），
-     但本文件的基准色就是老站青竹绿 --accent #337A4E。
-   ============================================================================ */
 
 :root {
-  /* ── 版式尺寸（老站令牌，原样保留）── */
+  
   --wide-w: 1120px;
   --nav-h: 62px;
 
@@ -56,19 +14,13 @@
   --font-sans: -apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
   --font-mono: ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
 
-  /* ★★ 这里**不许写任何具体色值**（2026-11-27）：
-     第一版我把老站的青竹绿（--bg #EDF2E6 / --accent #337A4E / --card #F7FAF2…）
-     整套写死在这个 :root 里。后果是九套色系换了 --brand，
-     而我这套名字一个都没动 —— 换色等于没换（老吕：「九个色系没有真正改好」）。
-     现在色值全部交给 tokens.css（基准）+ palettes.css（九套），
-     下面「色系接线」把老站命名接到平台 token 上。
-     学茶网的青竹绿纸感由 `html[data-palette="tea"]` 承载（默认色系）。 */
+  
 
-  /* 状态色：与色系无关（成功/警告/危险在九套里都该是这几个） */
+  
   --ok: #2F7A4A;
   --warn: #9A6B12;
   --danger: #A63A2E;
-  /* 暖色块（段评引用等）跟随色系里的 warm 族；没定义时退回浅米 */
+  
   --warm: var(--warm, #F6EED7);
   --warm-dim: var(--warm-dim, #FBF7EB);
   --warm-line: var(--warm-line, #E4DBC0);
@@ -79,12 +31,12 @@
   --shadow-md: 0 4px 18px rgba(28, 52, 33, .08);
   --shadow-lg: 0 14px 38px rgba(28, 52, 33, .13);
 
-  /* 页头/页脚：都从 --card 派生（老站页头就是 card 底，不用色系的 --head-bg） */
+  
   --header-bg: var(--card);
   --head-bg: var(--card);
   --foot-bg: var(--bg-soft);
 
-  /* shell 用的量：页头 1280 / 内容 1120 */
+  
   --wrap: 1280px;
   --pad: 24px;
   --hd: 60px;
@@ -95,26 +47,8 @@
   --side-r-w: 320px;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   色系接线（2026-11-27 第三次修正 —— 「九个色系没有真正改好」的根因）
-   ----------------------------------------------------------------------------
-   ★★ 原因：老站 teadoc 用的是**第三套变量名**（--accent / --fg / --text /
-      --card / --border），而平台的九套色系只覆盖 `--brand* / --ink* / --bg /
-      --panel / --box / --line`。
-      我在上面 :root 里把老站那套**写死成了青竹绿的具体色值** →
-      换色系时 --brand 变了、我这套一个字都没动。
-      实测：切到 ink（墨）时 --brand=#a63a2b，而 --accent 仍是 #337A4E，
-      整页除了少数用 --brand 的地方，**看不出任何变化**。
-
-   ★ 修法：把老站那套名字**映射到平台 token**。
-      以后换色系，--brand 变 → --accent 跟着变；--ink 变 → --fg/--text 跟着变。
-      **不要在这里写具体色值**，否则又是一次"写了但不变"。
-
-   ★ 纸感归属：tea 色系 = 学茶网的默认视觉，下面单独给它一套青竹绿纸感
-      （老站原值）。其余 8 套跟随平台各自的纸感。
-   ══════════════════════════════════════════════════════════════════════════ */
 :root {
-  /* 强调色族（老站名字 ← 平台 token） */
+  
   --accent:        var(--brand);
   --accent-deep:   var(--brand-deep);
   --accent-strong: var(--brand-ink);
@@ -122,13 +56,13 @@
   --accent-faint:  var(--brand-dim2);
   --accent-glow:   color-mix(in srgb, var(--brand) 15%, transparent);
 
-  /* 文字族 */
+  
   --fg:          var(--ink);
   --text:        var(--ink2);
   --text-soft:   var(--ink3);
   --text-faint:  var(--ink4);
 
-  /* 面与线 */
+  
   --card:          var(--panel);
   --card-soft:     var(--box);
   --bg-soft:       var(--box);
@@ -138,19 +72,9 @@
   --line-3:        var(--line3);
 }
 
-/* tea 色系 = 学茶网的默认视觉（老站青竹绿，原值）。
-   ★ 为什么单独给 tea 写这套：平台的 tea 色系只定义了 --brand（#3e7c46），
-     纸色走的是 tokens 基准的纯白 #ffffff。而老站的纸是青竹绿 #EDF2E6、
-     卡片是暖白 #F7FAF2 —— 这层"纸感"是学茶网视觉的一半，不能丢。
-   ★ 只挂在 [data-palette="tea"] 上，不碰共用 palettes 文件，
-     所以 laolv 等其它站选 tea 时不受影响。 */
 html[data-palette="tea"] {
-  /* ★ 老站的 brand 派生态是**实色**（--accent-soft #E4F1DF / --accent-faint #D9EBD3），
-     平台 tea 色系用的是 rgba(62,124,70,.08/.15)。
-     半透明叠在 card 底上 ≈ #F0F5EE，与老站 #E4F1DF 差一眼能看出来（chip 底色偏白）。
-     tea 是学茶网的默认视觉，这里补回老站实色。 */
-  /* 强调色也用老站原值 #337A4E（平台 tea 是 #3e7c46，差一档明度）。
-     学茶网就是老站搬家，色号跟老站一致最省事，也不会与"青竹绿"的整体观感打架。 */
+  
+  
   --brand:      #337A4E;
   --brand-deep: #2A6840;
   --brand-ink:  #245836;
@@ -166,18 +90,7 @@ html[data-palette="tea"] {
   --line:      #DCE6D1;
   --line-dot:  #C2D2B6;
   --box-line:  #D6E2CC;
-  /* ★★ 2026-11-27 第四次修正：恢复老站原色（老吕：「要丑很多」）。
-     上一轮我为了满足 WCAG AA，把 --ink3 从 #64735A 调到 #5C6A53、
-     --ink4 从 #8FA183 提到 #5C6A53（大幅加深）。结果是：
-       · 序号、计数、日期、标签这些**辅助小字**全变成深灰，页面发闷
-       · 老站那层"淡雅的次级信息"没了，整页的层次只剩黑和更黑
-     现在恢复老站值：
-       --ink3 #64735A  在 card(#F7FAF2) 上 4.77:1 ✓ 仍然达标（正文/摘要用它）
-       --ink4 #8FA183  在 card 上 2.6:1  —— 只用于**序号 / 计数 / 占位符**
-                        这类非信息性小字。老站就是这个取值；
-                        硬提到 4.5:1 会把它们画成和正文一样的黑，反而更难看。
-     ★ 判据：可读性的下限不是"所有字都 4.5:1"，而是**承载信息的字**要 4.5:1。
-       序号「01」不承载信息（它只是位置提示），摘要承载信息。 */
+  
   --ink:       #2B3627;
   --ink2:      #3E4C38;
   --ink3:      #64735A;
@@ -186,18 +99,11 @@ html[data-palette="tea"] {
   --line3:     #EBF2E4;
 }
 
-/* ── 基础 ──────────────────────────────────────────────────────────────── */
-/* ★★ box-sizing 必须全局 border-box（2026-11-26 踩）：
-   老站有 `*{box-sizing:border-box}`，我没有。后果是所有"宽度差一点点"：
-   页头内层 1280 实测成 1328（+padding 48）、features 940 成 996（+44）、
-   文档区 940 成 996、页脚 1120 成 1164……差值都精确等于 padding×2。
-   这类错很难从"看着不对"反推，只有逐项量宽度才看得出来。 */
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
-  /* ★ 老站：min-height 100vh + flex column —— 内容不足一屏时（如空搜索结果）
-     页脚贴底而不是浮在页面中间。 */
+  
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -205,49 +111,22 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   font-size: 15px;
-  /* 老站 body 实测 15px / 27.75px = 1.85。我先前写 1.8（27px），
-     卡片内所有行高都跟着差 0.75px，几十行累积起来就有肉眼可见的差异。 */
+  
   line-height: 1.85;
   -webkit-font-smoothing: antialiased;
-  /* 铁律 10：页面不许有可见滚动条，但必须还能滚 */
+  
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   [hidden] 必须真的隐藏（2026-11-27 补 —— 老吕报「评论昵称上面多了一个 ×」）
-   ----------------------------------------------------------------------------
-   `hidden` 属性的效果来自浏览器**默认样式** `[hidden]{display:none}`，
-   而默认样式的优先级最低 —— **任何作者写的 display 都会盖掉它**。
-
-   于是评论表单里这一条：
-       <div class="cm-replying" id="cmReplying" hidden>
-         <span>正在回复…</span><button class="cm-cancel">×</button>
-       </div>
-   我给它写了 `.cm-replying { display: flex }`，`hidden` 就失效了 →
-   表单上方常显一条**灰底、带一个 × 的横条**，压在昵称输入框上面，
-   点了 × 也关不掉（JS 只是加 hidden 属性，照样被 display 压住）。
-
-   ★★ 同一个坑 2026-11-22 在 laolv 主题踩过一次，注释都写在那边第 162 行了
-      （"用户看到的就是一条不能输入、带个叉的怪条子"）——
-      我重写 teadoc 的评论样式时没把这条兜底带过来。
-      **教训：跨主题移植样式，必须连"防御性兜底规则"一起搬，不能只搬视觉部分。**
-
-   全站补一条兜底：以后谁再写 `class="x" hidden` 又给 .x 设 display，都不会失效。
-   !important 是必须的 —— 普通声明压不住后面那些带 display 的类规则。
-   ══════════════════════════════════════════════════════════════════════════ */
 [hidden] { display: none !important; }
-/* flex column 下主体要吃掉剩余高度。
-   ★★ 必须写 width:100%（2026-11-26 踩）：
-     `.wrap` 有 `margin: 0 auto`，而**flex 项上的 auto 外边距会取消 stretch**，
-     元素缩成 fit-content 并居中 —— hero 从 1757 宽变成 984 居中，
-     整页骨架塌掉。width:100% 让它重新占满（max-width 仍然管上限）。 */
+
 body > .wrap, body > main, body > .article-wrap, body > .home {
   flex: 1 0 auto;
   width: 100%;
   min-width: 0;
-  /* margin-inline auto 交给 max-width 去居中，不再靠 flex 的 auto 外边距 */
+  
   margin-left: 0;
   margin-right: 0;
 }
@@ -255,16 +134,8 @@ body > .wrap, body > main, body > .article-wrap, body > .home {
 a { color: var(--accent); text-decoration: none; }
 img { max-width: 100%; height: auto; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   页头：把共享外壳（深色 .sh-hd）改成老站的浅色文档页头
-   ----------------------------------------------------------------------------
-   ★ 为什么不改 shared/shell.css：那是七站共用的深色门户外壳，
-     laolv / 论坛 / 源码站靠它统一。学茶网是文档站，页头是浅色 ——
-     差别在"设计"而不只是"配色"，所以在版式里覆盖，壳保持原样。
-   ★ 只覆盖视觉，不动 DOM：shell 给了 slots.left，本站导航塞在里面。
-   ══════════════════════════════════════════════════════════════════════════ */
 .sh-hd {
-  /* 老站实测是不透明 --card（不是 82% 半透明：计算值 rgb(247,250,242)） */
+  
   background: var(--card);
   border-bottom: 1px solid var(--line);
   box-shadow: none;
@@ -276,24 +147,17 @@ img { max-width: 100%; height: auto; }
   height: 60px;
   padding: 0 24px;
   gap: 12px;
-  /* 老站是 flex，不是 grid：品牌 | 导航(flex:1) | 搜索 | 语言 */
+  
   display: flex;
   align-items: center;
 }
 .sh-hd-l {
   flex: 1 1 auto;
-  /* ★ 老站实测：品牌右边缘 302、导航起点 314 → gap 12（不是 CSS 源码里写的 26，
-     那条被后面的规则盖掉了。以**计算值**为准）。 */
+  
   gap: 12px;
   min-width: 0;
 }
 
-/* 品牌：36px logo + 站名。
-   ★ 字号/字重写在 span 上，不写在 a 上 —— 老站 `.docs-brand`(a) 实测是
-     继承 body 的 15/400，17px/700 在 `.docs-brand-name`(span) 身上。
-     写在 a 上会让 logo 也继承 17/700（img 无所谓，但对比时对不上）。 */
-/* 显式写 15/400 覆盖 shell 的 `.sh-brand{font-size:16.5;font-weight:700}`：
-   老站 a 上是继承 body 的 15/400，17/700 只在 span 上。 */
 .sh-brand { color: var(--fg); font-size: 15px; font-weight: 400; gap: 10px; }
 .sh-brand:hover { opacity: 1; color: var(--accent-strong); }
 .sh-mark {
@@ -304,7 +168,6 @@ img { max-width: 100%; height: auto; }
 }
 .sh-name { font-size: 17px; font-weight: 700; letter-spacing: normal; white-space: nowrap; color: var(--fg); }
 
-/* 本站导航：药丸按钮，当前项浅绿底 */
 .sh-site-nav {
   display: flex;
   align-items: center;
@@ -325,17 +188,13 @@ img { max-width: 100%; height: auto; }
 }
 .sh-site-nav-i:hover { color: var(--accent); background: var(--accent-soft); }
 .sh-site-nav-i.on {
-  /* accent-deep 而非 accent：#337A4E 压在 #E4F1DF 上只有 4.45:1，
-     差 0.05 不达 AA；--accent-deep #2A6840 是 5.4:1。 */
+  
   color: var(--accent-deep);
   background: var(--accent-soft);
   font-weight: 700;
   border-bottom: 0;
 }
 
-/* 搜索：药丸，浅底。
-   ★ 必须显式推翻 shell 的 `width: min(320px,32vw); margin:0 auto; height:34px`
-     —— 那是深色门户里"居中定宽搜索条"的设计，文档站是"跟着内容走的药丸"。 */
 .sh-search {
   flex: 0 0 auto;
   width: auto;
@@ -351,12 +210,11 @@ img { max-width: 100%; height: auto; }
 .sh-search:hover { border-color: var(--border-strong); }
 .sh-search:focus-within { background: #fff; border-color: var(--accent); }
 .sh-search input {
-  /* 老站实测：色 --fg / 13.5px / 高 29 / padding 7px 12px / 宽 150 */
+  
   color: var(--fg);
   font-size: 13.5px;
   line-height: 15px;
-  /* ★ flex:0 0 150px 与 height:29px 都要显式写：
-     shell 给它 `flex:1 1 auto; height:100%`，只写 width 会被拉满（实测 267）。 */
+  
   flex: 0 0 150px;
   width: 150px;
   height: 29px;
@@ -369,7 +227,6 @@ img { max-width: 100%; height: auto; }
 .sh-search button:hover { color: var(--accent); background: transparent; }
 .sh-search:focus-within button { color: var(--accent); }
 
-/* 右侧动作（语言 / 登录）：浅底上要深字 */
 .sh-acts { gap: 6px; }
 .sh-acts .sh-login {
   color: var(--text-soft);
@@ -390,34 +247,23 @@ img { max-width: 100%; height: auto; }
 .sh-lang-menu a:hover { background: var(--accent-soft); color: var(--accent); }
 .sh-lang-menu a.on { color: var(--accent); background: var(--accent-soft); }
 
-/* 手机三横按钮也要在浅底上可见 */
 .wap-nav-btn { color: var(--text-soft); }
 .wap-nav-btn:hover { background: var(--accent-soft); color: var(--accent); }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   首页：hero（左右布局）
-   ══════════════════════════════════════════════════════════════════════════ */
 .wrap.nowrap { display: block; max-width: 100%; padding: 0; }
-/* 首页 / 文章页的 layout 都是全宽（老站 max-width: none） */
+
 .main { min-width: 0; max-width: 100%; }
 
 .home { max-width: none; margin: 0 auto; }
 
-/* ── hero：左文字 + 右 logo ──
-   老站：padding 110/20/150，text-align LEFT，总高 700 */
 .hero-section {
   position: relative;
   text-align: left;
   padding: 110px 20px 150px;
   overflow: hidden;
-  /* 老站 hero 有自己的底色（实测 srgb .8856/.9208/.8662 = #E2EBDD，
-     是 color-mix 的结果，数值与我这里一致），比页面底色 --bg 略深一档。 */
+  
   background: #E2EBDD;
-  /* ★★★ 老站写的是 `min-height: 70vh`，**不是 700px**（2026-11-26 二次修正）。
-     我先前在 1440×1000 视口量到 700px 就写死了 700px —— 那是 70vh 恰好等于 700
-     的巧合。老吕的窗口是 1757×761，70vh=533、内容撑到 606，而我的固定 700px
-     把 hero 顶到 700（占视口 92%），把三个特性卡整块挤出了首屏。
-     **凡是"量到一个像素值"的地方，都要问一句：它是不是视口/字号的函数。** */
+  
   min-height: 70vh;
 }
 .hero-container {
@@ -428,19 +274,19 @@ img { max-width: 100%; height: auto; }
   gap: 44px;
   max-width: 1200px;
   margin: 0 auto;
-  /* 老站实测 padding-top: 30px */
+  
   padding-top: 30px;
   position: relative;
   z-index: 1;
 }
 .hero-content { order: 1; max-width: 600px; min-width: 0; }
 .hero-text { width: 100%; }
-/* logo 在右：300×300，不加圆角（老站 border-radius: 0） */
+
 .hero-logo { order: 2; display: inline-flex; margin-bottom: 16px; flex: none; }
 .hero-logo .logo-image,
 .hero-logo img {
   width: 300px; height: 300px;
-  /* ★ max-width:none：上面 `img{max-width:100%}` 会把 300 压成父宽（实测成 100%） */
+  
   max-width: none;
   object-fit: contain;
   border-radius: 0;
@@ -455,14 +301,10 @@ img { max-width: 100%; height: auto; }
   border-radius: 999px;
   padding: 6px 18px;
   margin-bottom: 18px;
-  /* ★ 老站这里是 letter-spacing: 2px，但那是**拉丁字母**的排版习惯。
-     汉字是等宽墨块，"文档 v1 · 持续更新" 拉开 2px 后每个字都成了孤岛，
-     读起来是"文 档 　v 1 …"而不是一句话。
-     §10.3：汉字不加字距，上限 0.02em（13px × 0.02 = 0.26px）。
-     这里取 0.02em，保留一点呼吸感但不拆字。 */
+  
   letter-spacing: .02em;
 }
-/* 标题：60px / 800 / 行高 72 / 字距 1px —— 老站原值 */
+
 .hero-title {
   font-size: 60px;
   line-height: 72px;
@@ -481,7 +323,6 @@ img { max-width: 100%; height: auto; }
 }
 .hero-actions { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 12px; }
 
-/* 按钮：两个都是实心绿（老站 .btn 与 .btn-secondary 计算值相同） */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -492,8 +333,7 @@ img { max-width: 100%; height: auto; }
   border: 1px solid var(--accent);
   border-radius: 999px;
   padding: 12px 30px;
-  /* ★ 三行必须显式推翻公用积木 blocks.css 的 `.btn{height:36px;padding:0 16px}`：
-     那条是同特异性的硬高度，不写 auto 就被压成 36px（实测差 14px）。 */
+  
   height: auto;
   padding-block: 12px;
   font-size: 16px;
@@ -512,12 +352,6 @@ img { max-width: 100%; height: auto; }
 .btn-primary,
 .btn-secondary { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-/* ── 三个特性卡：max-width 940 ──
-   ★★ 老站是 `margin: -96px auto 0; padding: 0 22px; position: relative; z-index: 2`
-   —— 特性卡**上移 96px 叠进 hero 的底部留白里**（hero 的 padding-bottom 是 150）。
-   我先前写成普通流布局，卡片落在 hero 之后，整页就比老站长了 96px，
-   而且首屏露出的内容也完全不同。
-   ★ 窄屏是 -70px（老站 @media 同款）。 */
 .features-section {
   max-width: 940px;
   margin: -96px auto 0;
@@ -541,7 +375,7 @@ img { max-width: 100%; height: auto; }
 .feature-title {
   font-size: 16.5px;
   font-weight: 700;
-  /* 老站实测行高 23.1px = 16.5 × 1.4（body 的 1.8 会让卡片变高） */
+  
   line-height: 1.4;
   color: var(--fg);
   margin: 0 0 6px;
@@ -554,17 +388,15 @@ img { max-width: 100%; height: auto; }
   margin: 0;
 }
 
-/* ── 首页学习目录：左树 240 + 右清单 608 ── */
 .docs-section { padding: 56px 22px 40px; margin-top: 8px; }
-/* 老站实测：max-width 940 / padding 26×28 / 背景 card / 圆角 16
-   —— 首页目录区是一张**白卡**，不是我上一版的无底色平铺。 */
+
 .docs-section-inner {
   max-width: 940px;
   margin: 0 auto;
   padding: 26px 28px;
   background: var(--card);
   border-radius: 16px;
-  /* ★ 老站这张卡有 1px 边（实测 borderWidth 1px，因此内部可用 882 而非 884） */
+  
   border: 1px solid var(--border);
 }
 .docs-section-title {
@@ -583,7 +415,6 @@ img { max-width: 100%; height: auto; }
   margin: 6px 0 0;
 }
 
-/* 左树 */
 .docs-sidebar { position: sticky; top: calc(61px + 15px); min-width: 0; }
 .sidebar-content { padding: 0; background: transparent; }
 .sidebar-title {
@@ -617,7 +448,7 @@ img { max-width: 100%; height: auto; }
   color: var(--text-faint);
   transition: transform .15s ease;
 }
-/* 收起时箭头朝右 */
+
 .node-details:not([open]) > .node-content .node-toggle { transform: rotate(-90deg); }
 .node-label { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
 .node-name {
@@ -646,8 +477,7 @@ img { max-width: 100%; height: auto; }
 .leaf-content { padding: 0; }
 .leaf-label { min-width: 0; }
 .leaf-spacer { display: none; }
-/* 老站 leaf-link 是 inline（实测宽 79px = 文字宽，不是父宽 220），
-   圆角 7px，hover 才有浅底 —— 写成 block 会把整行都变成可点区。 */
+
 .leaf-link {
   display: inline-block;
   font-size: 13.4px;
@@ -659,7 +489,6 @@ img { max-width: 100%; height: auto; }
 .leaf-link:hover { background: var(--accent-soft); }
 .leaf-link:hover { color: var(--accent); }
 
-/* 右列：文章清单（带序号） */
 .docs-content { min-width: 0; }
 .doc-list { display: block; }
 .doc-list-item {
@@ -694,8 +523,7 @@ img { max-width: 100%; height: auto; }
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  /* ★ 字号 11.6 → 12px 是规范下限（§10.1），代价是标签更早换行、每条高 8px。
-     把 gap 从 10 收到 8，把换行损失补回来（两条都量过：91 → 83，与老站一致）。 */
+  
   gap: 4px 8px;
   margin-top: 2px;
   font-size: 12px;
@@ -719,9 +547,6 @@ img { max-width: 100%; height: auto; }
 }
 .doc-list-more:hover { color: var(--accent-deep); }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   文章页：三栏 268 / 1fr / 320，gap 40
-   ══════════════════════════════════════════════════════════════════════════ */
 .article-wrap {
   display: grid;
   grid-template-columns: 268px minmax(0, 1fr) 320px;
@@ -735,13 +560,12 @@ img { max-width: 100%; height: auto; }
 .article-wrap > .side-l {
   position: sticky;
   top: calc(61px + 13px);
-  /* 老站 leftnav: padding-left 18（268 的栏里内容占 250） */
+  
   padding: 0 0 0 18px;
 }
 .article-inner { min-width: 0; }
 .article-side { min-width: 0; }
 
-/* 左栏：全部文章树（ln-*） */
 .side-l .side-nav, .side-l .side-grp-t { display: none; }
 .side-sec { margin-bottom: 22px; }
 .side-sec-t {
@@ -753,27 +577,12 @@ img { max-width: 100%; height: auto; }
   border-bottom: 1px solid var(--border);
 }
 .ln-panel { border: 0; background: transparent; padding: 2px 2px 6px; }
-/* ══════════════════════════════════════════════════════════════════════════
-   左栏「全部文章」（2026-11-27 重做，照老站实测值）
-   ----------------------------------------------------------------------------
-   ★★ 老吕「左侧文章字体过粗」的根因：
-      上一版我给所有 `.ln-item` 写了 `color: var(--accent); font-weight: 700`
-      —— 27 篇文章**全部**是绿色粗体，整栏像一片加粗的绿墙，
-      读者分不出"我在读哪篇"，也分不出"这是列表还是正文标题"。
-      老站是：普通项 `--text-soft / 400`，**只有当前篇**才是
-      `accent / 700 + 左侧色条 + 浅底`。
-      层次靠**对比**，不靠整体加粗。
-   ★ 配色：图标 accent、分类头带底色方块图标、计数用浅药丸。
-      整栏的色只用 --accent / --text-soft / --text-faint 三档，
-      不在左栏引入第四种颜色。
-   ══════════════════════════════════════════════════════════════════════════ */
+
 .ln-title {
   display: flex;
   align-items: center;
   gap: 7px;
-  /* 老站写 12.5px / 字距 1.4px。字距按 §10.3 收到 0.02em ——
-     1.4px 在 12.5px 上是 0.112em，是汉字上限的 5 倍，
-     "全部文章"读起来是「全 部 文 章」。老站那 1.4px 是照拉丁小标题的习惯写的。 */
+  
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: .02em;
@@ -793,14 +602,13 @@ img { max-width: 100%; height: auto; }
 }
 .ln-title > a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-/* 图标：24 格画布、currentColor 描边，颜色跟着父级走 */
 .ln-ico {
   width: 15px;
   height: 15px;
   flex: none;
   color: var(--accent);
 }
-/* 分类头里那个 20×20 的浅底方块，装书图标 —— 滚动时最醒目的锚点 */
+
 .ln-cap-ic {
   width: 20px;
   height: 20px;
@@ -845,7 +653,6 @@ img { max-width: 100%; height: auto; }
 }
 .ln-cap.on .n { color: var(--accent); background: var(--accent-soft); }
 
-/* 文章项：**普通态是灰的、400 字重**，只有当前篇高亮 */
 .ln-item {
   display: flex;
   align-items: center;
@@ -857,8 +664,7 @@ img { max-width: 100%; height: auto; }
   border-left: 2px solid transparent;
   font-size: 13px;
   font-weight: 400;
-  /* 老站实测行高 18.2px（= 13 × 1.4）。写成 1.55 会让 27 篇多占 44px 高，
-     左栏变长、和右栏目录错位。 */
+  
   line-height: 1.4;
   color: var(--text-soft);
   text-decoration: none;
@@ -869,11 +675,7 @@ img { max-width: 100%; height: auto; }
   width: 13px;
   height: 13px;
   flex: none;
-  /* ★ 图标用 accent 而不是 faint（2026-11-27）：
-     老站的普通项是灰字（--text-soft）+ hover 变绿，**静止态看不出可点**。
-     规范 §11 要求静止态就有信号。最轻的办法是让图标带主色 ——
-     一排小绿图标天然说明"这些是能进去的链接"，
-     又不会像"26 个绿标题"那样把左栏变成一面绿墙。 */
+  
   color: var(--accent);
   opacity: .62;
 }
@@ -896,9 +698,6 @@ img { max-width: 100%; height: auto; }
 }
 .ln-item.on .ln-ico { color: var(--accent); opacity: 1; }
 
-/* 正文容器：**一张卡**（老站实测 padding 36/42/30、圆角 16、card 底、1px 边）。
-   ★ 这是文章页最显眼的骨架：772 宽的列里，正文实际只有 686（772-42×2）。
-     漏了这层 padding，正文会顶到列边、行宽多出 86px。 */
 .article {
   min-width: 0;
   background: var(--card);
@@ -909,7 +708,6 @@ img { max-width: 100%; height: auto; }
 .article-inner { min-width: 0; }
 .article-content { background: var(--card); }
 
-/* 文章头 */
 .art-head {
   padding: 0 0 16px;
   border-bottom: 1px solid var(--line);
@@ -932,17 +730,17 @@ img { max-width: 100%; height: auto; }
   gap: 10.4px 17.6px;
   margin: 0;
   font-size: 14px;
-  /* 老站实测行高 25.9px = 14 × 1.85 */
+  
   line-height: 1.85;
   color: var(--text-faint);
 }
-/* 每个信息项是一个 flex item；标签块内部再换行（整体参与外层换行） */
+
 .art-meta-item { display: inline-flex; align-items: baseline; gap: 0 8px; min-width: 0; }
 .art-meta-item.meta-tags {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 6px 10px;
-  /* 标签块最多占 100%，超过就整体换到下一行 —— 老站就是这个行为 */
+  
   max-width: 100%;
 }
 .art-meta-c + .art-meta-c { margin-left: 8px; }
@@ -954,7 +752,6 @@ img { max-width: 100%; height: auto; }
 .art-meta-r { color: var(--text-faint); }
 .art-meta .dot { color: var(--text-faint); }
 
-/* 分类芯片（laolv 版式用；文档版式已并入 meta） */
 .art-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
 .art-cats .chip {
   display: inline-flex;
@@ -969,7 +766,6 @@ img { max-width: 100%; height: auto; }
 }
 .art-cats .chip:hover { background: var(--accent-soft); }
 
-/* 正文：15.8px / 1.98 / 不限宽（老站原样） */
 .article-content {
   font-size: 15.8px;
   line-height: 31.284px;
@@ -981,7 +777,7 @@ img { max-width: 100%; height: auto; }
 .article-content h2 {
   font-size: 23px;
   font-weight: 700;
-  /* 老站实测行高 33.35px = 23 × 1.45 */
+  
   line-height: 1.45;
   margin: 48.3px 0 16.1px;
   padding: 0 0 8.74px;
@@ -1045,7 +841,6 @@ img { max-width: 100%; height: auto; }
 .article-content th { background: var(--card); font-weight: 700; color: var(--fg); }
 .article-content hr { margin: 32px 0; border: 0; border-top: 1px solid var(--line); }
 
-/* 独立页引言 */
 .art-intro {
   margin: 0 0 28px;
   padding: 16px 18px;
@@ -1056,7 +851,6 @@ img { max-width: 100%; height: auto; }
 .art-intro p { margin: 0 0 .7em; font-size: 15px; line-height: 1.9; color: var(--text-soft); }
 .art-intro p:last-child { margin-bottom: 0; }
 
-/* 上一篇 / 下一篇 */
 .adjacent {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1089,9 +883,7 @@ img { max-width: 100%; height: auto; }
 .adjacent a:hover span { color: var(--accent); }
 .adj-next { text-align: right; }
 .adj-gap { display: none; }
-/* ★ 老站只有一边时仍是**半宽 337**（不铺满）：
-   我原来用 :only-of-type{grid-column:1/-1} 让它撑满 772 —— 老站不是这样。
-   ★ 字色是 --text 不是 accent：整块是"导航卡片"，标题在 span 里单独设色。 */
+
 .adjacent a {
   font-size: 13.5px;
   line-height: 20.925px;
@@ -1099,7 +891,6 @@ img { max-width: 100%; height: auto; }
   padding: 12px 15px;
 }
 
-/* 标签块（laolv 版式用） */
 .art-tags { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; margin: 24px 0 0; }
 .art-tags-k { font-size: 12.5px; color: var(--text-faint); }
 .tag {
@@ -1116,14 +907,13 @@ img { max-width: 100%; height: auto; }
 .tag:hover { border-color: var(--accent); color: var(--accent); }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* 阅读栏（收藏 / 笔记） */
 .reader-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin: 22px 0 0;
-  /* 老站实测 15px / 行高 27.75 / 色 --text */
+  
   font-size: 15px;
   line-height: 1.85;
   color: var(--text);
@@ -1148,7 +938,6 @@ img { max-width: 100%; height: auto; }
 .reader-link { color: var(--text-soft); font-size: 13px; }
 .reader-link:hover { color: var(--accent); }
 
-/* 右栏：目录（老站不吸顶）+ 辅助 */
 .article-side .toc {
   position: static;
   max-height: none;
@@ -1189,13 +978,6 @@ img { max-width: 100%; height: auto; }
 .article-side .reader-bar .reader-link { display: block; margin: 6px 0 0; font-size: 12.5px; }
 .article-side .reader-bar .fav-tip { display: block; margin: 6px 0 0; font-size: 12px; }
 
-/* ── 右栏盒子（老站 .side-box，2026-11-27）──────────────────────────────
-   ★★ 老站右栏是 **4 张小白卡**：
-        div.side-box { background:card; 1px 边; 圆角 12; padding 15/16; shadow-sm }
-        h4 { 12.5px / 700 / letter-spacing 1.4 / color --text-soft }
-      我用的是裸 `section.side-sec`（无底色无边），右栏看起来是
-      一堆散落的文字块，和左边有卡片的内容区不成比例。
-   ★ 用 CSS 把 .side-sec 表现成 .side-box（不改 HTML —— 那个类名 laolv 也在用）。 */
 .side-r .side-sec {
   margin: 0 0 14px;
   padding: 15px 16px;
@@ -1208,7 +990,7 @@ img { max-width: 100%; height: auto; }
 .side-r .side-sec-t {
   margin: 0 0 11px;
   font-size: 12.5px;
-  /* 汉字不加字距（§10.3），1.4px 在这个字号上是 0.112em */
+  
   letter-spacing: .02em;
   font-weight: 700;
   color: var(--text-soft);
@@ -1216,44 +998,13 @@ img { max-width: 100%; height: auto; }
 .side-r .side-sec-t a { color: var(--text-soft); text-decoration: none; }
 .side-r .side-sec-t a:hover { color: var(--accent); }
 
-/* 侧栏通用（右栏若有通用块） */
 .side { min-width: 0; }
 .side-r .side-list { margin: 0; padding: 0; list-style: none; }
-/* ★ 老站侧栏列表：14px 字号 / 6px 内边距 / **没有** li 分隔线。
-   我原来给每个 li 画了下划线 + 7px 内边距 + 13.5px ——
-   卡片里再画 8 条横线，视觉噪音盖过内容。 */
+
 .side-r .side-list a { display: flex; gap: 8px; padding: 6px; font-size: 14px; color: var(--text); }
 .side-r .side-list a:hover { color: var(--accent); }
 .side-r .side-list .n { margin-left: auto; color: var(--text-faint); font-size: 12px; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   列表页 / 分类页 / 搜索页（文档站的次级页面）
-   ══════════════════════════════════════════════════════════════════════════ */
-/* ══════════════════════════════════════════════════════════════════════════
-   列表页容器（2026-11-27 第三次修正，这次是宽度错的根因）
-   ----------------------------------------------------------------------------
-   ★★ 老吕：「搜索/tag/归档/分类，这四个页面要和文章详情一样宽度和布局」。
-      我之前的 `.wrap` 是 `max-width: 1120px` + `padding: 30px 22px 40px`，
-      于是列表页的**中栏只剩 408px**：
-          1120 − 22×2 − 268 − 320 − 40×2 = 408
-      408px 放文章条目就是"一列窄纸条"，跟文章页的 772px 完全不是一套东西。
-
-   ★ 老站实测（1440 视口）：
-
-     | 页面            | 布局类              | 列              | 中栏  |
-     |-----------------|---------------------|-----------------|-------|
-     | 标签索引 /tag/  | no-side has-left    | 268 / 1132      | 1132  |
-     | 单个标签        | no-side has-left    | 268 / 1132      | 1132  |
-     | 分类索引        | no-side has-left    | 268 / 1132      | 1132  |
-     | 归档 /archives/ | has-left has-right  | 268 / 772 / 320 | 772   |
-     | 搜索 /search    | has-left has-right  | 268 / 772 / 320 | 772   |
-     | **文章详情**     | has-left has-right  | 268 / 772 / 320 | 772   |
-
-     全部 `max-width: none`（全宽 1440）+ `padding: 30px 0 40px` + `gap: 40px`。
-
-   ★ 所以这里的取值直接对齐文章页：全宽、左右 0 内边距、gap 40、左右栏 268/320。
-     列数由**实际有没有那一栏**决定（:has），不写死。
-   ══════════════════════════════════════════════════════════════════════════ */
 .wrap {
   max-width: none;
   margin: 0;
@@ -1267,7 +1018,7 @@ img { max-width: 100%; height: auto; }
 .wrap:not(:has(.side-l)) { grid-template-columns: minmax(0, 1fr); }
 .wrap:has(.side-r) { grid-template-columns: 268px minmax(0, 1fr) 320px; }
 .wrap:not(:has(.side-l)):has(.side-r) { grid-template-columns: minmax(0, 1fr) 320px; }
-/* 首页不走这套栅格（它自己三段式），列表页才用 */
+
 .wrap.nowrap { display: block; max-width: 100%; padding: 0; }
 
 .page-head { margin: 0 0 24px; }
@@ -1357,9 +1108,6 @@ img { max-width: 100%; height: auto; }
 }
 .side-search button:hover { border-color: var(--accent); color: var(--accent); }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   页脚：浅色 #E4ECDC + 1120
-   ══════════════════════════════════════════════════════════════════════════ */
 .sh-ft {
   margin-top: 36px;
   border-top: 1px solid var(--line);
@@ -1371,7 +1119,7 @@ img { max-width: 100%; height: auto; }
   max-width: var(--wide-w);
   margin: 0 auto;
   padding: 22px 22px 24px;
-  /* 老站实测内层 15px / 行高 27.75（=1.85）/ 字色 --text；链接本身 13px */
+  
   font-size: 15px;
   line-height: 1.85;
   color: var(--text);
@@ -1387,26 +1135,21 @@ img { max-width: 100%; height: auto; }
   text-decoration: none;
 }
 .sh-ft-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-/* 老站链接之间是「 · 」分隔（DOM 里是散文本，我们用伪元素造，不动 HTML） */
+
 .sh-ft-min .sh-ft-links a:not(:last-child)::after {
   content: " ·";
   color: var(--text-faint);
   margin-left: 6px;
 }
-/* 老站页脚第二行没有 margin / padding / border-top（实测 mt:0 pt:0 bt:0）：
-   我原来加了 10+10+1 = 21px，整个页脚就从 99 变成 112。 */
+
 .sh-ft-bot { margin: 0; padding: 0; border-top: 0; color: var(--text-faint); font-size: 12.6px; line-height: 23.31px; }
 .sh-ft-min .sh-ft-in { padding: 22px 22px 24px; }
-/* 老站页脚两个子元素之间有 6px 间隙（nav 与 copy 都是行内元素，
-   换行产生的 baseline 间距）。我这里用 flex，间隙会被吃掉，显式补回。 */
+
 .sh-ft-min .sh-ft-links { margin-left: 0; margin-bottom: 6px; gap: 0 6px; }
 .sh-ft-min .sh-ft-bot { margin: 0; padding: 0; }
 .pl-dot { border-color: var(--border); }
 .pl-dots { color: var(--text-faint); }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   响应式
-   ══════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 1180px) {
   .article-wrap { grid-template-columns: 240px minmax(0, 1fr); gap: 30px; }
   .article-wrap .article-side { display: none; }
@@ -1421,7 +1164,7 @@ img { max-width: 100%; height: auto; }
 @media (max-width: 900px) {
   .sh-site-nav { display: none; }
   .sh-hd-in { gap: 6px; padding: 0 10px; justify-content: space-between; }
-  /* hero 改上下：logo 在上、文字在下（老站窄屏 min-height 也是 0） */
+  
   .hero-section { padding: 30px 14px 34px; text-align: center; min-height: 0; }
   .hero-container { flex-direction: column; justify-content: center; text-align: center; gap: 16px; padding-top: 0; }
   .hero-content { order: 1; max-width: none; width: 100%; }
@@ -1432,13 +1175,9 @@ img { max-width: 100%; height: auto; }
   .hero-description { font-size: 15px; line-height: 1.9; margin-bottom: 20px; }
   .hero-actions { justify-content: center; }
   .hero-actions .btn { padding: 10px 22px; font-size: 15px; }
-  /* ★ 手机上「登录」不占页头（老站只有 品牌 + 语言 + 三横）。
-     它原来占 54px + 6px 间隙 = 60px，把三横从最右 x=346 推到 x=280。
-     登录入口移进三横菜单（见 layout.js 的 wap.items）。 */
+  
   .sh-login { display: none; }
-  /* 老站手机端是 margin: 6px auto 0（不是 -70px）。
-     -70px 是平板那档的「卡片上移叠进 hero」；手机 hero 已经很矮，
-     再叠 70px 会把三张卡压在 hero 底部的内容上。 */
+  
   .features-section { margin: 6px auto 0; padding: 0 4px; }
   .features-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .docs-section { padding: 40px 16px 30px; }
@@ -1450,16 +1189,10 @@ img { max-width: 100%; height: auto; }
   .article-wrap, .article-wrap.with-r {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    /* 老站手机端 .layout padding 是 12px 12px 16px。我原来是 20/16/34 ——
-       多出 8px 上边距、左右各多 4px，导致 hero 起点低 8px、内容区窄 8px。 */
+    
     padding: 12px 12px 16px;
   }
-  /* ★★ 手机端正文必须**先出现**（2026-11-26 修）：
-     原来左栏文章树排在正文前面、占 320px，读者打开一篇文章，
-     先看到的是一屏目录，正文要滚过 320px 才露头。
-     老站的手机版是把左栏整个 display:none —— 那样导航就丢了。
-     这里改成"正文在前、目录在后"（grid order），两头都不牺牲。
-     ★ .article-wrap 是 grid，order 生效；.wrap 里的同样处理。 */
+  
   .article-wrap > .side-l, .wrap > .side-l { order: 2; }
   .article-wrap > .article, .wrap > .main { order: 1; }
   .side-l, .article-wrap > .side-l, .wrap > .side-l {
@@ -1474,9 +1207,7 @@ img { max-width: 100%; height: auto; }
     -ms-overflow-style: none;
   }
   .side-l::-webkit-scrollbar { display: none; }
-  /* ★ 文章卡片在手机上不能保留 42px 左右内边距：
-     390 屏 − 32(wrap) − 84(卡片) = 274px → 一行只有 17 个字，
-     老站手机版是 358px / 23 字。收到 16px 后 = 326px / 20 字。 */
+  
   .article { padding: 18px 16px 22px; border-radius: 12px; }
   .article-side { display: none; }
   .art-head h1, .art-title, .page-head h1 { font-size: 28px; line-height: 38px; }
@@ -1486,12 +1217,11 @@ img { max-width: 100%; height: auto; }
 }
 
 @media (max-width: 640px) {
-  /* 页头高 60（老站 60 + 1px 边框 = 61）；原来 56，比老站矮 5px */
+  
   .sh-hd,
   .sh-hd-in { height: 60px; min-height: 60px; }
   .sh-mark { width: 30px; height: 30px; border-radius: 7px; }
-  /* ★ 必须写 .sh-name 而不是 .sh-brand —— 字号在 .sh-name 上（17px），
-     写父级会被子元素自己的 17px 盖掉，改半天不生效。 */
+  
   .sh-name { font-size: 15.5px; max-width: 46vw; }
   .sh-lang > summary { width: 30px; height: 30px; }
   .sh-search input { width: 96px; }
@@ -1507,16 +1237,6 @@ img { max-width: 100%; height: auto; }
   .sh-ft-in { padding: 16px 14px 18px; }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   规范审查修正（2026-11-26）
-   ----------------------------------------------------------------------------
-   以下每一条都对应《前端规范-七频道统一》的明文条款，不是我的偏好。
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/* ── ① iOS 输入框放大（§10.1 硬要求）─────────────────────────────────────
-   触摸设备上 font-size < 16px 时，iOS Safari 会在聚焦时**把整页放大**
-   且缩不回去。搜索框 13.5px、评论框 13.33px 都中了这条。
-   桌面侧保持小字（后台/表单是高频工作表，16px 会把行撑高），用媒体查询分流。 */
 @media (pointer: coarse), (max-width: 860px) {
   .sh-search input,
   .cm-input,
@@ -1525,15 +1245,10 @@ img { max-width: 100%; height: auto; }
   textarea {
     font-size: 16px;
   }
-  /* 搜索框输入框 16px 后要把宽度收回来，否则顶栏挤爆 */
+  
   .sh-search input { flex: 0 0 120px; width: 120px; padding: 6px 10px; }
 }
 
-/* ── ② 字重只用 400 / 700（§10.3）─────────────────────────────────────
-   微软雅黑实测只有两档：500 渲染成 400、600/800 渲染成 700。
-   写 500/600/800 等于"声明了一个浏览器并不存在的档位" ——
-   换到有可变字重的中文字体时，页面会突然变样，而没人知道为什么。
-   这里统一改成 400/700（在雅黑上视觉零变化，只让代码说实话）。 */
 .sh-site-nav-i { font-weight: 400; }
 .sh-site-nav-i.on { font-weight: 700; }
 .doc-list-title { font-weight: 700; }
@@ -1550,13 +1265,6 @@ img { max-width: 100%; height: auto; }
 .btn, .btn-primary, .btn-secondary, .fav-btn { font-weight: 700; }
 .toc-title, .side-sec-t { font-weight: 700; }
 
-/* ── ⑥ 浅色页脚上的"白字"（2026-11-26 真 bug）─────────────────────────
-   shell 的页脚是**深色**设计，里面的次级文字用的是 rgba(255,255,255,.62)
-   —— 在白字压深底时是对的。我把页脚改成浅色（--bg-soft #E4ECDC）之后，
-   这些白字就变成"白底白字"：
-     · `.pl-pick-t`「配色」    1.21:1  ← 基本等于看不见
-     · `.pl-dot` 色点描边      ？
-   这不是配色偏好问题，是换底色时漏改的配套色。 */
 .pl-pick-t,
 .pl-reset { color: var(--text-soft); }
 .pl-reset:hover { color: var(--accent); }
@@ -1566,14 +1274,6 @@ img { max-width: 100%; height: auto; }
 .sh-ft-bot > span { color: var(--text-soft); }
 .sh-ft-note { color: var(--text-soft); }
 
-/* ── ⑦ 蜜罐字段必须真的藏起来（2026-11-26 真 bug）───────────────────
-   `input[name=company].cm-hp` 是防机器人注册的诱饵字段，
-   原设计靠"人看不见、机器人会填"来拦垃圾评论。
-   但它**没有任何 CSS** —— 实测 position:static / opacity:1 / visibility:visible，
-   177×21px 就摆在评论框上方。真实用户看到的是一个没有标签的空输入框，
-   而防垃圾的效果反而是 0（人也会看见它）。
-   标准做法：移出可视区（不是 display:none —— 那样部分脚本会跳过不填，
-   反而放过机器人）。 */
 .cm-hp {
   position: absolute !important;
   left: -9999px !important;
@@ -1585,23 +1285,9 @@ img { max-width: 100%; height: auto; }
   pointer-events: none;
 }
 
-/* ── ③ 汉字下限 12px（§10.1）─────────────────────────────────────────
-   首页目录右列的「学茶入门」「#学茶」原来是 11.6px —— 老站值。
-   11.6px 的汉字偏旁会糊（「茶」的草头直接并成一条横）。
-   12px 是下限，差 0.4px 肉眼几乎不可见，但合规。 */
 .doc-list-meta { font-size: 12px; }
 .doc-list-cat, .doc-list-tag { font-size: 12px; }
 
-/* ── ④ 可点性（§11）─────────────────────────────────────────────────
-   ★ 2026-11-27 第四次修正：上一版我给右栏"最新文章"的每条都加了
-     主色 + 常驻下划线。现在右栏改成了**卡片盒子**（.side-box），
-     卡片本身就是"一组链接"的语义容器，再给每条画下划线是重复表达，
-     而且 8 条下划线在 320px 宽里排下来很吵。
-   ★ 改用规范里"整卡即链接"那一级的做法：
-     · 文字保持 --text（与老站一致）
-     · 行**右侧加常驻箭头**（↓ 或 ›），静止态就能看出"能点进去"
-     · hover 整行浅底 + 文字转主色
-   这样既满足 §11（静止态有信号），又不像一堆下划线那么吵。 */
 .side-r .side-list a {
   color: var(--text);
   text-decoration: none;
@@ -1622,10 +1308,6 @@ img { max-width: 100%; height: auto; }
 }
 .side-r .side-list a:hover::after { opacity: 1; transform: translateX(2px); }
 
-/* ── ⑤ 对比度（§7.4）─────────────────────────────────────────────────
-   --text-faint (#8FA183) 压在 card 底 (#F7FAF2) 上只有 2.6:1，远低于正文 4.5。
-   这几处是"序号 / 计数 / 标签"这类小字，读者需要用它们定位和辨认，
-   不是装饰。改用 --text-soft (#64735A) → 4.77:1，同一套色阶、只深一档。 */
 .node-count,
 .doc-list-index,
 .doc-list-tag,
@@ -1636,15 +1318,6 @@ img { max-width: 100%; height: auto; }
 }
 .tree-children .leaf-link { color: var(--text-soft); }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   2026-11-27：引用 / 右栏目录 / 评论 / 阅读工具 / 暗黑模式
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/* ── ① 引用块：照老站 ──────────────────────────────────────────────────────
-   老站：border-left 3px solid accent、底 accent-faint（不是 card!）、
-        圆角 0 10px 10px 0、padding .6em 1.1em、margin 1.1em 0。
-   我上一版用 --card 底 + 灰边 —— 在老站那套里，浅灰底是"代码/提示"的语汇，
-   引用用**品牌色的淡底**才读得出"这是被引的一段话"。 */
 .article-content blockquote {
   margin: 1.35em 0;
   padding: .85em 1.15em;
@@ -1659,10 +1332,6 @@ img { max-width: 100%; height: auto; }
 .article-content blockquote p:last-child { margin-bottom: 0; }
 .article-content blockquote a { color: var(--accent-strong); }
 
-/* ── ② 正文里的粗体伪标题（无 h2 的文章靠它生成目录）─────────────────────
-   ★ 只在 `p.doc-h` 上加一点上间距与字号，让它读起来像个小标题，
-     但**不加下划线、不改色** —— 它终究是正文里的一段，
-     做得太像标题会让人以为文章结构变了。 */
 .article-content p.doc-h {
   margin: 2.1em 0 .75em;
   color: var(--fg);
@@ -1670,13 +1339,6 @@ img { max-width: 100%; height: auto; }
 }
 .article-content p.doc-h strong { font-weight: 700; }
 
-/* ── ③ 右栏目录（article-toc）：照老站 ────────────────────────────────────
-   老站：card 底 + 1px 边 + 圆角 12 + padding 14×16 + shadow-sm
-        toc-cap   12.5px / 700 / 衬线 / 字距 1.4px / --text-soft
-        a         13.2px / 1.55 / --text-soft / 左边 2px 灰条 / 圆角 0 8 8 0
-        l3 缩进 22、12.8px；l4 缩进 34、12.4px
-   ★ 左侧那条 2px 竖杠是全段的"阅读进度尺"：当前小节变绿 ——
-     没有它，11 条目录在视觉上是一堆等重的文字。 */
 .article-side .toc,
 .article-side .article-toc {
   position: sticky;
@@ -1701,8 +1363,7 @@ img { max-width: 100%; height: auto; }
   font-family: var(--font-serif);
   font-size: 12.5px;
   font-weight: 700;
-  /* 字距 0.02em（§10.3）：老站写的 1.4px 在 12.5px 上是 0.112em，
-     汉字会被拆成孤字。衬线小标题靠字形本身就有辨识度，不需要拉开。 */
+  
   letter-spacing: .02em;
   color: var(--text-soft);
 }
@@ -1735,15 +1396,6 @@ img { max-width: 100%; height: auto; }
   font-weight: 700;
 }
 
-/* ── ④ 评论区 ─────────────────────────────────────────────────────────────
-   ★★ 老吕「评论区域都是乱的」的根因：
-      评论的 DOM 用的是 `cm-*` 一套类名，而**这套样式只写在 laolv 主题里**
-      （73 条规则）。我重写 teadoc 时一条都没带过来 →
-      输入框、按钮、列表全是浏览器默认样式：没有边框、没有间距、
-      「发表评论」是个系统灰按钮，表单三栏挤成一行。
-      这里按老站 teadoc 的结构（doc-comments / doc-comment-*）重写，
-      同时**兼容 cm-* 类名**（后台与评论组件生成的是 cm-*）。
-   ────────────────────────────────────────────────────────────────────────── */
 .comments-area,
 .doc-comments {
   margin-top: 40px;
@@ -1762,7 +1414,6 @@ img { max-width: 100%; height: auto; }
 }
 .cm-count { font-size: 13px; font-weight: 400; color: var(--text-soft); }
 
-/* 表单：三个字段并排（窄屏一列），textarea 通栏，按钮右对齐 */
 .cm-form,
 .doc-comment-form { margin-top: 16px; }
 .cm-row,
@@ -1786,7 +1437,7 @@ img { max-width: 100%; height: auto; }
   background: var(--bg-soft);
   color: var(--fg);
   font-family: inherit;
-  /* 16px 起：低于这个值 iOS 聚焦会放大整页 */
+  
   font-size: 16px;
   line-height: 1.5;
   outline: none;
@@ -1832,7 +1483,6 @@ img { max-width: 100%; height: auto; }
 .cm-btn:disabled { opacity: .6; cursor: default; }
 .cm-hint { font-size: 12.5px; color: var(--text-soft); }
 
-/* 评论列表 */
 .cm-item { display: flex; gap: 12px; }
 .cm-item.cm-top { margin-top: 22px; }
 .cm-item.cm-top:first-of-type { margin-top: 4px; }
@@ -1924,7 +1574,7 @@ img { max-width: 100%; height: auto; }
   font-size: 13.5px;
   color: var(--text);
 }
-/* 段评 */
+
 .cm-seg-h { margin: 14px 0 2px; font-size: 13.5px; font-weight: 700; color: var(--text-soft); }
 .cm-anchor {
   margin: 0 0 5px;
@@ -1936,10 +1586,6 @@ img { max-width: 100%; height: auto; }
 }
 .cm-pager { margin-top: 18px; }
 
-/* ── ⑤ 四件套工具栏（浮动，右下角）──────────────────────────────────────
-   ★ 浮动而不是塞右栏：右栏在 <1180 会被收起，
-     而"字太小想调大"恰恰是窄屏最需要的事。
-   ★ 44×44 触摸目标；900px 以下缩到 40px 靠右下。 */
 .ux-toolbar {
   position: fixed;
   right: 16px;
@@ -1971,11 +1617,11 @@ img { max-width: 100%; height: auto; }
   box-shadow: var(--shadow-lg);
 }
 .ux-tool svg { display: block; width: 20px; height: 20px; }
-/* 暗黑按钮：浅色模式显示太阳、暗色显示月亮 */
+
 .ux-dark .moon { display: none; }
 html.dark .ux-dark .sun { display: none; }
 html.dark .ux-dark .moon { display: block; }
-/* 字号按钮：显示当前档位的小圆点，点一次换一档 */
+
 .ux-font { position: relative; }
 .ux-font::after {
   content: "";
@@ -1989,26 +1635,19 @@ html.dark .ux-dark .moon { display: block; }
 }
 .ux-font[data-lv="1"]::after { opacity: .65; width: 4px; height: 4px; }
 .ux-font[data-lv="2"]::after { opacity: 1; width: 5px; height: 5px; }
-/* 阅读模式：按下时实心 */
+
 .ux-read[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
 }
-/* 换色：半边土黄半边青绿的小圆（老站用渐变，这里用 conic 更干净） */
+
 .ux-pal-swatch {
   width: 20px; height: 20px;
   border-radius: 50%;
   background: conic-gradient(from 90deg, #8A642A 0 50%, #337A4E 50% 100%);
 }
 
-/* ── 页面配色面板（9 套）────────────────────────────────────────────────
-   ★★ 2026-11-27 第二次修正：上一版第四个按钮是"绿系 ↔ 暖纸"两色切换，
-      而**这套主题一共 9 套配色**（页脚那排色点就是它们）。
-      做成两色循环等于把"9 选 1"降级成"开关"，另外 7 套永远点不到。
-   现在点 🎨 弹出这个面板，9 个色点一屏看完。
-   ★ 面板往**左**展开（按钮贴右边缘，往右会出屏）；
-     竖屏窄的时候变成一行横排。 */
 .ux-pal-panel {
   position: absolute;
   right: calc(100% + 10px);
@@ -2034,7 +1673,7 @@ html.dark .ux-dark .moon { display: block; }
   gap: 9px;
   justify-items: center;
 }
-/* 面板里的色点：36px 触摸目标（比页脚那排大，因为这是主操作区） */
+
 .ux-pal-panel .pl-dot {
   width: 30px;
   height: 30px;
@@ -2051,15 +1690,6 @@ html.dark .ux-dark .moon { display: block; }
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-
-/* ── 阅读模式：聚焦窄栏（2026-11-27 第二次修正）─────────────────────────
-   ★★ 上一版我做错了方向：只想着"去掉左右栏让正文铺满"，
-      结果正文从 686px 涨到 **776px、一行 49 个汉字** ——
-      比正常阅读时更宽，眼睛换行回扫更远，**这才是"更不利于阅读"**。
-      阅读模式的目的是**减少干扰 + 收缩到舒适行宽**，不是放大。
-   ★ 现在：容器 720px（正文 640px ≈ 40 个汉字，落在 30–40 甜区上沿），
-      居中、上下留白加大、去卡片边框、行高放到 2.0。
-      —— 干扰最少、行宽最舒服、留白最多。 */
 body.reading-mode .article-wrap {
   grid-template-columns: minmax(0, 1fr);
   max-width: 720px;
@@ -2074,16 +1704,14 @@ body.reading-mode .article {
   padding: 0;
 }
 body.reading-mode .article-content {
-  /* 行高放到 2.0：阅读模式下屏幕里只剩这一列文字，
-     行距松一点才有"纸书"的呼吸感（正文常规仍是 1.98）。 */
+  
   line-height: 2;
 }
 body.reading-mode .art-head { margin-bottom: 26px; }
-/* 阅读模式下标题也收窄一档，避免 40px 大标题把窄栏压满 */
+
 body.reading-mode .art-head h1,
 body.reading-mode .art-title { font-size: 32px; line-height: 42px; }
-/* 浮动工具栏在阅读模式下**保留**（读者要能随时退出/调字号），
-   但暗色一点、别抢注意力 */
+
 body.reading-mode .ux-toolbar { opacity: .82; }
 body.reading-mode .ux-toolbar:hover { opacity: 1; }
 
@@ -2093,9 +1721,6 @@ body.reading-mode .ux-toolbar:hover { opacity: 1; }
   body.reading-mode .art-title { font-size: 25px; line-height: 34px; }
 }
 
-/* ── ⑥ 暗黑模式 ───────────────────────────────────────────────────────────
-   变量取自老站 `:root.dark`（青绿暗色），与 teadoc 的青竹基准同一族。
-   ★ 只覆盖颜色令牌，不改任何结构 —— 结构上的差异在暗色下最容易出 bug。 */
 html.dark {
   --bg: #10150F;
   --bg-soft: #0B100B;
@@ -2149,14 +1774,6 @@ html.dark .cm-input, html.dark .doc-comment-fields input, html.dark .doc-comment
 html.dark .cm-flash.err { background: #2A1815; border-color: #5A2F28; color: #E8A79C; }
 html.dark .cm-av { background: var(--accent-soft); }
 
-/* ── ⑦ 字号三档（--reading-font-size）────────────────────────────────────
-   ★★ 2026-11-27 老吕：「正文字体不行，太大太粗，调好以前的，默认大小。」
-      我上一版把默认从 15.8 提到 16.5（理由："既然做了字号按钮，默认就该大一档"）
-      —— 这是**我替他做决定**。他要的是**回到原样**，想放大自己点按钮。
-      现在：默认 15.8px（老站原值）/ 行高 1.98（老站 31.284÷15.8）。
-      三档 = 15.8 / 17 / 18.5，默认停在小档。
-   ★ font-weight 显式写 400：不靠继承（继承链上任何一环被改成 700，
-     整篇正文都会变粗，而这种错在截图上看不出来）。 */
 .article-content {
   font-size: var(--reading-font-size, 15.8px);
   line-height: 1.98;
@@ -2171,25 +1788,6 @@ html.dark .cm-av { background: var(--accent-soft); }
   .article-side .toc, .article-side .article-toc { position: static; max-height: none; }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   列表类页面（2026-11-27 第二次重做，全部照老站结构）
-   ----------------------------------------------------------------------------
-   ★★ 上一版我补了一整套"归档网格卡 / 标签胶囊 / 分类索引列表"的样式，
-      但**结构本身是我自己想出来的**，跟老站完全不同：
-        · 老站标签页/分类页是同一个组件 `meta-index` + `meta-chip`
-          （一张卡 = 名字 + 篇数，网格 auto-fill 235px）
-        · 老站归档页是 `ul.side-list` 的**普通列表**（5 行字）
-      我上一版把归档做成了"年份分组 + 月份网格 + 按篇数成比例的细条"，
-      把分类索引做成了"每类列 10 篇文章"。
-      老吕说"布局是乱的"，是因为**信息层级错了**，不是样式没上：
-        归档页只有 5 条数据，用网格卡是"重组件装轻内容"；
-        分类索引的职责是"让你挑一个进去"，列 10 篇文章就变成文章墙。
-   ★ 教训：**先量老站的 DOM 骨架，再谈 CSS。** 只补样式不改结构 = 白做。
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/* 视觉隐藏但读屏/爬虫可见（标准无障碍工具类）。
-   用于"页面上不显示、但语义上必须有"的标题 —— 比如标签单页，
-   老站视觉上没有标题，但这一页确实需要 h1。 */
 .sr-only {
   position: absolute;
   width: 1px; height: 1px;
@@ -2201,48 +1799,34 @@ html.dark .cm-av { background: var(--accent-soft); }
   border: 0;
 }
 
-/* ── 页面标题区（老站 .page-head）── */
 .page-head { margin: 2px 0 22px; }
 .page-head h1 {
   margin: 0 0 6px;
   font-size: 26px;
-  /* 老站实测 36.4px = 26 × 1.4（我先前写 1.35 → 35.1） */
+  
   line-height: 1.4;
   font-weight: 700;
   color: var(--fg);
 }
 .page-head .sub,
 .page-head p {
-  /* ★ 不能 display:block —— 老站是 inline（宽 181 = 文字宽）。
-     上一轮我加了 block，它撑成 1132px 整行，把下面的网格推下去 4px，
-     而且视觉上多出一条"横穿的灰色空行"。
-     ★ 也不能 inline-block：老站实测显示高度 19（inline 元素的行盒高度），
-       inline-block 会按 line-height 撑成 25.9，把下面的网格推下去 7px。 */
+  
   display: inline;
   margin: 0;
   font-size: 14px;
-  /* 老站实测 25.9px = 14 × 1.85 */
+  
   line-height: 1.85;
   color: var(--text-soft);
 }
-/* 索引页的一行提示（"通过标签发现更多内容"） */
+
 .idx-hint {
   margin: 2px 0 18px;
   font-size: 13px;
-  /* 老站实测 24.05px = 13×1.85 / 色 --text-faint（#8FA183） */
+  
   line-height: 1.85;
   color: var(--text-faint);
 }
 
-/* ── 标签索引 / 分类索引：同一套网格卡 ──
-   老站：grid auto-fill minmax(235px, 1fr)，gap 11px；
-   卡内 flex 两端对齐（名字左、计数右），padding 12×15，圆角 12，
-   card 底 + 1px 边 + shadow-sm，hover 上抬 1px。 */
-/* ★ 列宽 minmax(150px,1fr)：老站 CSS 里写了三条 meta-index 规则
-   （235 → 190 → 150），**最后一条生效**。我之前抄的是第一条 235px，
-   在 1132 宽的中栏里只排 4 列（每列 275px），卡片宽得像横条；
-   老站是 7 列（每列 152px），一眼能扫完 212 个标签。
-   —— 抄 CSS 要抄「计算值」，不是抄第一个看起来像的那条。 */
 .meta-index {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -2271,7 +1855,7 @@ html.dark .cm-av { background: var(--accent-soft); }
   box-shadow: var(--shadow-md);
 }
 .mi-name {
-  /* 名字可能是很长的标签，必须能省略 —— 否则一张卡被撑破、整行网格错位 */
+  
   min-width: 0;
   font-size: 14.5px;
   font-weight: 700;
@@ -2285,35 +1869,22 @@ html.dark .cm-av { background: var(--accent-soft); }
   padding: 1px 9px;
   border-radius: 999px;
   background: var(--bg-soft);
-  /* 老站实测 rgb(143,161,131) = --text-faint */
+  
   color: var(--text-faint);
   font-size: 12px;
-  /* 老站实测 22.2px（12×1.85）—— 我写成 18px，药丸比数字紧一圈 */
+  
   line-height: 22.2px;
   font-variant-numeric: tabular-nums;
 }
-/* 热度档位：只改字号（老站 .tw1~.tw5） */
+
 .meta-chip.tw1 { font-size: 12px; }
 .meta-chip.tw2 { font-size: 12.6px; }
 .meta-chip.tw3 { font-size: 13.4px; }
 .meta-chip.tw4 { font-size: 14.2px; }
 .meta-chip.tw5 { font-size: 15.4px; }
-/* ★ 名字字号**固定 14.5px**（老站 `.mi-name{font-size:14.5px}` 有自己的一档，
-   tw1~tw5 覆盖不到它）。我上一版让 tw5 把名字撑到 15.8px，
-   结果"学茶入门"这类最热门的标签字比别的都大，整片网格参差不齐。 */
+
 .mi-name { font-size: 14.5px; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   归档总览（2026-11-27 第五次 —— 老吕「再美化下」）
-   ----------------------------------------------------------------------------
-   三版演进：
-     ① 年份分组 + 月份**网格卡** + 粗比例条  → "乱"（重组件装 5 条轻内容）
-     ② 照老站 `ul.side-list` 纯文字 5 行     → 一致但太素，看不出分布
-     ③ 现在：**清单 + 行内分布条**（保留轻量，加上"哪几个月写得厚"）
-
-   每行三列：月份(62px) / 分布条(1fr) / 篇数(44px 右对齐)
-   行高 40px（9+9+22），整行可点，hover 浅底 + 左侧主色条。
-   ══════════════════════════════════════════════════════════════════════════ */
 .arch-wrap { margin: 0; }
 .arch-y { margin: 0 0 24px; }
 .arch-y:last-child { margin-bottom: 0; }
@@ -2342,15 +1913,14 @@ html.dark .cm-av { background: var(--accent-soft); }
   flex-direction: column;
   gap: 1px;
 }
-/* 整行是一个链接 —— 点哪儿都能进，不用瞄准文字 */
+
 .arch-row {
   display: grid;
-  /* 第 4 列是行尾箭头（静止态的可点信号，见下） */
+  
   grid-template-columns: 62px minmax(60px, 1fr) 44px 12px;
   align-items: center;
   gap: 14px;
-  /* 行高 = 10+10+22 = 42px：比 40 松一点，5 行之间才有呼吸；
-     手机端再提到 44（触摸推荐值）。 */
+  
   padding: 10px 12px;
   border-left: 2px solid transparent;
   border-radius: 8px;
@@ -2362,9 +1932,7 @@ html.dark .cm-av { background: var(--accent-soft); }
   background: var(--bg-soft);
   border-left-color: var(--accent);
 }
-/* ★ 行尾箭头 = 静止态的可点信号（§11「整卡即链接」那一级）。
-   为什么不用"月份变主色"：5 个绿月份 + 5 条绿条，整片都是绿的，
-   反而分不出主次。箭头只占 12px，够提示、不抢内容。 */
+
 .arch-row::after {
   content: "›";
   text-align: center;
@@ -2383,11 +1951,10 @@ html.dark .cm-av { background: var(--accent-soft); }
   white-space: nowrap;
 }
 .arch-row:hover .arch-m { color: var(--accent); }
-/* 分布条：轨道浅底 + accent 填充。6px 高，不抢文字 */
+
 .arch-bar {
   display: block;
-  /* 7px：6px 在 612px 的宽度上像一条发丝（比例 100:1），
-     7px 才有一点"条"的分量，又不至于变成色块。 */
+  
   height: 7px;
   border-radius: 999px;
   background: var(--bg-soft);
@@ -2411,16 +1978,13 @@ html.dark .cm-av { background: var(--accent-soft); }
 }
 .arch-row:hover .arch-n { color: var(--accent); }
 
-/* 只有一年时不出分组头（副标题已经写了"共 N 篇"） */
 .arch-single .arch-rows { margin-top: 2px; }
 
 @media (max-width: 640px) {
   .arch-row {
     grid-template-columns: 48px minmax(40px, 1fr) 30px 10px;
     gap: 8px;
-    /* 11.5+11.5+21 = 44px：手机上整行是触摸目标，
-       44 是 iOS/安卓的推荐下限（低于它容易点偏）。
-       实测行高 43，所以取 11.5（arch-m 行高 1.5 × 14 = 21）。 */
+    
     padding: 11.5px 8px;
   }
   .arch-bar { height: 6px; }
@@ -2428,20 +1992,9 @@ html.dark .cm-av { background: var(--accent-soft); }
   .arch-y-n { font-size: 17px; }
 }
 
-/* ── 搜索页（2026-11-27 第四次修正）──────────────────────────────────────
-   ★★ 老吕：「搜索不需要切换到其他频道」。原来搜索框下面挂着一排
-      「全部 / 博客 / 博客集 / 论坛 / 源码」—— 那是跨站聚合的思路，
-      本站在架构上就不做跨站聚合（铁律 4）。已从视图里删掉。
-   ★ 搜索头照老站重做：
-       .search-page > .sr-head（h1 + span.sr-sub，不是 page-head + p）
-       form.sr-search（放大镜按钮在左 + input + 「Ctrl K」提示）
-       p.sr-result-note（关键词「x」共 N 条结果）
-   ────────────────────────────────────────────────────────────────────────── */
 .search-page { max-width: 860px; }
 .sr-head {
-  /* ★ 老站的 h1 没有重置浏览器默认 margin（0.67em = 17.42px），
-     所以标题上方天然有 17px 空白。我之前重置成 margin:0，
-     整个头部比老站高 17px，下面的搜索框和结果全部上移。 */
+  
   margin: 17px 0 18px;
 }
 .sr-head h1 {
@@ -2452,8 +2005,7 @@ html.dark .cm-av { background: var(--accent-soft); }
   color: var(--fg);
 }
 .sr-sub {
-  /* ★ 老站是 inline（盒子高 18 = 内容高）。写成 block 后盒子高 = 行高 25，
-     整个搜索头高 8px，搜索结果整体下移。 */
+  
   display: inline;
   margin: 0 0 14px;
   color: var(--text-soft);
@@ -2482,13 +2034,12 @@ html.dark .cm-av { background: var(--accent-soft); }
   outline: 0;
   background: transparent;
   color: var(--fg);
-  /* 16px：低于这个值 iOS 聚焦会放大整页 */
+  
   font-size: 16px;
   line-height: 1.5;
 }
 .sr-search input::placeholder { color: var(--text-soft); }
-/* 放大镜按钮：静止态就是这个表单的"提交入口"，
-   所以给它可见的青竹绿，不做成灰的（否则读者以为那是个装饰图标） */
+
 .sr-ic {
   flex: none;
   display: inline-flex;
@@ -2539,26 +2090,6 @@ html.dark .cm-av { background: var(--accent-soft); }
   font-weight: 700;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   列表条目：卡片（2026-11-27 第四次修正）
-   ----------------------------------------------------------------------------
-   ★★ 老吕：「tag 页面对比…现在的要丑很多」。
-      差别不在配色，在**条目形态**：
-        老站每条是一张**卡片**（card 底 + 1px 边 + 圆角 16 +
-        padding 20/24/16 + shadow-sm，hover 抬 1px）
-        我上一版是**平铺**（padding 16px 0 + 1px 下划线），
-        一条一条像表格行 —— 10 条并排时把每篇的独立性抹掉了。
-      平铺适合"上百行"的归档月份页；10 条的标签/搜索/分类页用卡片才立得住。
-   ★ 老站实测数值：
-        .post-list  flex column, gap 14
-        .post-item  bg card / 1px --border / radius 16 / padding 20 24 16 / shadow-sm
-        h2          19.5px / lh 1.45 / margin 4 0 8
-        .no         13px / mono / 字距 .5px / lh 24.05
-        .chip       12px / 700 / padding 2 11 / radius 999 / bg accent-soft
-        .avatar     22px 圆 / bg accent / #fff / 12px / 700
-        .post-meta  12.8px / gap 7 / color text-soft
-        .read-more  700 / color accent / margin-left auto
-   ══════════════════════════════════════════════════════════════════════════ */
 .posts {
   display: flex;
   flex-direction: column;
@@ -2573,10 +2104,7 @@ html.dark .cm-av { background: var(--accent-soft); }
   box-shadow: var(--shadow-sm);
   transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-/* ★ 整卡可点的静止态信号（规范 §11「整卡即链接」那一级）：
-   右上角一个淡的 ↗。老站没有这个 —— 它靠 hover 抬起来表达可点，
-   但"静止态看不出来"是规范明令禁止的。
-   加一个 0.35 透明度的箭头，不抢标题，又让读者知道整张卡能点。 */
+
 .post-item::after {
   content: "↗";
   position: absolute;
@@ -2602,7 +2130,7 @@ html.dark .cm-av { background: var(--accent-soft); }
 }
 .post-item .no {
   flex: none;
-  /* 老站 .no 用 --text-faint（#8FA183）：序号是位置提示，不该和标题抢注意力 */
+  
   color: var(--text-faint);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -2626,8 +2154,7 @@ html.dark .cm-av { background: var(--accent-soft); }
   font-size: 19.5px;
   line-height: 1.45;
   font-weight: 700;
-  /* ★ 显式给 --fg：不写就继承 body 的 --text（#3E4C38），
-     比老站的 #2B3627 淡一档，标题压不住卡片。 */
+  
   color: var(--fg);
 }
 .post-item h2 a { color: var(--fg); text-decoration: none; }
@@ -2648,7 +2175,7 @@ html.dark .cm-av { background: var(--accent-soft); }
   align-items: center;
   gap: 7px;
   margin: 0;
-  /* 老站实测 rgb(143,161,131) = --text-faint */
+  
   color: var(--text-faint);
   font-size: 12.8px;
   line-height: 1.85;
@@ -2675,7 +2202,6 @@ html.dark .cm-av { background: var(--accent-soft); }
 }
 .post-item .read-more:hover { text-decoration: underline; text-underline-offset: 2px; }
 
-/* ── 平铺条目：只给归档的「某月」列表和 laolv 用 ── */
 .posts-flat { display: block; }
 .post {
   display: block;
@@ -2731,13 +2257,6 @@ html.dark .cm-av { background: var(--accent-soft); }
   .mi-name { font-size: 14px; }
 }
 
-
-/* ── ⑤-b 次级文字的对比度微调（2026-11-27）─────────────────────────────
-   --text-soft #64735A 压在 --bg-soft(#E4ECDC) 上只有 4.18:1，差 0.32 到 AA。
-   这几处恰好都落在 bg-soft 底上：hero 描述、计数药丸、页脚链接、版权行、配色标签。
-   ★ 不给全局 --text-soft 加深（那会让整站发闷，就是老吕说的"丑"），
-     只把这 5 处用到的地方换成 #5C6A53（4.74:1）——
-     肉眼几乎看不出差别（差 8 个色阶），但全部达标。 */
 .hero-description,
 .node-count,
 .sh-ft-links a,
@@ -2755,28 +2274,10 @@ html.dark .pl-reset {
   color: var(--text-soft);
 }
 
-/* ★ 老站第二档（≤560）：hero 再收一档、logo 84。390 宽的手机落在这里。 */
 @media (max-width: 560px) {
   .hero-section { padding: 22px 10px 26px; }
   .hero-logo img, .hero-logo .logo-image { width: 84px; height: 84px; border-radius: 20px; }
 }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   用户中心（/user 及其 9 个子页，2026-11-28）
-   ----------------------------------------------------------------------------
-   老吕：「主题都应该有自己风格的用户中心。」
-
-   ★★★ 为什么必须写：`.uc-*` 原来**只写在 laolv/theme.css**，teadoc 不加载它
-     → 用户中心整页裸奔（.uc-wrap 变 block、头像 9×18、导航是默认蓝）。
-
-   ★★ 茶文档的语言：
-     · 容器 **1120**（`--wide-w`），比茶书窄一档 —— 它是"文档"，读的时候要收窄。
-     · 卡片用 `--card` 底 + `--border` 1px + **12px 圆角**（`--radius-m`）+ `--shadow-sm`，
-       与 `.docs-*` 的卡片完全同一套。
-     · 强调只用 `--accent`（品牌绿系），深一档用 `--accent-deep` 做文字色 ——
-       浅底配深字才够对比（只在浅底上用 `--accent` 会偏淡，这一点是量出来的）。
-     · 侧栏吸顶 `top: calc(--hd-all + 15px)`，与 `.docs-sidebar` 一致。
-   ══════════════════════════════════════════════════════════════════════════ */
 
 .uc-wrap {
   max-width: var(--wide-w);
@@ -2788,7 +2289,6 @@ html.dark .pl-reset {
   align-items: start;
 }
 
-/* ── 左栏 ─────────────────────────────────────────────────────────── */
 .uc-side {
   position: sticky;
   top: calc(var(--hd-all, 95px) + 15px);
@@ -2866,7 +2366,7 @@ html.dark .pl-reset {
   transition: color .15s, background .15s, border-color .15s;
 }
 .uc-nav-i:hover { color: var(--accent-deep); background: var(--accent-soft); }
-/* 当前项：左侧品牌条 + 浅底 + 深色字（浅底必须配 deep，accent 在浅底上太淡） */
+
 .uc-nav-i.on {
   color: var(--accent-deep);
   background: var(--accent-soft);
@@ -2905,14 +2405,13 @@ html.dark .pl-reset {
   transition: color .15s;
 }
 .uc-back:hover { color: var(--accent-deep); }
-/* 退出：静止态就带下划线 */
+
 .uc-side-foot a:last-child {
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-color: var(--border-strong);
 }
 
-/* ── 右栏 ─────────────────────────────────────────────────────────── */
 .uc-main { min-width: 0; max-width: 800px; }
 .uc-h1 {
   margin: 0 0 18px;
@@ -2996,7 +2495,6 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
   color: var(--text-soft);
 }
 
-/* ── 表单 ─────────────────────────────────────────────────────────── */
 .uc-form { display: flex; flex-direction: column; max-width: 440px; }
 .uc-form label {
   margin: 0 0 6px;
@@ -3055,7 +2553,6 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
 }
 .uc-btn.ghost:hover { background: var(--accent-soft); border-color: var(--accent); opacity: 1; }
 
-/* ── 列表 ─────────────────────────────────────────────────────────── */
 .uc-list { list-style: none; margin: 0; padding: 0; }
 .uc-item {
   padding: 14px 0;
@@ -3134,7 +2631,6 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
   color: var(--text-faint);
 }
 
-/* ── 笔记 ─────────────────────────────────────────────────────────── */
 .uc-group { margin-bottom: 26px; }
 .uc-group-h {
   margin: 0 0 10px;
@@ -3148,8 +2644,7 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
 .uc-group-h a { color: var(--text); text-decoration: none; }
 .uc-group-h a:hover { color: var(--accent-deep); }
 .uc-mark { margin: 0 0 14px; }
-/* 划线：颜色由 inline --mc 给
-   ★ 不用 color-mix()：老内核不支持会整条失效。用"填原色 + inset 白影压淡" */
+
 .uc-quote {
   margin: 0 0 6px;
   padding: 8px 12px;
@@ -3169,8 +2664,6 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
 }
 .uc-ann p { margin: 0 0 3px; font-size: 13.5px; line-height: 1.78; color: var(--text-soft); }
 
-/* 通知来源标签（2026-11-28）：合并博客与论坛两套通知后必须标明来源。
-   ★ 浅底必须配 deep 字（--accent 在浅底上偏淡，量出来的） */
 .uc-src {
   display: inline-flex;
   align-items: center;
@@ -3184,7 +2677,6 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
 }
 .uc-src-bbs { background: var(--bg-soft); color: var(--text-faint); }
 
-/* ── 通知条与状态 ──────────────────────────────────────────────────── */
 .uc-notif-bar {
   display: flex;
   align-items: center;
@@ -3205,7 +2697,6 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
 .uc-st.spam     { background: var(--bg-soft); color: var(--text-faint); }
 .uc-st.seg      { background: var(--accent-soft); color: var(--accent-deep); }
 
-/* ── 窄屏（≤900）────────────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .uc-wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -3217,7 +2708,7 @@ a.uc-stat:hover { border-color: var(--accent); box-shadow: var(--shadow-md); }
   .uc-nav {
     flex-direction: row;
     overflow-x: auto;
-    /* 无可见滚动条但还能滚（三写齐全） */
+    
     scrollbar-width: none;
     -ms-overflow-style: none;
   }

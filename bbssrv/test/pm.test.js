@@ -1,17 +1,5 @@
 'use strict';
-/**
- * M6 私信回归：会话隔离 / 未读 / 软删 / 摘要
- *
- * 跑法：node test/pm.test.js
- * 独立临时库（BBS_DB 指到系统临时目录），绝不碰 data/bbs.db。
- * 必须在 require pm 之前设好 BBS_DB —— db.js 一 require 就建连接。
- *
- * 这里守的四条线，任何一条破了都是"线上能被用户看见"的错：
- *   1. 我删掉会话 ≠ 对方也删掉（一封没读的私信不能因为对方整理列表而消失）
- *   2. A↔B 的会话，C 看列表/看会话都拿不到
- *   3. 已读只清"对方发给我的"，不清"我发出去的"
- *   4. 跨服务的摘要（用户中心用）不含正文
- */
+
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
@@ -52,12 +40,12 @@ send('nodefan', 'laolv', '收到，我看看');
 let t1 = PM.threads('laolv', 10);
 ok('laolv 有一个会话', t1.length === 1, t1.length);
 ok('会话的对方是 nodefan', t1[0] && t1[0].peer === 'nodefan', t1[0] && t1[0].peer);
-// 此刻最后一条是 nodefan 发来的 → laolv 视角 mine=false、未读 1
+
 ok('最后一条是对方发的（mine=false）', t1[0] && t1[0].mine === false);
 ok('对方发的最后一条算我未读', t1[0] && t1[0].unread === 1, t1[0] && t1[0].unread);
 let t2 = PM.threads('nodefan', 10);
 ok('nodefan 视角最后一条是自己发的', t2[0] && t2[0].mine === true);
-// 反过来：自己最后发了一条，但对方之前发的那条依然没读 → 未读仍是 1（不能归零）
+
 ok('自己最后发言不影响未读计数', t2[0] && t2[0].unread === 1, t2[0] && t2[0].unread);
 
 console.log('\n【4】会话内容与隔离');
@@ -99,7 +87,7 @@ const order = PM.threads('laolv', 10).map(x => x.peer);
 eq('laolv 的会话顺序', order, ['nginxer', 'nodefan']);
 
 console.log('\n【8b】自己最后发言，不能把别人的未读抹成 0');
-PM.markRead('laolv', 'nginxer');           // 把【8】那条清掉，从 0 开始数
+PM.markRead('laolv', 'nginxer');           
 send('nginxer', 'laolv', '未读一');
 send('nginxer', 'laolv', '未读二');
 send('laolv', 'nginxer', '我回一句');

@@ -1,32 +1,5 @@
 'use strict';
-/* ============================================================================
-   茶客 · 门店前台预约页（2026-12-07）
-   ----------------------------------------------------------------------------
-   老吕：「找真实的茶楼等，按照他们的网站流程一步一步做完，但要比他们的更好用。」
 
-   真实茶楼网站的预约页通常只有一张"姓名 + 电话 + 时间"的表，客人填完不知道
-   到底订上没订上，店家还得打电话回去问"您几位、要包间还是散台"。
-   这一版的差别就三处，都是"少一次电话"：
-
-     ① **当场看得见空位**：先看这天的台位，哪些时段已经被订了一目了然
-     ② **当场校验冲突**：时段被占了，就在原地说"「竹」14:00–16:00 被订了"，
-        而不是收下表单再打电话说"不好意思没位置"
-     ③ **客人说的话店家能读到**：备注（要安静的位置 / 带小孩）直接进行程表
-
-   ★★ 样式**完全自给**，不借主题的 c-* 类（2026-12-07 查出来的坑）：
-     `.c-wrap` `.c-sec` `.c-fld` `.c-btn` **只有 themes/corp 定义**，
-     另外四套主题（sujian / huojia / yeshan / zhusha）根本没有这些类 ——
-     直接照抄 defContactPage 的骨架，换上主题就是一张没有边距、没有表单样式的裸页。
-     这和 lib/shop-views.js 里结账页"不走主题"是同一个判断：
-     **收单的页面应该只有一个样子** —— 清楚、少干扰、不容易填错。
-     所以这里全用 bk- 前缀自己定义，只借 tokens 里的变量（五个主题共用）。
-
-   ★ 纯 SSR：没有 JS 也能预约。选日期是 GET 回本页（?date=），
-     提交是 POST 303 回本页带 sent=1。
-     ★ 为什么不用 fetch + JSON：门店的客人常在手机上、地铁里、
-       JS 被拦的环境下打开，而"预约"是这站唯一真正要成交的动作。
-       一个被拦了 JS 就失效的预约表，等于没有预约表。
-   ========================================================================== */
 
 const S = require('./store');
 const V = require('./corp-views');
@@ -39,7 +12,6 @@ const CSS = `
 .bk-h1 small{display:block;font-size:12px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-4,#9aa2ad);margin:0 0 6px}
 .bk-lead{max-width:42em;font-size:16px;line-height:1.9;color:var(--ink-2,#4b5563);margin:0 0 clamp(22px,3vw,32px)}
 
-/* 空位卡 */
 .bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:12px;margin:0 0 clamp(24px,3vw,32px)}
 .bk-tb{border:1px solid var(--line,#e3e6eb);border-radius:10px;padding:14px 16px;background:var(--panel,#fff)}
 .bk-tb.on{border-color:var(--brand,#2f6fdc);box-shadow:0 0 0 1px var(--brand,#2f6fdc) inset}
@@ -51,7 +23,6 @@ const CSS = `
 .bk-tb-busy{color:#a33;font-size:13px;margin:4px 0 0;line-height:1.6}
 .bk-tb-free{color:#2a7a4b;font-size:13px;margin:4px 0 0}
 
-/* 表单 */
 .bk-form{margin:0;border:1px solid var(--line,#e3e6eb);border-radius:12px;
   padding:clamp(18px,2.6vw,26px);background:var(--panel,#fff)}
 .bk-form-h{margin:0 0 16px;font-size:15px;font-weight:700;color:var(--ink,#14181d)}
@@ -59,10 +30,6 @@ const CSS = `
 .bk-fld{display:flex;flex-direction:column;gap:7px;min-width:0}
 .bk-fld>label,.bk-fld>span{font-size:13.5px;color:var(--ink-3,#8b939e);line-height:1.4}
 .bk-fld>label i{font-style:normal;color:#b4452e}
-/* ★★ 表单控件字号必须 ≥16px（2026-12-07 实测 15px 改的）：
-   iOS Safari 在 <input> 字号小于 16px 时，**一聚焦就自动放大整页**，
-   客人回不到原来的位置，还以为点错了。这是移动端表单最常见的坑，
-   而且桌面浏览器完全看不出来（量测要按 390 视口跑才抓得到）。 */
 .bk-fld input,.bk-fld select,.bk-fld textarea{
   width:100%;box-sizing:border-box;padding:11px 12px;font-size:16px;font-family:inherit;
   color:var(--ink,#14181d);background:#fff;
@@ -83,7 +50,6 @@ const CSS = `
 .bk-acts{margin:20px 0 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .bk-note{font-size:13px;color:var(--ink-3,#8b939e);line-height:1.85;margin:16px 0 0}
 
-/* 提示条 */
 .bk-ok,.bk-err{margin:0 0 22px;padding:14px 16px;border-radius:8px;line-height:1.85;font-size:14.5px}
 .bk-ok{background:rgba(42,122,75,.08);border:1px solid rgba(42,122,75,.24);color:#1f5f39}
 .bk-err{background:rgba(170,40,40,.07);border:1px solid rgba(170,40,40,.22);color:#8d2020}
@@ -95,7 +61,7 @@ const CSS = `
 }
 `;
 
-/** 这天的已占时段（booked / seated 才占位，已走的不算） */
+
 function busyOf(list) {
   return (list || []).filter(b => {
     const s = String(b.status);
@@ -114,23 +80,10 @@ function bookingPage(ctx, q) {
   let bk = [];
   try { board = S.tableBoard(day); } catch (e) { board = []; }
   try { bk = S.bookingsOf(day); } catch (e) { bk = []; }
-  /* ★★★ 前台**绝不**自动播种（2026-12-07 抓出来的）。
-     原来这里有一句 `if (!board.length) S.seedIfEmpty()`，意思是"店里还没台位就先播一套样板"。
-     它造成两个后果，都是真事：
-       ① 一个纯品牌站（茶农/茶厂，本来就不做堂饮）只要有人手输 /booking，
-          库里就凭空多出 5 张桌子和 8 个茶品 —— **客人访问改变了店里的数据**，
-          这是最不该发生的一类副作用；
-       ② 样板按"当前租户"播，而脚本/无请求上下文的调用里租户会退回 1，
-          我在做离线量测时就往主站（blog_id=1）播了一整套。
-     正确的位置是后台那个「装一套样板台位和茶单」按钮（server.js 的 op=seed）：
-     **由店主主动点，不替客户做决定**。前台没台位就老老实实说"还没开通预约"。 */
+  
   const noTables = !board.length;
 
-  /* ★★ 「正在使用」只对**今天**成立（2026-12-07 实测抓出来的）：
-     tableBoard() 里的 t.order 是 openOrderOf(t.id)，**不带日期** ——
-     台位上今天有一张没结的台单，明天的卡片也会写「正在使用」。
-     客人查明天的位子，看到「正在使用」只会以为系统坏了。
-     明天的占用只由当天预约决定，这就是 isToday 的由来。 */
+  
   const isToday = day === S.bjToday();
   const cards = board.map(t => {
     const busy = busyOf(t.bookings);
@@ -154,8 +107,7 @@ function bookingPage(ctx, q) {
     return `<option value="${Number(t.id)}"${String(want) === String(t.id) ? ' selected' : ''}>${esc(t.name)} · ${Number(t.seats)} 位${tag}</option>`;
   }).join('');
 
-  /* 没台位 → 一张解释页。★ 不渲染空表单：一个"提交了必然失败"的表单
-     比没有表单更糟 —— 客人填完手机号才被告知没订上。 */
+  
   if (noTables) {
     const brand0 = (function () { try { return require('./corp').brand() || ''; } catch (e) { return ''; } })();
     return {
@@ -247,10 +199,7 @@ function bookingPage(ctx, q) {
   };
 }
 
-/**
- * 处理提交。返回 { redirect } —— **不抛异常**：
- * 预约是给客人填的表，失败必须能说清"被谁订了、几点到几点"。
- */
+
 function submit(body) {
   const b = body || {};
   const day = String(b.date || '').trim() || S.bjToday();
@@ -261,7 +210,7 @@ function submit(body) {
   });
   const base = '/booking?date=' + encodeURIComponent(day);
   if (!r.ok) return { redirect: base + '&err=' + encodeURIComponent(r.err || '没订上，换个时段试试') };
-  /* 成功时把台位名带回去，让提示里能说"二楼「竹」的位置已经记下" */
+  
   let tname = '';
   try { tname = String((S.tableById(b.table_id) || {}).name || ''); } catch (e) { tname = ''; }
   return {

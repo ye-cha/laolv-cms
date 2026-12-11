@@ -1,30 +1,15 @@
 'use strict';
-/* ============================================================================
-   企业站主题 · 朱砂（corp-zhusha）
-   ----------------------------------------------------------------------------
-   定位：品牌红满版。红用的就是后月官网自己的 --accent（#C0392B，抓自
-   www.houyue.com 的 `<style>:root{--accent:#C0392B}`），不是另配一个红。
-   这一版给"演示与招商"用：色带交替（米纸 / 深红 / 白），一眼能记住。
 
-   ★ 独立性（与另外四套并列的第三层保证）：
-     · 类名 zs- 前缀，与 c- / sj- / hj- / ys- 没有一条规则相交；
-     · 本文件整函数实现六个页面，不 require corp-views；
-     · 只用 A 传进来的公共能力（取数、拼链接、渲染 markdown、SEO、表单）。
 
-   ★ 红底上只放白字：`#c0392b` 上白字 5.44:1 过 AA，墨字只有 3.2:1 不能用。
-     金色（#c8a45c）在红底上 2.3:1，只能做细线/描边，不能承载文字。
-   ========================================================================== */
 
-/* 本地转义：本文件不 require 任何 lib（独立性第 3 条），所以自带一份。
-   ★ 与 md.js 的 esc 等价：& < > " 四个字符全覆盖，属性与文本都能用。 */
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/** 印章式小标：一块红色实心方块 + 白字，用来替代"英文字母小字" */
+
 function seal(txt) {
-  /* 导航（2026-12-03 · B4）：库里配过就接管，没配过保留朱砂原样。 */
+  
   const _navDefault = `<a href="${p}/product/">${A.esc(A.label('product', '茶品'))}</a>
     <a href="${p}/case/">${A.esc(A.labelOf('case'))}</a>
     <a href="${p}/doc/${A.esc(A.o('doc_health', 'health-tea'))}.html">健康茶</a>
@@ -35,14 +20,7 @@ function seal(txt) {
   return `<i class="zs-seal">${esc(txt)}</i>`;
 }
 
-/**
- * 页面小标题：红印章 + 中文标题 + 一句说明。
- * ★ `tag` 决定用 h1 还是 h2 —— 每页**必须恰好一个 h1**：
- *   首页的 h1 是首屏大标题，所以下面的章节都是 h2；
- *   列表页 / 联系页没有别的大标题，标题本身就是 h1。
- *   第一版这里一律出 h2，结果四个页面"没有 h1"（闸门逮到的），
- *   SEO 上也等于告诉搜索引擎"这一页没有主题"。
- */
+
 function secHead(txt, title, note, more, tag) {
   const T = tag === 'h1' ? 'h1' : 'h2';
   return `<div class="zs-sh">
@@ -55,8 +33,7 @@ function secHead(txt, title, note, more, tag) {
 function head(ctx, A) {
   const p = A.R.prefix(ctx.lang);
   const nav = [
-    /* 「读懂后月」→ 读配置（2026-12-07 老吕第 3 条）：这一项是"关于"，标题该由客户定，
-       默认给中性的「关于我们」。A.label('doc', fb) 优先读 corp.label_doc。 */
+    
     ['product', A.label('product', '茶品')], ['case', A.labelOf('case')], ['doc', A.label('doc', '关于我们')], ['contact', '联系'],
   ];
   return `<div class="zs-top"><div class="zs-in">
@@ -98,7 +75,7 @@ function foot(ctx, A) {
 </footer>`;
 }
 
-/* 商品卡：白卡 + 红角标 + 红价。角标是这一版的特征（印章在右上） */
+
 function card(ctx, A, it) {
   const href = A.detailPath(ctx.lang, 'product', it.slug);
   const specs = (it.specs || []).slice(0, 2).map(s => A.esc(s.v)).join(' · ');
@@ -121,33 +98,15 @@ function home(ctx, A) {
   const all = A.items('product', { per: 1 });
   const bases = A.items('case', { per: 6 }).rows;
   const hero = prods[0] || null;
-  /* 首屏产品图：优先后台「网站设置 → 首屏产品图（去背景）」。
-     ★ 2026-12-02：原来直接用第一个产品的封面，而那是**白底商品图** ——
-       冷白 (250,252,254) 压在暖米纸 (250,247,241) 上，蓝通道差 13，
-       视觉上就是"一张白方块贴在版面上"，跟 hero 融不到一起。
-       后台换上透明底的图之后，产品才真的浮在版面上。
-       注意这里**不能**用 mix-blend-mode 去凑：hero 图片下面是那枚红色错位块，
-       乘法混合会把红块整片透出来（白×红=红），设计就毁了。必须真透明。 */
-  /* ★★★ 首屏产品图：只认「透明底图」，不再拿商品封面顶（2026-12-02 定稿）
-     ------------------------------------------------------------------
-     走过的弯路（老吕两次否掉）：
-       ① 直接用第一个产品的封面 → 那是**白底商品图**，冷白压在暖米纸上，
-          就是"一块白方块贴在版面上"。
-       ② 我用 GrabCut 自己抠 → 三版都不干净：边缘发灰、左侧竖条残影、
-          底部投影、产品轮廓缺角。老吕原话：「你抠不出来，就不要放，放其他的。」
-     ⇒ 结论：**首屏不放商品照片**。
-       · 后台传了透明底图（hero_pic）→ 用它，浮在米纸上（能力保留，客户自己传干净的图）
-       · 没传 → 输出一枚**纯 CSS 画的茶饼 + 朱砂印章**，零图片依赖，永远不会脏。
-         背后那枚错位块改用圆形遮罩，变成"圆饼的红色影子"，与印章语言一致。
-     ★ 绝不能再回落到 heroPick.cover：那是这次问题的源头，不是备选方案。 */
+  
+  
   const heroPic = String(A.o('hero_pic', '') || '').trim();
   const usePhoto = !!heroPic;
-  /* 首屏对应的产品：后台可指定别名；没指定就用第一个。
-     ★ 图（有的话）与链接必须指向同一个产品，否则"看到的是 A、点进去是 B"。 */
+  
   const heroSlug = String(A.o('hero_pic_slug', '') || '').trim();
   const heroPick = (heroSlug && A.bySlug(heroSlug, 'product')) || hero;
 
-  /* ① 首屏：米纸底，标题右侧一枚茶饼（有透明图用图，没图用 CSS 画的） */
+  
   const heroBlk = `<section class="zs-hero">
   <div class="zs-in zs-hero-in">
     <div class="zs-hero-b">
@@ -173,15 +132,14 @@ function home(ctx, A) {
   </div>
 </section>`;
 
-  /* ② 红带：品牌口号，整条深红。演示时这一条最抓眼。 */
+  
   const ribbon = `<div class="zs-ribbon"><div class="zs-in">
     <span>知后味</span><i>·</i><span>岁月香</span><i>·</i><span>森林茶</span><i>·</i><span>健康茶</span>
   </div></div>`;
 
-  /* ③ 数据：白底红数字 */
+  
   const nums = (() => {
-    /* ★ 走 A.stats()，不自己 JSON.parse：后台给客户填的是「数字 | 说明」纯文本，
-       JSON 只有我们自己在写，客户动一下格式整条数据条就空了。 */
+    
     const s = A.stats([
       { n: '2015', t: '第一款众筹古树普洱' }, { n: '15', t: '款众筹茶' },
       { n: '4', t: '大茶类：生熟红白' }, { n: '50+', t: '众筹股东' }]);
@@ -189,7 +147,7 @@ function home(ctx, A) {
       `<div><b>${A.esc(x.n)}</b><span>${A.esc(x.t || '')}</span></div>`).join('')}</div></section>`;
   })();
 
-  /* ④ 茶品：白段 */
+  
   const goods = (on.has('products') && prods.length) ? `<section class="zs-sec">
   <div class="zs-in">
     ${secHead('茶品', '当季', A.o('block_products_desc', ''),
@@ -198,7 +156,7 @@ function home(ctx, A) {
   </div>
 </section>` : '';
 
-  /* ⑤ 三条理念：整块红底白字 —— 这一版最强的一块，也是"红色版"的意义所在 */
+  
   const idea = (on.has('advantage') || on.has('craft')) ? `<section class="zs-idea">
   <div class="zs-in">
     ${secHead('标准', '我们认为的好茶', '不是概念，是能拿去验证的三条。')}
@@ -213,7 +171,7 @@ function home(ctx, A) {
   </div>
 </section>` : '';
 
-  /* ⑥ 茶山：米纸段，朱红编号 */
+  
   const terroir = (on.has('cases') && bases.length) ? `<section class="zs-sec zs-terroir">
   <div class="zs-in">
     ${secHead('茶山', A.labelOf('case'), A.o('case_lead', ''),
@@ -227,7 +185,7 @@ function home(ctx, A) {
   </div>
 </section>` : '';
 
-  /* ⑦ 关于：白底，左红竖线引文 */
+  
   const about = on.has('about') ? `<section class="zs-sec">
   <div class="zs-in zs-about">
     <div>
@@ -241,7 +199,7 @@ function home(ctx, A) {
   </div>
 </section>` : '';
 
-  /* ⑧ CTA：深红段 */
+  
   const cta = on.has('cta') ? `<section class="zs-cta">
   <div class="zs-in">
     <h2>${A.esc(A.o('cta_title', '先寄一泡，喝过再说。'))}</h2>
@@ -316,7 +274,7 @@ function singlePage(ctx, A) {
   const specs = (it.specs || []).length ? `<dl class="zs-spec">${it.specs.map(s =>
     `<div><dt>${A.esc(s.k)}</dt><dd>${A.esc(s.v)}</dd></div>`).join('')}</dl>` : '';
 
-  /* 专页：单栏长文，红印章小标 + 红竖线引文 */
+  
   const docBody = `<section class="zs-doc">
   <div class="zs-in zs-in-narrow">
     <p class="zs-crumb"><a href="${p}/">首页</a> / <a href="${p}/${A.segOf('doc')}/">${A.esc(A.labelOf('doc'))}</a></p>

@@ -1,35 +1,5 @@
 'use strict';
-/* ============================================================================
-   茶客 · 企业站频道主页（2026-12-07）
-   ----------------------------------------------------------------------------
-   老吕：「茶客有三个频道，博客、论坛、企业网站，登录、主题一致。」
-        「企业网站频道主页和博客、论坛一致，企业网站频道要和博客一样有开通、案例展示等。」
 
-   三个频道的主页现在各有一份"推介页"，骨架完全对称：
-
-     chake.org/            网站首页（论坛程序里，hero + 博客三卡 + 论坛列表）
-     chake.org/forum       论坛频道（论坛程序里）
-     blog.chake.org/       博客频道（lib/chake-pages.js，lg- 尺度）
-     company.chake.org/    企业站频道（本文件，cq- 尺度）
-
-   ★★ 为什么这一页**不自己写页头页脚**（与 laolv 的 corp-channel 不同）：
-     老吕要的是"三个频道登录、主题一致"。企业站自己的 `c-hd` 页头是给
-     **某一家茶企**用的（导航是 产品/案例/招聘/联系），搬到频道主页上
-     等于让访客以为自己在看某个客户的官网 —— 那不是推介页。
-     所以这里跟 lib/chake-pages.js 一样：body 只给内容，页头页脚由
-     lib/layout.js 的平台外壳（sh-hd）出。好处是三频道共用同一个
-     页头、同一个登录态、同一个手机抽屉，改一处三处一起变。
-
-   ★ 版式尺度照 lg-（博客频道页）1:1 抄：38px 大标题、16.5/13.5 正文、
-     380px 右栏开通卡、四条特性、卡片网格。两个频道页并排看应该是同一套设计语言。
-
-   ★ 所有数字都现算：版式数量取 corp-theme.THEMES、表单张数取 corp.forms()、
-     内容类型数取 corp.TYPES、站点数取 blogs 表。写死的数字在加第二套
-     版式那天就开始说谎。
-   ★★ 曾经这里写着"字段数取 corp.DEFAULT_FIELDS" —— 那是询盘表单的默认字段
-     兜底（5 条：称呼/电话/公司/类型/留言），不是产品字段；而且它是个数组，
-     按对象取键的写法恒得 0，那一格从来没出现过。别再把这两件事混起来。
-   ========================================================================== */
 
 const D = require('./db');
 const R = require('./route');
@@ -43,7 +13,7 @@ function baseDomain() {
   try { return require('./blog-host').baseDomain() || 'chake.org'; } catch (e) { return 'chake.org'; }
 }
 
-/* ── 取数：全部从真源算 ─────────────────────────────────────────────────── */
+
 function stats() {
   const out = { themes: 0, forms: 0, types: 0, sites: 0 };
   try { out.themes = (require('./corp-theme').THEMES || []).length; } catch (e) { out.themes = 0; }
@@ -51,15 +21,10 @@ function stats() {
     const C = require('./corp');
     const fs = C.forms(true) || [];
     out.forms = fs.filter(f => f && f.key && !String(f.key).startsWith('_')).length;
-    /* 内容类型数（产品/案例/招聘/资料/专页）。★ 这里原来取的是 corp.DEFAULT_FIELDS，
-       那是**询盘表单的默认字段兜底**（称呼/电话/公司/类型/留言，5 条），
-       跟"产品字段"毫无关系；而且它是数组不是"键→数组"的对象，
-       Object.keys(df)[0] 拿到 '0'、Array.isArray(df['0']) 为 false → 恒为 0，
-       数字行那一格从来没渲染出来过。改成数 TYPES，口径才对得上"一套后台管几类内容"。 */
+    
     out.types = Object.keys(C.TYPES || {}).length;
   } catch (e) { out.forms = 0; out.types = 0; }
-  /* 已经在跑的企业站（含我们自己的样板站）。★ 只有 1 个（就是我们自己的样板站）
-     也等于在说"这东西没人用"，所以门槛放在 > 1，见下面数字行。 */
+  
   try {
     const d = D.open();
     out.sites = d.prepare("SELECT COUNT(*) n FROM blogs WHERE kind='corp' AND status='open'").get().n;
@@ -67,9 +32,7 @@ function stats() {
   return out;
 }
 
-/* ── 本租户（当前频道对应的企业站）的内容条数 ─────────────────────────────
-   ★ 只算**本租户**：company.chake.org 这一页说的是"我们自己的样板站有多少东西"，
-     拿全站 274 篇或别家租户的数字都是撒谎。取不到就全 0，页面少一行、不报错。 */
+
 function cov() {
   const out = { product: 0, case: 0, job: 0, page: 0, post: 0 };
   let bid = 0;
@@ -80,16 +43,12 @@ function cov() {
     const rows = d.prepare(`SELECT type, COUNT(*) n FROM contents
       WHERE blog_id=? AND status='publish' AND deleted_at IS NULL GROUP BY type`).all(bid);
     for (const r of rows) if (out[r.type] != null) out[r.type] = Number(r.n) || 0;
-  } catch (e) { /* 老库没有 blog_id 列 / 表不存在：保持全 0 */ }
+  } catch (e) {  }
   return out;
 }
 
-/* ── 样式（cq- 前缀，尺度照 lg-）────────────────────────────────────────── */
+
 const CSS = `
-/* ★★ 平台外壳的页头高度走 --hd（shell.css: .sh-hd-in{height:var(--hd,56px)}），
-   而 corp 主题在 :root 里把 --hd 定成 64 —— 那是**企业站自己**的页头更高。
-   频道页套的是平台外壳，不重置这一页的页头就比博客频道页高 8px，
-   四个频道页来回点会觉得"头一直在跳"。只在这一页重置，不动主题。 */
 .page-corp-channel .sh-hd{--hd:56px}
 .cq-hero{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:44px;align-items:center;
   padding:26px 0 30px;border-bottom:1px solid var(--line)}
@@ -99,8 +58,6 @@ const CSS = `
 .cq-nums{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:16px;font-size:13.5px;color:var(--ink-3)}
 .cq-nums b{color:var(--ink);font-weight:700;font-size:17px;margin-right:4px;font-variant-numeric:tabular-nums}
 
-/* 免费边界那一句（2026-12-07 老吕第 2 条）：把"免费"说清楚到不心虚。
-   压在数字行下面，字号小一档、颜色退一档 —— 它是注脚，不是主文案。 */
 .cq-free{margin:12px 0 0;font-size:13px;line-height:1.72;color:var(--ink-3);max-width:32em}
 .cq-sub b{color:var(--ink);font-weight:600}
 
@@ -142,11 +99,6 @@ const CSS = `
 .cq-feat code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
   padding:1px 5px;border-radius:3px;background:var(--brand-dim);color:var(--brand-ink)}
 
-/* 案例卡：左图右文（宽屏两列，窄屏一列）。样板站那张是"真在用的站"，
-   所以给一个大一点的位子 —— 访客要看到的是成品，不是示意图。 */
-/* ★ grid-auto-rows:1fr 让 2x2 的四张卡**等高**。不加的话每行的高度各自
-   由自己那两段文案决定（实测 184 / 160 差 24px），2x2 网格看起来是歪的。
-   卡片内部 cq-case-m 有 margin-top:auto，所以拉高后底部那行仍然贴底。 */
 .cq-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;grid-auto-rows:1fr}
 .cq-case{display:flex;flex-direction:column;gap:10px;padding:16px;text-decoration:none;
   background:#fff;border:1px solid var(--box-line);border-radius:var(--r-lg);transition:.16s}
@@ -200,18 +152,14 @@ const CSS = `
 }
 `;
 
-/**
- * 频道主页。返回 L.page 认的那套字段（与 corp-views / chake-pages 约定一致）。
- * @param {object} ctx { lang, origin, me, layout }
- */
+
 function indexPage(ctx) {
   const V = require('./corp-views');
   const lang = (ctx && ctx.lang) || 'zh';
   const origin = (ctx && ctx.origin) || '';
   const tenant = baseDomain();
 
-  /* ★ 地址只从 corp-views 取：CH 是本页地址，HP 是样板站地址。
-     写死 `/` 的后果是开关关掉时频道页把读者送去样板站、canonical 指向别处。 */
+  
   const CH = V.channelPath(lang);
   const HP = V.homePath(lang);
   const p = R.prefix(lang);
@@ -220,15 +168,10 @@ function indexPage(ctx) {
   const fmt = v => Number(v || 0).toLocaleString('en-US');
 
   const me = (ctx && ctx.me) || null;
-  /* 开通入口：已登录直接去 /domains（那里有形态选择，已开过站的会给"进后台"）；
-     未登录先去注册，注册完带着 sub 自动开。 */
+  
   const joinHref = me ? '/domains' : '/register';
 
-  /* ★ 每一项都是现算的，且都必须**站得住**：
-     5 套版式 = THEMES.length；4 张表单 = corp.forms()；
-     5 类内容 = TYPES（产品/案例/招聘/资料/专页）；
-     企业站数只在 > 1 时写 —— 只有我们自己一个样板站时写"1 个企业站"
-     是在告诉访客没人用，不如不写。 */
+  
   const nums = [
     s.themes ? `<span><b>${s.themes}</b>套版式</span>` : '',
     s.types ? `<span><b>${s.types}</b>类内容</span>` : '',
@@ -268,7 +211,7 @@ function indexPage(ctx) {
   </div>
 </section>`;
 
-  /* 四条特性：每条对着**这个站真的有的**能力，不写"高效""专业"这类形容词。 */
+  
   const FEATS = [
     {
       t: '五种内容，各有一套页面',
@@ -293,15 +236,11 @@ function indexPage(ctx) {
   <p>${f.s}</p>
 </article>`).join('')}</section>`;
 
-  /* 案例展示：
-     · 第一张是**真在用的站**（公司自己的），点进去就是完整成品；
-     · 其余是五套版式的演示，每张都通向一套真页面（内页也跟着换版式）。
-     不放"某某公司 logo 墙"——那既证明不了产品，也拿不到授权。 */
+  
   let cases = '';
   {
-    /* 样板站的数字现算：产品/案例各几篇取本租户库，表单张数取 corp.forms()。
-       写死"产品 2 · 案例 1"的后果是客户看完觉得"就这点东西"，而库里早加满了。 */
-    const c = cov();          // { product, case, job, page, post }
+    
+    const c = cov();          
     const bits = [
       c.product ? `产品 ${c.product}` : '',
       c.case ? `案例 ${c.case}` : '',
@@ -314,9 +253,7 @@ function indexPage(ctx) {
   <p>就是你现在看的这套后台做出来的：产品、案例、四张表单、茶事全部在里面跑。点进去看的是成品，不是示意图。</p>
   <span class="cq-case-m"><span>版式：森林茶</span>${bits ? `<span>${esc(bits)}</span>` : ''}</span>
 </a>`;
-    /* 另外三张：**不是编的客户**，是三种真实使用形态，每张都通向一套真在跑的演示站，
-       点进去能翻内页、换版式、看表单 —— 这才是"案例"。不做 logo 墙：
-       那既证明不了产品，也拿不到授权。版式名现取 corp-demo，改名字不用改这里。 */
+    
     let nameOf = k => k;
     try {
       const CT = require('./corp-theme');
@@ -324,7 +261,7 @@ function indexPage(ctx) {
       const mp = {};
       (CT.THEMES || []).forEach(t => { const m = CD.metaOf(t); if (m && m.key) mp[m.key] = m.name || m.key; });
       nameOf = k => mp[k] || k;
-    } catch (e) { /* 取不到就退化显示 key，不报错 */ }
+    } catch (e) {  }
 
     const SHAPES = [
       { key: 'corp', t: '只做三款茶的小厂', u: '首屏就摆产品卡',
@@ -346,7 +283,7 @@ function indexPage(ctx) {
     ${more}</section>`;
   }
 
-  /* 版式演示区：卡片直接通向 `/demo/<key>/`，那五套演示的内页也跟着换版式。 */
+  
   let themes = '';
   try {
     const CT = require('./corp-theme');
@@ -380,25 +317,17 @@ function indexPage(ctx) {
     title: '企业站 · 茶企官网，一套后台管完 · 茶客',
     desc: '免费开一个茶企官网：产品、案例、招聘、专页、四张询价表单进同一个收件箱。五套版式随便换，无广告无水印、条数不限，内容留在自己库里能导出带走。',
     body,
-    /* ★ 不写 bare —— 页头页脚交给平台外壳（sh-hd），三频道共用一个头。 */
+    
     noSide: true,
     pageType: 'corp-channel',
-    /* ★ 只给 CSS 文本：layout.js 的 siteExtraCss() 自己会包 <style>。
-       再包一层就变成 `<style><style>`，浏览器把它当 CSS 解析 → 第一条规则
-       （.cq-hero 的 display:grid）被吃掉，hero 退化成上下堆叠，
-       而页面不报错、其它规则照常生效 —— 2026-12-07 实测踩过。 */
+    
     extraCss: CSS,
     canonical: origin + CH,
     jsonld: buildJsonLd(origin, CH, HP),
   };
 }
 
-/**
- * 结构化数据。
- * ★ jsonld 必须是**字符串**（layout.js 直接拼进 <script>，传对象会输出
- *   [object Object]，不报错、页面正常、结构化数据静默失效）。
- * ★ 只声明真有的东西：用 WebSite + CollectionPage，说明"这是一组企业站的入口"。
- */
+
 function buildJsonLd(origin, CH, HP) {
   const url = origin + CH;
   return JSON.stringify({

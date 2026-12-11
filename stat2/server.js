@@ -23,13 +23,11 @@ const panels = require('./views/panels');
 const platformView = require('./views/platform');
 const homeView = require('./views/home');
 const H = require('./views/html');
-const CH = require('./lib/chrome');   // 铁律 2：频道条 + WAP 三横菜单的唯一真源
-const ICONS = require('./lib/icons'); // 图标与品牌标记（四站同一个真源）
-const CHANNELAPI = require('./lib/channel-api'); // 跨频道管理接口（/api/admin/*，给博客后台取数与备份）
+const CH = require('./lib/chrome');   
+const ICONS = require('./lib/icons'); 
+const CHANNELAPI = require('./lib/channel-api'); 
 const reportRun = require('./lib/report-run');
-/* ★ 顶层引入（2026-12-11）：导出 CSV 要用 `windowOf()` 算时间范围。
-   原来只在 1512 行局部 `require`，那是同一个模块的第二次加载点；
-   导出的分支在它前面，拿不到 —— 这里提到顶层，两处共用同一份实例。 */
+
 const REPORT = require('./lib/report');
 const { ReportPool } = require('./lib/report-offload');
 
@@ -108,11 +106,11 @@ function escapeHtml(s) {
 
 function normDomain(input) {
   let s = String(input || '').trim().toLowerCase();
-  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');   // 协议
-  s = s.split('/')[0].split('?')[0].split('#')[0]; // 路径与参数
-  s = s.replace(/:\d+$/, '');                      // 端口
-  s = s.replace(/^www\./, '');                     // www
-  s = s.replace(/\.$/, '');                        // 结尾的点
+  s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');   
+  s = s.split('/')[0].split('?')[0].split('#')[0]; 
+  s = s.replace(/:\d+$/, '');                      
+  s = s.replace(/^www\./, '');                     
+  s = s.replace(/\.$/, '');                        
   return s;
 }
 
@@ -133,7 +131,7 @@ function siteFlows(ids) {
       FROM sessions WHERE start_ts>=? AND site_id IN (${ph}) GROUP BY site_id`).all(dayStart, ...list)) {
       out.set(r.site_id, { uv: r.uv || 0, ip: r.ip || 0, pv: r.pv || 0, pv_total: 0 });
     }
-  } catch (e) { /* 会话表还没建好：给 0 */ }
+  } catch (e) {  }
   try {
     for (const r of db.prepare(`SELECT site_id, COALESCE(SUM(pv),0) pv FROM agg_day
       WHERE dim='path' AND site_id IN (${ph}) GROUP BY site_id`).all(...list)) {
@@ -141,7 +139,7 @@ function siteFlows(ids) {
       cur.pv_total = r.pv || 0;
       out.set(r.site_id, cur);
     }
-  } catch (e) { /* 同上 */ }
+  } catch (e) {  }
   return out;
 }
 
@@ -244,8 +242,8 @@ function dropSiteCache() {
   panelCache.clear();
   siteCache.clear();
   siteCacheAt = 0;
-  try { require('./lib/cache').clearAll(); } catch (e) { /* 忽略 */ }
-  try { if (reportPool) reportPool.broadcastClear(); } catch (e) { /* 忽略 */ }
+  try { require('./lib/cache').clearAll(); } catch (e) {  }
+  try { if (reportPool) reportPool.broadcastClear(); } catch (e) {  }
 }
 
 const queue = [];
@@ -280,7 +278,7 @@ function touchLogin(userId, req) {
   try {
     db.prepare(`UPDATE users SET last_login_at=?, last_login_ip=?, login_count=login_count+1
       WHERE id=?`).run(now, auth.clientIp(req), userId);
-  } catch (e) { /* 记录失败不该阻断登录 */ }
+  } catch (e) {  }
 }
 
 
@@ -288,14 +286,14 @@ function isHttps(req) {
   const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
   if (proto) return proto === 'https';
   if (req.headers['cf-visitor']) {
-    try { return JSON.parse(req.headers['cf-visitor']).scheme === 'https'; } catch (e) { /* 忽略 */ }
+    try { return JSON.parse(req.headers['cf-visitor']).scheme === 'https'; } catch (e) {  }
   }
   return !!(req.socket && req.socket.encrypted);
 }
 
 const PANEL_TYPE = 'text/plain; charset=utf-8';
 
-const ENC_CACHE = new Map();      // `${hash}|${enc}` → Buffer
+const ENC_CACHE = new Map();      
 const ENC_CACHE_MAX = 120;
 
 function pickEnc(req) {
@@ -348,7 +346,7 @@ function htmlEtag(res, req, html, code = 200, tag = '', extraHead = {}, type = '
   res.end(payload);
 }
 
-const cssCache = new Map();   // file → { mtimeMs, size, buf }
+const cssCache = new Map();   
 function readCss(file) {
   let st;
   try { st = fs.statSync(file); } catch (e) { return null; }
@@ -370,7 +368,7 @@ function inlineCss(files) {
   }
   for (const f of files) {
     const buf = readCss(path.join(__dirname, 'public', f));
-    if (!buf) return '';                       // 读不到 → 调用方退回 <link>
+    if (!buf) return '';                       
     out += buf.toString('utf8') + '\n';
   }
   out += CH.css(860);
@@ -408,36 +406,17 @@ function txt(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
   res.end(body);
 }
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   单站登录（2026-12-11，G1 闸门抓出的最后一个真缺陷）
-   ----------------------------------------------------------------------------
-   ★★ 为什么要写这个：原来统计站的登录入口**只有**"302 到 PUBLIC_ORIGIN_BLOG"，
-      而这个变量的默认值是 `https://laolv.org` —— 一台全新装的统计站，
-      `/login`、`/search`、`/platform`、`/admin` 全部把人送到别人的域名，
-      本地一个入口都没有。G1 实测：`Location: https://laolv.org/login?back=...`
-      60 秒后仍是 302，起没起来根本看不出来（其实起来了，是登录链路是死的）。
 
-   ★ 为什么不"再写一套账号体系"：账号只有一套（accountd）。
-      这里只做两件事：① 在本站渲染一个表单；② 把账号密码转发给 accountd 校验，
-      再把拿到的会话 token 种到**本站域**。密码比对、锁定、审计全在 accountd，
-      这里没有第二份 hash、也没有第二套密码规则。
 
-   ★★ 为什么 token 要转种：accountd 返回的 Set-Cookie 带的是**它自己的 Domain**，
-      浏览器在本站不会采用（跨域 cookie 不被接受）。必须我们自己重写一条
-      `lvsess=<token>; Path=/`。只在单站模式下这么做 —— 多站模式的正确做法是
-      让用户去 hub 那个域登录一次，cookie 由 hub 种在共同父域上。
-   ══════════════════════════════════════════════════════════════════════════════ */
 
-/* 表单是 urlencoded，脚本调用（public/admin.js）发的是 JSON —— 两种都认。
-   `JSON.parse` 失败不许把整页打成 500，落到 urlencoded 分支继续解析。 */
 function parseFormBody(raw) {
   const s = String(raw || '');
   if (!s) return {};
-  if (s.trim().startsWith('{')) { try { return JSON.parse(s); } catch (e) { /* 落到下面 */ } }
+  if (s.trim().startsWith('{')) { try { return JSON.parse(s); } catch (e) {  } }
   try { return Object.fromEntries(new URLSearchParams(s)); } catch (e) { return {}; }
 }
 
-/* 从 accountd 的 Set-Cookie 里只取**值**（不要它的 Domain/Secure 属性）。 */
+
 function tokenFromSetCookie(list) {
   for (const c of list || []) {
     const m = new RegExp('^' + identity.COOKIE + '=([^;]+)').exec(String(c));
@@ -446,8 +425,7 @@ function tokenFromSetCookie(list) {
   return '';
 }
 
-/* hub 的父域（`blog.example.com` → `.example.com`）。单站模式返回空串。
-   退出登录时要清的是"hub 域上的旧会话"，那个域由配置决定，不许写死成品牌域名。 */
+
 function hubDomain() {
   if (LOGIN_LOCAL || !PUBLIC_ORIGIN_BLOG) return '';
   try {
@@ -459,9 +437,7 @@ function hubDomain() {
 }
 
 async function localLoginAttempt(req, raw) {
-  /* ★ AUTH_LOCAL=1 = 账号库是**只读**的（CONTENT_DB 里那份 users/sessions 属于
-     另一个进程）。会话只能由那个进程创建，这里连写都写不进去 ——
-     所以不许假装能登录：直接给明确答复，比让人输两遍密码再被告知"密码不对"好。 */
+  
   if (identity.AUTH_LOCAL) {
     return { ok: false, login: '', err: '本站使用共享账号库（只读），登录请到主站进行', readonly: true };
   }
@@ -475,8 +451,7 @@ async function localLoginAttempt(req, raw) {
     if (!tok) return { ok: false, login, err: '账号服务返回的登录凭据不完整，请联系管理员' };
     return { ok: true, login, tok, user: r.user };
   }
-  /* down = 连不上账号中心（ACCOUNTD 容器没起来/超时），跟"密码不对"要分开说：
-     否则用户会一直以为是自己记错了密码，反复重试到被锁定。 */
+  
   return { ok: false, login, err: r.down ? '账号服务暂时不可用，请稍后再试' : (r.err || '账号或密码不对') };
 }
 
@@ -485,15 +460,14 @@ function sessionCookieHeader(req, tok) {
     + (isHttps(req) ? '; Secure' : '');
 }
 
-/* 登录页：**不依赖 JS**（老吕的规矩：功能要基础能力，表单直接 POST 就能用）。 */
+
 function loginPageHtml(o) {
   const opt = o || {};
   const err = String(opt.err || '');
   const back = String(opt.back || '/admin');
   const login = String(opt.login || '');
   const t = i18n.t;
-  /* 只读账号库（AUTH_LOCAL）：连表单都不给 —— 给了也提交不成功。
-     这类部署的登录由主站提供，本站只读那份会话表。 */
+  
   const readonly = !!opt.readonly;
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -525,16 +499,7 @@ ${inlineCss(['admin.css'])}</head>
 </body></html>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════════
-   统计脚本：嵌入片段 + 合并版（P1-9，2026-12-11）
-   ----------------------------------------------------------------------------
-   ★ `snippetFor` 是嵌入代码的**唯一出口**。原来两处（站点列表、新建站点返回）
-     各写了一遍模板串，加一个参数就必然漏一处 —— 这类"同一判据分散几处"的亏
-     这个项目已经吃过太多次。
-   ★ 片段里 `&o=` 是脚本自己的 origin：合并版要在服务端把上报地址算进代码里，
-     而 `PUBLIC_ORIGIN` 没配时只能从请求参数知道"这个脚本是从哪个域发出去的"。
-     老加载器不需要它（它在浏览器里用 `new URL(src).origin` 现算）。
-   ══════════════════════════════════════════════════════════════════════════════ */
+
 function snippetFor(origin, id) {
   const o = String(origin || '').replace(/\/+$/, '');
   return `<script async src="${o}/s.js?s=${encodeURIComponent(id)}&amp;o=${encodeURIComponent(o)}" data-site="${id}"></script>`;
@@ -561,9 +526,7 @@ function serveMergedAgent(req, res, u) {
   const { code, etag } = agentFor(site, origin);
   const inm = req.headers['if-none-match'];
   if (inm && inm.includes(etag)) { res.writeHead(304, { ETag: etag }); return res.end(); }
-  /* ★ 缓存 5 分钟而不是 a.js 的 60 秒：合并版是**每个站一个 URL**，
-     访客重复访问时不重复取；改站点配置（关掉录制、加功能）最多 5 分钟生效，
-     对统计脚本完全够用 —— 它不是业务逻辑，晚几分钟换掉没人会受影响。 */
+  
   res.writeHead(200, {
     'Content-Type': 'application/javascript; charset=utf-8',
     'Cache-Control': 'public, max-age=300, stale-while-revalidate=86400',
@@ -785,7 +748,7 @@ async function handle(req, res, u, p, locale) {
     db: () => db,
     summary: () => {
       const now = Math.floor(Date.now() / 1000);
-      const dayStart = now - (now % 86400) + 8 * 3600;   // 东八区当日 0 点
+      const dayStart = now - (now % 86400) + 8 * 3600;   
       const one = (sql, ...a) => { try { return db.prepare(sql).get(...a).n || 0; } catch (e) { return 0; } };
       const todayPv = one('SELECT COALESCE(SUM(pv),0) n FROM sessions WHERE start_ts>=?', dayStart);
       const todayUv = one('SELECT COUNT(DISTINCT vid) n FROM sessions WHERE start_ts>=?', dayStart);
@@ -798,19 +761,7 @@ async function handle(req, res, u, p, locale) {
     },
   })) return;
 
-  /* ══ 单文件统计脚本（P1-9，2026-12-11）═══════════════════════════════════════
-     文档原文：「统计脚本合并成单文件（省一次 RTT，2.9KB → 约 2.6KB + 少 1 请求）」，
-     目标是让「比 Umami 更轻」成为一句能验的话，而不是宣传语。
-
-     ★ 原来的两段式：`/s.js`（368B 加载器）→ 它再造一个 <script> 去取 `/a.js?s=`（2.6KB）。
-       两次请求串行（第二个要等第一个执行完才知道去哪里取），首屏最关键的那几百毫秒
-       全花在自己的 RTT 上。合并成一个请求后：一次往返、一次解析、一个缓存条目。
-
-     ★★ 为什么不直接删掉 `/s.js` 的加载器形态：
-       线上已经嵌了几百个 `<script src=".../s.js" data-site="...">`，
-       它们不会因为我们发新版就自己变。**旧标签必须继续能统计**（那才是"老链接不断"）。
-       所以：带 `?s=` 的是合并版，不带的是老加载器 —— 同一个 URL，按查询串分派。
-       `/s.v<数字>.js` 永远只给加载器（那是"冻结的旧版本"的语义，不许变内容）。 */
+  
   if (p === '/s.js' && u.searchParams.get('s')) {
     return serveMergedAgent(req, res, u);
   }
@@ -832,7 +783,7 @@ async function handle(req, res, u, p, locale) {
     const site = siteId ? siteById(siteId) : null;
     if (!site) return txt(res, 404, '/* unknown site */', 'application/javascript; charset=utf-8');
 
-    /* 与合并版共用同一个生成函数：两份代码各写一遍，改一处必漏另一处。 */
+    
     const { code, etag } = agentFor(site, origin);
     const inm = req.headers['if-none-match'];
     if (inm && inm.includes(etag)) { res.writeHead(304, { ETag: etag }); return res.end(); }
@@ -929,10 +880,7 @@ async function handle(req, res, u, p, locale) {
   }
 
   if (p === '/api/login') {
-    /* ★★ 单站模式放开登录（2026-12-11）：账号还是只有 accountd 那一套，
-       这里只是把"登录入口在哪"从别人的域名搬回本站。
-       多站模式（配了 PUBLIC_ORIGIN_BLOG）保持原来的 410 —— 那时登录页在 hub 域上，
-       两个入口并存会出现"同一个账号两个登录页、cookie 落在两个域"的混乱。 */
+    
     if (!LOGIN_LOCAL) {
       return json(res, 410, { ok: false, err: '登录已统一到账号入口', url: PUBLIC_ORIGIN_BLOG + '/login' });
     }
@@ -947,10 +895,10 @@ async function handle(req, res, u, p, locale) {
   if (p === '/api/logout') {
     await ACCOUNTD.logout(req.headers.cookie || '');
     identity.forget(identity.tokenOf(req));
-    auth.destroySession(req);   // 顺手清掉历史遗留的 msid 记录
+    auth.destroySession(req);   
 
     const clear = [
-      /* 只清本站域；多站模式下再清一次父域（hub 那个域）的旧会话 —— 不写死品牌域名。 */
+      
       ...(LOGIN_LOCAL ? [] : [`lvsess=; Path=/; Domain=${hubDomain()}; HttpOnly; SameSite=Lax; Max-Age=0` + (isHttps(req) ? '; Secure' : '')]),
       `lvsess=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0` + (isHttps(req) ? '; Secure' : ''),
       auth.clearCookie({ secure: isHttps(req) }),
@@ -1171,7 +1119,7 @@ async function handle(req, res, u, p, locale) {
             return json(res, 400, { ok: false, err: '不能停用自己的账号' });
           }
           sets.push('status=?'); args.push(st);
-          if (st === 'disabled') auth.killUserSessions(uid);   // 立即踢下线
+          if (st === 'disabled') auth.killUserSessions(uid);   
         }
         if (b.role !== undefined) {
           const role = b.role === 'admin' ? 'admin' : 'user';
@@ -1279,8 +1227,8 @@ async function handle(req, res, u, p, locale) {
         const now = Math.floor(Date.now() / 1000);
         db.prepare('UPDATE users SET pw_hash=?, pw_changed_at=? WHERE id=?')
           .run(ACCOUNTD_PW, now, uid);
-        auth.killUserSessions(uid);   // 旧会话全部作废
-        A('user.resetpw', 'users:' + uid, '重置密码 ' + target.email);   // 不记密码本身
+        auth.killUserSessions(uid);   
+        A('user.resetpw', 'users:' + uid, '重置密码 ' + target.email);   
         return json(res, 200, { ok: true, password: tmp,
           note: '密码由统一账号中心管理，这次重置在那边同样生效。把临时密码告诉对方，让他登录后立刻改掉' });
       }
@@ -1339,7 +1287,7 @@ async function handle(req, res, u, p, locale) {
           changed.push('录屏采样 ' + rr + '%');
         }
         if (changed.length) {
-          dropSiteCache();   // 让 /collect 立刻读到新状态，而不是等 60 秒
+          dropSiteCache();   
           A('site.update', 'sites:' + siteId, changed.join('、'));
         }
         return json(res, 200, { ok: true });
@@ -1429,24 +1377,13 @@ async function handle(req, res, u, p, locale) {
     }
   }
 
-  /* 站点 ID 的字符集：**不能只认 8 位十六进制**。
-   *
-   * 2026-11-25 老吕：「访问明细点击没反应」。查下来是这个正则：
-   * 演示站的 ID 是 demowp01 / demotc01（可读名字），里面 m/o/w/p 都不是十六进制，
-   * 于是 /api/sites/demowp01/report 完全不匹配，一路落到 404 兜底。
-   * 兜底返回的是**纯文本 not found**，前端 res.json() 直接抛
-   * "Unexpected token 'o'"，catch 吞掉 —— 表现就是点了没反应、控制台只有一行红字。
-   *
-   * 教训：路径里的主键**不要用"看起来像不像 ID"来校验**。
-   * 真实约束在库里（参数化查询 + 后面的角色判定），正则只需要挡住斜杠与空白。 */
+  
   const siteM = /^\/api\/sites\/([A-Za-z0-9_-]{1,40})(?:\/(.*))?$/.exec(p);
   if (siteM) {
     const s = await auth.getSession(req);
     const shareToken = String(u.searchParams.get('share') || req.headers['x-share-token'] || '');
     let role = null, viewerId = null;
-    /* ★ 必须用 roleOfWithAdmin（2026-12-03 修 P0）：`roleOf` 只查 members 表，
-       超管在 members 里没有行 → 一律 403。于是「能打开页面、一点就整页重载」。
-       roleOfWithAdmin 里超管直接视同 owner，与 /admin 页面列站点用的是同一口径。 */
+    
     if (s) { role = auth.roleOfWithAdmin(siteM[1], s); viewerId = s.userId; }
     if (!role && shareToken) {
       const t = db.prepare('SELECT * FROM share_tokens WHERE token=? AND site_id=?').get(shareToken, siteM[1]);
@@ -1483,14 +1420,7 @@ async function handle(req, res, u, p, locale) {
       return json(res, 200, { ok: true });
     }
 
-    /* ── 公开仪表盘分享链接（2026-12-11 · P0-9）───────────────────────────
-       文档 §7.1 P0-9：「匿名打开链接能看到图，且不能进后台」。
-       核对现状：**读**的一侧早就写好了（/admin?share= 能认 token、
-       /api/sites/<id>?share= 能放行 viewer），但**写**的一侧一行都没有 ——
-       全文件只有 DELETE 和 SELECT，没有任何地方 INSERT share_tokens。
-       也就是说：功能在，入口不在。用户永远拿不到那条链接，等于没做。
-       （这正是 RULES-1 里"判据没闸门执行 = 没写"的同一类错。）
-       所以这里补的是"生成"与"撤销"，界面上再给一个按钮。 */
+    
     if (sub === 'share') {
       if (!auth.canWrite(role)) return json(res, 403, { ok: false, err: '只读成员不能生成公开链接' });
 
@@ -1498,9 +1428,7 @@ async function handle(req, res, u, p, locale) {
         const raw = await readBody(req);
         let b = {}; try { b = JSON.parse(raw || '{}'); } catch {}
         const name = String(b.name || '').slice(0, 40) || '公开看板';
-        /* 有效期：默认永久（0）。要限时就让调用方给天数，最多 3650 天。
-           ★ 存毫秒，跟鉴权处 `t.exp > Date.now()` 的口径一致 ——
-             两边一个存秒一个存毫秒是这类功能最经典的坑。 */
+        
         const days = Math.max(0, Math.min(3650, Number(b.days) || 0));
         const exp = days ? Date.now() + days * 86400000 : 0;
         const token = crypto.randomBytes(12).toString('base64url');
@@ -1522,30 +1450,14 @@ async function handle(req, res, u, p, locale) {
       return json(res, 405, { ok: false });
     }
 
-    /* ── 导出 CSV（2026-12-11 · P0-4）───────────────────────────────────────
-       文档 §7.5 第 1 条：「路由不存在，点了 404」。核对属实 ——
-       `stat2/public/admin.js` 的 `MS.exportCsv()` 一直在调这个地址，
-       后端从来没有它。不是"导出错了"，是**导出的门根本没装**。
-
-       ★ 时间范围复用 `report.windowOf()`，不另写一套。
-         另写一套的下场是"导出的行数跟屏幕上看到的不一样"，
-         用户第一反应是"数据错了"，而不是"导出写错了"——最难解释的一种。
-       ★ 必须带 `host` 列：2026-12-10 老吕要求 www 与裸域分开算，
-         导出的表里如果又合成一个域名，那这次改造在这张表上等于没做。
-       ★ 带 UTF-8 BOM：不带的话 Excel 打开中文全是乱码（老吕天天用 Excel 看数）。
-       ★ IP 按站点设置脱敏：`store_ip=0` 时只给 /24 前缀，不给明文。
-         导出的文件会被随手转发，这跟后台页面不是同一个暴露面。
-       ★ 上限 50000 行：超过就截断并在首行注释里写明。
-         不设上限的话，一个 76 万行明细的站点点一下就能把容器内存打满
-         （node:sqlite 是同步的，整批 all() 会一次性进内存）。 */
+    
     if (sub === 'export.csv') {
       if (req.method !== 'GET') return json(res, 405, { ok: false });
       const q = Object.fromEntries(u.searchParams);
       const w = REPORT.windowOf(site, q, Math.floor(Date.now() / 1000));
       const tz = site.tz_offset | 0;
 
-      /* 访问明细的筛选（与「访问明细」面板同一批参数名）。
-         ★ 少一个参数的表现是"导出的条数比页面多/少"，不会报错 —— 所以逐个对齐。 */
+      
       const where = ['site_id=?', 'start_ts>=?', 'start_ts<?'];
       const args = [site.id, w.from, w.to];
       const like = (col, v) => { if (v) { where.push(`${col}=?`); args.push(String(v).slice(0, 200)); } };
@@ -1569,7 +1481,7 @@ async function handle(req, res, u, p, locale) {
       const truncated = rows.length > CAP;
       if (truncated) rows = rows.slice(0, CAP);
 
-      /* CSV 单元格转义：引号加倍、包住含逗号/引号/换行的值。 */
+      
       const cell = v => {
         const s = (v === null || v === undefined) ? '' : String(v);
         return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -1595,7 +1507,7 @@ async function handle(req, res, u, p, locale) {
           r.geo_country || '',
           r.geo_region || '',
           r.geo_city || '',
-          /* 站点没开存 IP 时只给前缀 —— 导出文件会被转发，暴露面和后台页面不同 */
+          
           (site.store_ip ? (r.ip || '') : (r.ip_prefix || '')),
           r.pv == null ? '' : r.pv,
           r.dur == null ? '' : r.dur,
@@ -1703,6 +1615,69 @@ async function handle(req, res, u, p, locale) {
   }
 
 
+  
+  if (p === '/api/ga/import' || p === '/api/ga/clear') {
+    if (req.method !== 'POST') return json(res, 405, { ok: false, err: '只接受 POST' });
+    const sess = await auth.getSession(req);
+    if (!sess) return json(res, 401, { ok: false, err: '请先登录' });
+    const raw = await readBody(req, 2 * 1024 * 1024);
+    if (raw === null) return json(res, 413, { ok: false, err: '文件太大（超过 2MB）' });
+
+    
+    const isForm = /application\/x-www-form-urlencoded/i.test(String(req.headers['content-type'] || ''));
+    let b = {};
+    if (isForm) {
+      if (!sameOriginWrite(req)) return json(res, 403, { ok: false, err: '来源不对，拒绝写入' });
+      b = Object.fromEntries(new URLSearchParams(raw));
+    } else {
+      try { b = JSON.parse(raw || '{}'); } catch (e) { return json(res, 400, { ok: false, err: '请求不是 JSON' }); }
+    }
+
+    const site = siteById(String(b.site || ''));
+    if (!site) return json(res, 404, { ok: false, err: '没有这个站点' });
+    if (!auth.canWrite(auth.roleOfWithAdmin(site.id, sess))) {
+      return json(res, 403, { ok: false, err: '只有站点所有者能导入数据' });
+    }
+
+    const GA = require('./lib/ga-import');
+    let r;
+    if (p === '/api/ga/clear') {
+      r = GA.clear(db, site.id);
+      OPS.audit({
+        actor: { userId: sess.userId, email: sess.email }, ip: auth.clientIp(req),
+        action: 'ga.clear', target: 'sites:' + site.id, detail: '清空 GA 导入数据（' + r.removed + ' 天）',
+      });
+    } else {
+      r = GA.importCsv(db, {
+        siteId: site.id, text: String(b.text || ''),
+        fileName: String(b.fileName || '').slice(0, 200),
+        force: b.force === '1' || b.force === 1 || b.force === true,
+      });
+      if (r.ok) {
+        OPS.audit({
+          actor: { userId: sess.userId, email: sess.email }, ip: auth.clientIp(req),
+          action: 'ga.import', target: 'sites:' + site.id,
+          detail: `导入 GA 汇总 ${r.days} 天（${r.from}~${r.to}），跳过 ${r.skipped.length} 条`,
+        });
+      }
+    }
+    
+    if (r.ok) dropSiteCache();
+
+    
+    if (isForm) {
+      const m = r.ok
+        ? (p === '/api/ga/clear'
+          ? `已清空 GA 导入数据（${r.removed} 天）`
+          : `导入成功：${r.days} 天（${r.from}~${r.to}）${r.skipped.length ? '，跳过 ' + r.skipped.length + ' 条' : ''}`)
+        : ('导入失败：' + (r.err || '原因不明'));
+      const to = '/panel?p=ga-import&site=' + encodeURIComponent(site.id) + '&m=' + encodeURIComponent(m);
+      res.writeHead(303, { Location: to, 'Cache-Control': 'no-store' });
+      return res.end();
+    }
+    return json(res, r.ok ? 200 : 400, r);
+  }
+
   if (p === '/panel') {
     const q = Object.fromEntries(u.searchParams);
     const sess = await auth.getSession(req);
@@ -1710,8 +1685,7 @@ async function handle(req, res, u, p, locale) {
     if (!site) return txt(res, 404, panels.render(null, db, null, null, {}), 'text/html; charset=utf-8');
 
     let role = null;
-    /* ★ 同上：超管必须能取片段，否则前端 load() 拿到 403 → location.reload()
-       → 整页回到初始 URL 的状态。用户看到的是「点了没反应 / 又回到昨天」。 */
+    
     if (sess) role = auth.roleOfWithAdmin(site.id, sess);
     if (!role && q.share) {
       const t = db.prepare('SELECT * FROM share_tokens WHERE token=? AND site_id=?').get(q.share, site.id);
@@ -1815,9 +1789,7 @@ async function handle(req, res, u, p, locale) {
       res.writeHead(302, { Location: back, 'Cache-Control': 'no-store' });
       return res.end();
     }
-    /* ★★ 单站模式：登录页在本站渲染（2026-12-11）。
-       判据只有 `LOGIN_LOCAL` 一处（lib/origins.js 收口），这里不再各自判空 ——
-       跳转点有五个，各判一次就是"同一判据分散几处 = 必漏一处"。 */
+    
     if (LOGIN_LOCAL && p === '/login') {
       const back = q.back && /^\//.test(q.back) ? q.back : '/admin';
       if (req.method === 'POST') {
@@ -1920,10 +1892,10 @@ ${inlineCss(['admin.css'])}</head><body>
     if (q.embed === '1') {
       res.removeHeader('X-Frame-Options');
       const ancestors = ["'self'"];
-      try { ancestors.push(new URL(PUBLIC_ORIGIN_BLOG).origin); } catch (e) { /* 配置坏了就只允许自己 */ }
+      try { ancestors.push(new URL(PUBLIC_ORIGIN_BLOG).origin); } catch (e) {  }
       for (const o of String(process.env.EMBED_EXTRA_ANCESTORS || '').split(/[,\s]+/)) {
         if (!o) continue;
-        try { ancestors.push(new URL(o).origin); } catch (e) { /* 不是合法 origin 就忽略 */ }
+        try { ancestors.push(new URL(o).origin); } catch (e) {  }
       }
       res.setHeader('Content-Security-Policy',
         `frame-ancestors ${ancestors.join(' ')}; base-uri 'self'; object-src 'none'; form-action 'self'`);
@@ -1948,10 +1920,7 @@ ${inlineCss(['admin.css'])}</head><body>
 
     let sites = [];
     if (sess) {
-      /* ★ 只列在用站点（2026-12-03）：laolv.org 各频道合并成一个统计站点后，
-         其余站点一律 archived=1 —— 数据保留、列表隐藏，随时可恢复。
-         过滤放在这里而不是渲染层：pickSite 也依赖这个列表，
-         归档站不出现在列表里，就不可能被 URL 参数直接打开。 */
+      
       sites = sess.isAdmin
         ? db.prepare(`SELECT * FROM sites WHERE COALESCE(archived,0)=0 ORDER BY created_at DESC, id`).all()
         : db.prepare(`SELECT s.* FROM sites s JOIN members m ON m.site_id=s.id

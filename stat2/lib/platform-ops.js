@@ -29,7 +29,7 @@ function getSettings() {
     for (const r of conn().prepare('SELECT k, v FROM platform_settings').all()) {
       if (SETTING_KEYS.indexOf(r.k) !== -1) out[r.k] = String(r.v);
     }
-  } catch (e) { /* 表还没建好就先只用默认值 */ }
+  } catch (e) {  }
   _cache = out; _cacheAt = now;
   return { ...out };
 }
@@ -102,7 +102,7 @@ function audit(o) {
       String(a.detail || '').slice(0, 300),
       String(a.ip || '').slice(0, 45),
     );
-  } catch (e) { /* 记日志失败绝不能连累业务动作 */ }
+  } catch (e) {  }
 }
 
 function listAudit(q = {}) {

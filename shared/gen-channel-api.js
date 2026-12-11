@@ -1,17 +1,6 @@
 'use strict';
 
-/* ★ 2026-11-25 已收敛，这个生成器现在可以放心跑。
- *
- * 历史：bbssrv / dirsrv / stat2 / codesrv 的 `lib/channel-api.js` 里各自手工多了一段
- * `/api/channel/theme`（推送默认色系），shared 里没有。于是 `--check` 永远报 6 处不一致，
- * 而照着提示跑修复会**把那 40 行抹掉** —— 换色只剩博客生效，症状极难联想回"跑了个生成器"。
- *
- * 现在那段已合进 `shared/channel-api.js`（并加了 `opt.palette === false` 的出口，
- * 给 blogsrv 与 accountd 用：前者是色系源头不需要被推，后者没有 lib/theme.js）。
- * 六份副本由这个脚本整份覆盖，`--check` 应全绿。
- *
- * ★ 以后再加"只该有几个站有"的能力时，正确做法是**在 shared 里加开关**（像 palette 这样），
- *   而不是在某个站的副本上改 —— 副本上一改，下次生成就被覆盖，且没人会记得。 */
+
 
 const fs = require('fs');
 const path = require('path');

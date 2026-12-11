@@ -25,7 +25,7 @@ for (const rel of TARGETS) {
   const abs = path.join(ROOT, rel);
   const want = banner + body;
   let cur = '';
-  try { cur = fs.readFileSync(abs, 'utf8'); } catch (e) { /* 还没有 */ }
+  try { cur = fs.readFileSync(abs, 'utf8'); } catch (e) {  }
 
   if (cur === want) {
     if (!check) console.log(`  · ${rel} 已是最新`);

@@ -99,7 +99,7 @@ function unionOf(tables, cols = '*') {
 
 
 function shiftStr(tzOffMin) {
-  const s = Math.trunc(Number(tzOffMin) || 0) * 60; // 已强制整数，不构成注入
+  const s = Math.trunc(Number(tzOffMin) || 0) * 60; 
   return s >= 0 ? `'+${s} seconds'` : `'-${Math.abs(s)} seconds'`;
 }
 const dayExpr = (tz, col = 'ts') => `strftime('%Y-%m-%d', ${col}, 'unixepoch', ${shiftStr(tz)})`;

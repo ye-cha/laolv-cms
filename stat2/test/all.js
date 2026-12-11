@@ -1,5 +1,5 @@
 'use strict';
-// 顺序跑全部验收脚本（各脚本占独立端口，不能并发）
+
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');

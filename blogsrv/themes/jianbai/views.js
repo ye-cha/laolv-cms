@@ -1,29 +1,5 @@
 'use strict';
-/**
- * 学茶网「简白」主题的视图层（2026-11-28）
- * ============================================================================
- * 来源：https://github.com/worable233/SimpleTheme（MIT，v2.1.3）
- * 老吕：「按规范，复制这个主题」→ 复制到我们自己的博客系统（不是装 WordPress）。
- *
- * 与 `lib/views.js` 的关系（与 teabook / teadoc / liumo 完全一样）：
- *   · `lib/views.js` 实现的是基准主题 laolv 的 DOM
- *   · 本文件覆盖同名函数 → 物理隔离，改这里不可能影响 laolv.org
- *   · 本文件**自包含**：自己 require，不复用别人主题的 helper
- *
- * 版式口径（唯一真源：docs/主题-简白-设计规格.md）
- *   骨架  1500px 白卡片 + 左右 1px 竖线 · 左 100px 图标栏(sticky) · 主列 · 右栏 300
- *   首页  横向卡片（封面右侧绝对定位 + mask 左侧渐隐 40px）· 文字区 60%
- *   文章  350px 大封面 + 标题白字压图 · 正文 17/1.75（行宽 46em）
- *   索引  按年分组的紧凑行 · 标签白底 chip
- *
- * ★★★ 与留墨的根本差别（改代码前必须知道）：
- *   留墨靠"米白底 + 无卡片"，简白靠"白卡片浮在灰底上 + 1px 竖线"。
- *   所以简白**一定要有那条竖线**（`.jb-shell` 的 border-left/right），
- *   少了它整页就散在灰底上了，这是它的世界观。
- *
- * ★ 关于 `noSide`：`page()` 的 `<div class="wrap"><main class="main">` 写死在共用文件里，
- *   所以让 `noSide: true`，在 body 里自己输出骨架，并让 theme.css 把外层中和成纯包裹。
- */
+
 const D = require('../../lib/db');
 const L = require('../../lib/layout');
 const R = require('../../lib/route');
@@ -36,7 +12,7 @@ const { esc } = md;
 
 const P = lang => R.prefix(lang || 'zh');
 
-/* ── 文案兜底：`t()` 找不到时返回 key 本身，必须自己判 ── */
+
 function T_(lang, key, fallback) {
   const v = t(lang, key);
   return (v && v !== key) ? v : (fallback || '');
@@ -44,7 +20,7 @@ function T_(lang, key, fallback) {
 
 const N = x => (Number.isFinite(Number(x)) ? Number(x) : 0);
 
-/* ── 日期 ─────────────────────────────────────────────────────────────── */
+
 const _dtf = new Map();
 function fmtDate(lang, s) {
   if (!s) return '';
@@ -56,11 +32,11 @@ function fmtDate(lang, s) {
     } catch (e) { _dtf.set(key, null); }
   }
   const f = _dtf.get(key);
-  if (f) { try { return f.format(d); } catch (e) { /* 落到下面 */ } }
+  if (f) { try { return f.format(d); } catch (e) {  } }
   return T.bj ? T.bj(s).slice(0, 10) : '';
 }
 
-/** 斜杠日期（SimpleTheme 用的是 2026/10/26） */
+
 function slashDate(s) {
   if (!s) return '';
   const bj = T.bj ? T.bj(s) : '';
@@ -72,14 +48,14 @@ function shortDate(s) {
   return bj ? bj.slice(5, 10).replace('-', '/') : '';
 }
 
-/** 阅读分钟数（它卡片上印「6 分钟」） */
+
 function minutes(text) {
   const s = String(text || '').replace(/```[\s\S]*?```/g, ' ').replace(/<[^>]+>/g, ' ');
   const n = (s.match(/[\u4e00-\u9fa5]/g) || []).length + (s.match(/[a-zA-Z]+/g) || []).length;
   return Math.max(1, Math.round(n / 400));
 }
 
-/* ── 摘要（三级兜底 + 从正文补足）────────────────────────────────────── */
+
 function summaryOf(r, max) {
   const n = max || 150;
   const raw = String((r && (r.excerpt || r.description)) || '').trim();
@@ -103,7 +79,7 @@ function summaryOf(r, max) {
   return ((raw && t2) ? (raw + ' ' + t2) : (raw || t2)).slice(0, n);
 }
 
-/* ── 封面（正文首图 > 自动封面 > 空）────────────────────────────────── */
+
 let _coverIdx = null;
 function coverIndex() {
   if (_coverIdx) return _coverIdx;
@@ -124,7 +100,7 @@ function coverOf(r) {
   return e.inline ? e.inline : '/uploads/covers/' + slug + '.svg';
 }
 
-/* ── 全站字数（侧栏统计第 4 格）────────────────────────────────────── */
+
 let _wordCache = null;
 function totalWords() {
   if (_wordCache !== null) return _wordCache;
@@ -136,7 +112,7 @@ function totalWords() {
   return _wordCache;
 }
 
-/* ── 分页 ───────────────────────────────────────────────────────────── */
+
 function pager(lang, base, page, pages) {
   const p = N(page) || 1, n = N(pages) || 1;
   if (n <= 1) return '';
@@ -159,9 +135,7 @@ function empty(lang, title) {
   return `<div class="jb-empty">${esc(title || T_(lang, 'list.empty', '还没有内容'))}</div>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   图标（Lucide，与 SimpleTheme 的 @tabler/icons 风格一致）
-   ══════════════════════════════════════════════════════════════════════ */
+
 const ICON = {
   home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
   archive: '<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>',
@@ -178,7 +152,7 @@ const ICON = {
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
   arrowR: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
 };
-/** 生成 14×14 或指定尺寸的 svg */
+
 function ico(name, size, extra) {
   const s = size || 20;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24"`
@@ -186,13 +160,7 @@ function ico(name, size, extra) {
     + ` aria-hidden="true"${extra || ''}>${ICON[name] || ''}</svg>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   左竖栏（100px 图标导航）—— 这是简白的识别特征
-   ---------------------------------------------------------------------
-   ★ 它**不是页头**（页头仍走 .sh-* 铁律 9），是"站内去哪"的内容区导航。
-     类比留墨的 264px 侧栏：那是版式的一部分，不是页头实现。
-   ★ 只有 5-6 项，多了竖排放不下；超出走「更多」不划算，所以固定这几项。
-   ══════════════════════════════════════════════════════════════════════ */
+
 function railHtml(lang, current) {
   const items = [
     { k: 'home', href: P(lang) + '/', icon: 'home', label: T_(lang, 'nav.home', '首页') },
@@ -207,7 +175,7 @@ function railHtml(lang, current) {
     </a>
   </li>`).join('');
 
-  /* 底部：外观（三态）+ 登录 */
+  
   const appearance = `<div class="jb-app">
     <button type="button" class="jb-app-btn" aria-haspopup="menu" aria-expanded="false"
       aria-label="${esc(T_(lang, 'ui.appearance', '外观'))}" title="${esc(T_(lang, 'ui.appearance', '外观'))}">
@@ -232,9 +200,7 @@ function railHtml(lang, current) {
 </aside>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   右栏（aside-card：radius 12 / padding 0 20 20）
-   ══════════════════════════════════════════════════════════════════════ */
+
 function sideHtml(lang) {
   const nick = String(D.optL('blogger.nick', lang) || L.siteName(lang) || '').trim();
   const bio = String(D.optL('blogger.bio', lang) || L.siteSub(lang) || '').trim();
@@ -261,8 +227,7 @@ function sideHtml(lang) {
     }).join('')}</div>`
     : '';
 
-  /* ★ 资料卡：内容居中（头像 80 圆 + 名字 + 签名 + 统计 + RSS）。
-     与留墨的区别：留墨左对齐 44px 小头像，简白中间对齐 80px 大头像。 */
+  
   const prof = `<div class="jb-sc">
     <div class="jb-sc-prof">
       <div class="jb-prof-hd">
@@ -296,9 +261,7 @@ function sideHtml(lang) {
   return prof + recentHtml + catHtml;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   骨架（三个入口共用：首页 / 列表 / 文章 / 索引）
-   ══════════════════════════════════════════════════════════════════════ */
+
 function shell(lang, current, mainHtml, sideExtra) {
   return `<div class="jb-shell">
   ${railHtml(lang, current)}
@@ -310,14 +273,7 @@ function shell(lang, current, mainHtml, sideExtra) {
 </div>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   首页卡片（规格 §5）
-   ---------------------------------------------------------------------
-   ★★ 三个关键点，少一个就不是这个主题：
-     ① 封面右侧绝对定位（宽 calc(40%+2em)）+ mask 左侧 40px 渐隐
-     ② 文字区 60% 宽 / padding 24 28 / min-height 130
-     ③ meta 毛玻璃浮在封面右上角（白半透明 + blur 10）
-   ══════════════════════════════════════════════════════════════════════ */
+
 function postItem(lang, r, no, cats) {
   const href = R.postUrl(lang, r.slug);
   const img = coverOf(r);
@@ -325,7 +281,7 @@ function postItem(lang, r, no, cats) {
   const mins = minutes(r.content);
   const cat = cats && cats.length ? cats[0] : null;
 
-  /* 右上角 meta：分类 · 日期 · N 分钟（毛玻璃浮在封面上的那一条） */
+  
   const metaBits = [];
   if (cat) metaBits.push(`<a class="jb-card-meta-i" href="${esc(R.metaUrl(lang, 'category', cat.urlSlug))}">${esc(cat.name)}</a>`);
   if (r.published_at) metaBits.push(`<time class="jb-card-meta-i" datetime="${esc(String(r.published_at).replace(' ', 'T') + 'Z')}">${esc(slashDate(r.published_at))}</time>`);
@@ -344,9 +300,7 @@ function postItem(lang, r, no, cats) {
 </article>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   首页
-   ══════════════════════════════════════════════════════════════════════ */
+
 function home(ctx) {
   const { lang, page } = ctx;
   const d = D.listPosts(lang, page);
@@ -355,11 +309,11 @@ function home(ctx) {
 
   const items = d.rows.map((r, i) => {
     let m = { cats: [], tags: [] };
-    try { m = D.metasOf(r.id, lang); } catch (e) { /* 无分类也要能出条目 */ }
+    try { m = D.metasOf(r.id, lang); } catch (e) {  }
     return postItem(lang, r, (page - 1) * d.perPage + i + 1, m.cats);
   }).join('\n');
 
-  /* 页头：它首页是「首页 Home.」两段（标题 28 + 副题 14 基线对齐） */
+  
   const head = `<div class="jb-ph">
     <h1>${esc(isFirst ? T_(lang, 'nav.home', '首页') : T_(lang, 'ui.articles', '文章') + ' · ' + page)}</h1>
     ${isFirst ? `<span class="jb-ph-sub">Home.</span>` : ''}
@@ -378,22 +332,20 @@ function home(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   文章页（350px 大封面 + 标题压图 + 正文 17/1.75）
-   ══════════════════════════════════════════════════════════════════════ */
+
 function single(ctx) {
   const { lang, item } = ctx;
   const raw = md.render(item.content || '');
   const bodyHtml = (() => { try { return IMGDECO.decorate(raw); } catch (e) { return raw; } })();
 
   let metas = { cats: [], tags: [] };
-  try { metas = D.metasOf(item.id, lang); } catch (e) { /* 无分类 */ }
+  try { metas = D.metasOf(item.id, lang); } catch (e) {  }
 
   const nick = String(D.optL('blogger.nick', lang) || L.siteName(lang) || '').trim();
   const cover = coverOf(item);
   const mins = minutes(item.content);
 
-  /* 元信息：分类 · 日期 · N 分钟 · 浏览量 */
+  
   const metaBits = [];
   if (metas.cats && metas.cats.length) {
     metaBits.push(`<a href="${esc(R.metaUrl(lang, 'category', metas.cats[0].urlSlug))}">${esc(metas.cats[0].name)}</a>`);
@@ -405,7 +357,7 @@ function single(ctx) {
   if (N(item.views)) metaBits.push(`<span>${N(item.views)} ${esc(T_(lang, 'ui.views_unit', '次阅读'))}</span>`);
   const metaStr = metaBits.join('<span class="jb-dot" aria-hidden="true">·</span>');
 
-  /* 有封面 → 350px 大图 + 标题白字压图；无封面 → 普通标题区 */
+  
   const head = cover
     ? `<div class="jb-cover">
       <img src="${esc(cover)}" alt="" decoding="async">
@@ -423,7 +375,7 @@ function single(ctx) {
     ? `<div class="jb-tags">${metas.tags.map(x => `<a class="jb-tag" href="${esc(R.metaUrl(lang, 'tag', x.urlSlug))}">#${esc(x.name)}</a>`).join('')}</div>`
     : '';
 
-  /* 作者卡 */
+  
   const updated = item.updated_at && String(item.updated_at).slice(0, 10) !== String(item.published_at || '').slice(0, 10)
     ? `<span class="jb-dot" aria-hidden="true">·</span><span>${esc(T_(lang, 'post.updated', '更新于'))} <time datetime="${esc(String(item.updated_at).replace(' ', 'T') + 'Z')}">${esc(fmtDate(lang, item.updated_at))}</time></span>`
     : '';
@@ -441,7 +393,7 @@ function single(ctx) {
     ${String(D.optL('blogger.bio', lang) || '').trim() ? `<p class="jb-author-bio">${esc(String(D.optL('blogger.bio', lang)).trim())}</p>` : ''}
   </div>`;
 
-  /* 上下篇 */
+  
   const adj = (() => { try { return D.adjacentOf(item.id, lang) || {}; } catch (e) { return {}; } })();
   const navItem = (x, dir) => x
     ? `<a class="jb-pn-i jb-pn-${dir}" href="${esc(R.postUrl(lang, x.slug))}" rel="${dir}">
@@ -453,7 +405,7 @@ function single(ctx) {
     ? `<nav class="jb-pn" aria-label="${esc(T_(lang, 'post.prevnext', '上一篇 / 下一篇'))}">${navItem(adj.prev, 'prev')}${navItem(adj.next, 'next')}</nav>`
     : '';
 
-  /* 评论 */
+  
   let cm = '';
   try {
     const s = COMMENTS.section({
@@ -485,9 +437,7 @@ function single(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   单标签 / 单分类
-   ══════════════════════════════════════════════════════════════════════ */
+
 function metaList(ctx) {
   const { lang, meta, type, page } = ctx;
   const name = D.metaName(meta, lang);
@@ -496,7 +446,7 @@ function metaList(ctx) {
 
   const rows = d.rows.map(r => {
     let cats = [];
-    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) { /* 忽略 */ }
+    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) {  }
     return postItem(lang, r, 0, cats);
   }).join('');
 
@@ -509,9 +459,7 @@ function metaList(ctx) {
   return { body: shell(lang, type === 'tag' ? 'tags' : 'cats', main), title: name, noSide: true, canonical: ctx.origin + base };
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   标签 / 分类总览（带「按数量 / 按名称」切换）
-   ══════════════════════════════════════════════════════════════════════ */
+
 function metaIndex(ctx) {
   const { lang, type } = ctx;
   const isTag = type === 'tag';
@@ -556,9 +504,7 @@ function metaIndex(ctx) {
   return { body: shell(lang, isTag ? 'tags' : 'cats', main), title, noSide: true, canonical: ctx.origin + base };
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   归档总览（按年分组）
-   ══════════════════════════════════════════════════════════════════════ */
+
 function archivesOverview(ctx) {
   const { lang } = ctx;
   let rows = [];
@@ -606,14 +552,14 @@ function archivesOverview(ctx) {
   return { body: shell(lang, 'archives', main), title, noSide: true, canonical: ctx.origin + P(lang) + '/archives' };
 }
 
-/* 某年某月 */
+
 function archivesList(ctx) {
   const { lang, year, month, page } = ctx;
   const d = D.listByArchive(year, month, lang, page);
   const base = P(lang) + '/archives/' + year + '/' + String(month).padStart(2, '0');
   const rows = d.rows.map(r => {
     let cats = [];
-    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) { /* 忽略 */ }
+    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) {  }
     return postItem(lang, r, 0, cats);
   }).join('');
   const title = year + ' 年 ' + month + ' 月';
@@ -625,9 +571,7 @@ function archivesList(ctx) {
   return { body: shell(lang, 'archives', main), title, noSide: true, canonical: ctx.origin + base };
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   搜索
-   ══════════════════════════════════════════════════════════════════════ */
+
 function search(ctx) {
   const { lang, q, page } = ctx;
   const d = D.search(q, lang, page);
@@ -636,7 +580,7 @@ function search(ctx) {
 
   const rows = d.rows.map(r => {
     let cats = [];
-    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) { /* 忽略 */ }
+    try { cats = (D.metasOf(r.id, lang).cats) || []; } catch (e) {  }
     return postItem(lang, r, 0, cats);
   }).join('');
 
@@ -681,9 +625,7 @@ function search(ctx) {
   return { body: shell(lang, 'search', main), title: T_(lang, 'nav.search', '搜索'), noSide: true, noindex: true };
 }
 
-/* ══════════════════════════════════════════════════════════════════════
-   独立页 / 友链 / 404 / 地图
-   ══════════════════════════════════════════════════════════════════════ */
+
 function pagesList(ctx) {
   const { lang } = ctx;
   let rows = [];

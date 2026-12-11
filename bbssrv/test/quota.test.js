@@ -1,15 +1,6 @@
 'use strict';
 
-/**
- * 配额与冷却回归（P0-6，2026-11-25）
- *
- * 跑法：node test/quota.test.js
- *
- * ★ 这一份要守住的核心不是"会不会被拦"，而是两件事：
- *   ① 被拒时**给得出剩余时间**（只说"发得太快了"等于没说，用户只会反复点）；
- *   ② 拦的是**账号**不是 IP（否则换代理就绕过，而 NAT 后面的正常用户互相误伤）。
- *   这两条都是"看起来正常、用起来挨骂"的类型，只能靠断言。
- */
+
 
 const os = require('os');
 const path = require('path');
@@ -34,7 +25,7 @@ function clearS(k) { db.prepare('DELETE FROM settings WHERE k=?').run(k); }
 
 const cat = db.prepare('SELECT id FROM categories LIMIT 1').get().id;
 let seq = 0;
-/** 造一条主题（只关心 created_at 与 user_name，别的字段填得住就行） */
+
 function mkTopic(user, at) {
   seq++;
   return Number(db.prepare(
@@ -65,7 +56,7 @@ ok('负数回落到默认 3', Q.rules.topicPerHour() === 3, Q.rules.topicPerHour
 
 console.log('\n【2】每小时主题配额');
 setS('rl_topic_per_hour', '3');
-setS('newbie_wait_min', '0');          // 关掉冷却，单独验配额
+setS('newbie_wait_min', '0');          
 const w = 'water1';
 const t0 = nowSec();
 mkTopic(w, t0 - 1800); mkTopic(w, t0 - 1200); mkTopic(w, t0 - 600);
@@ -75,7 +66,7 @@ ok('has waitSec 且为正', typeof r1.waitSec === 'number' && r1.waitSec > 0, r1
 ok('提示里写明上限与已发数', /每小时最多发 3 个主题/.test(r1.msg) && /已经发了 3 个/.test(r1.msg), r1.msg);
 ok('提示里有"还要等"', /还要等/.test(r1.msg), r1.msg);
 
-/* 剩余时间必须按最早那条算：最早的是 t0-1800 → 还差约 1800 秒（30 分钟） */
+
 ok('剩余时间按最早那条算（约 30 分钟，误差 <120s）',
   Math.abs(r1.waitSec - 1800) < 120, r1.waitSec);
 
@@ -83,26 +74,26 @@ const w2 = 'water2';
 mkTopic(w2, t0 - 100); mkTopic(w2, t0 - 50); mkTopic(w2, t0 - 10);
 const r2 = Q.checkTopic(w2, { createdAt: t0 - 99999 });
 ok('刚发满 3 条时剩余接近 1 小时', Math.abs(r2.waitSec - 3600) < 120, r2.waitSec);
-/* ★ 只看"还要等"后半句：整句里有"每小时最多发"四个字，用 /小时/ 判整句必然误判 */
+
 const tail = (r2.msg.split('还要等')[1] || '');
 ok('不足 1 小时时说的是分钟，不是小时', /^\s*\d+\s*分钟/.test(tail), tail);
 
-/* 掉出窗口：最早那条改成 3601 秒前 → 立即可发 */
+
 const w3 = 'water3';
 mkTopic(w3, t0 - 3601); mkTopic(w3, t0 - 1200); mkTopic(w3, t0 - 600);
 ok('窗口外的帖不计入（3 条里有 1 条过期 → 能发）', Q.checkTopic(w3, { createdAt: t0 - 99999 }).ok === true);
 
-/* 已删除的帖不计入：删了之后应该能继续发 */
+
 const w4 = 'water4';
 const del = mkTopic(w4, t0 - 60); mkTopic(w4, t0 - 50); mkTopic(w4, t0 - 40);
 db.prepare('UPDATE topics SET deleted_at=? WHERE id=?').run(t0, del);
 ok('删掉的帖不计入配额（不然被版主删了还得等一小时）', Q.checkTopic(w4, { createdAt: t0 - 99999 }).ok === true);
 
 console.log('\n【3】注册冷却');
-setS('rl_topic_per_hour', '0');        // 关掉配额，单独验冷却
+setS('rl_topic_per_hour', '0');        
 setS('newbie_wait_min', '10');
 const nb = 'newbie1';
-const rn = Q.checkTopic(nb, { createdAt: nowSec() - 60 });   // 注册 1 分钟
+const rn = Q.checkTopic(nb, { createdAt: nowSec() - 60 });   
 ok('注册 1 分钟不能发主题', rn.ok === false && rn.code === 'newbie', rn);
 ok('冷却提示里给出剩余时间', /还要等/.test(rn.msg) && rn.waitSec > 0, rn.msg);
 ok('剩余约 9 分钟（误差 <120s）', Math.abs(rn.waitSec - 540) < 130, rn.waitSec);
@@ -126,7 +117,7 @@ ok('回帖提示里有上限与已回数', /每分钟最多回 5 条/.test(rr.ms
 ok('回帖剩余时间 < 60 秒', rr.waitSec > 0 && rr.waitSec <= 60, rr.waitSec);
 
 const rw2 = 'replier2';
-mkPost(rw2, tt, now0 - 61);            // 61 秒前，掉出窗口
+mkPost(rw2, tt, now0 - 61);            
 ok('窗口外的回复不计入', Q.checkReply(rw2, {}).ok === true);
 
 console.log('\n【5】不误伤：不同账号互不影响');

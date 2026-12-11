@@ -31,7 +31,7 @@ function request(method, path, body, cookie, extraHeaders) {
       res.on('data', c => { d += c; });
       res.on('end', () => {
         let json = null;
-        try { json = JSON.parse(d); } catch (e) { /* 非 JSON */ }
+        try { json = JSON.parse(d); } catch (e) {  }
         resolve({ status: res.statusCode, headers: res.headers, json, raw: d });
       });
     });
@@ -49,7 +49,7 @@ async function call(method, action, candidates, body, cookie, extraHeaders) {
   for (const p of list) {
     const r = await request(method, p, body, cookie, extraHeaders);
     if (r.status !== 404) {
-      if (r.status !== 0) ok.set(action, p);   // 0 = 连不上，别记错路径
+      if (r.status !== 0) ok.set(action, p);   
       return r;
     }
     last = r;

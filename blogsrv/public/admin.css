@@ -1,26 +1,6 @@
-/* ============================================================================
-   后台样式 · DeepBlue Admin
-   ----------------------------------------------------------------------------
-   和前台是同一套色系（品牌蓝 #0093f0 / 深蓝 #0a5c99 / 卡底 #f9f9f9 / 点线 #ddd），
-   但密度完全不同：后台是"工作台"，信息密度要高，留白要克制。
 
-   布局照 WordPress：左侧固定竖菜单 + 顶部工具条 + 内容区。
-   为什么照 WP：老吕要的就是熟悉感 —— 用过 WP 的人闭着眼能找到"文章 → 写文章"。
-   但视觉不复刻 WP 的灰蓝，用我们自己的 DeepBlue。
 
-   三档响应式：
-     ≥1180  侧栏展开，内容区两列（主栏 + 侧栏）
-     <1180  侧栏收成图标条，内容区单列
-     <760   侧栏变抽屉（点汉堡弹出），表格横向滚
-   ========================================================================== */
 
-/* ★★ 2026-11-24 老吕第 3 条「页面输出要符合规范」：
-   品牌色族改成引用公用 token（shared/tokens.css）。
-   以前这里自己定义 #0093f0 —— 跟色系脱钩，换成茶绿时前台变了、后台还是蓝的。
-   ★ 保留 --blue* 这套别名：本文件引用了 77 次，全改成 --brand* 风险大、收益小。
-     但**值必须是 var()** —— 只有这样色系才改得动它们。
-   ★ 注意顺序：admin.css 由 /admin.css 单独加载，不像前台那样拼 tokens.css，
-     所以这里自带 fallback（var(--brand, #3f81f0)）—— 拿不到 token 也不会变透明。 */
 :root {
   --blue:       var(--brand, #3f81f0);
   --blue-deep:  var(--brand-ink2, #1a56b8);
@@ -28,7 +8,7 @@
   --blue-dim:   var(--brand-dim, #eef4fe);
   --blue-line:  var(--brand-line, #d2e2fb);
 
-  --page:       #f0f3f7;   /* 后台底色比前台更冷一点，衬托白卡片 */
+  --page:       #f0f3f7;   
   --card:       #ffffff;
   --box:        #f9f9f9;
   --line:       #dfe3e9;
@@ -37,7 +17,7 @@
 
   --ink:        #17202a;
   --ink2:       #46505d;
-  --ink3:       #66707d;   /* 白底 4.9:1 */
+  --ink3:       #66707d;   
 
   --ok:         #1a7f4b;
   --ok-dim:     #e8f7ef;
@@ -58,8 +38,7 @@
 
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
           "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
-  /* 等宽栈末尾必须带中文字体：写文章/改模板时夹中文是常态，
-     只有西文等宽字体时汉字会落到系统默认，行高与字宽跟着变，对齐全乱。 */
+  
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New",
           "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace;
 }
@@ -70,9 +49,7 @@ body.admin {
   margin: 0;
   background: var(--page);
   color: var(--ink);
-  /* ★ 这里写完整栈，不用 var(--font)：后台是全站最依赖"汉字同一副字形"的地方
-     （表格里大量 3~4 字的中文标签并排对比），变量一旦被别的样式覆盖，
-     落到系统默认字体后跨平台字宽不同，表格列会跳。重复一行换这个确定性，值。 */
+  
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
                "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
   font-size: 14px;
@@ -83,48 +60,27 @@ body.admin {
 
 a { color: var(--blue-ink); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: .18em; }
-/* 等宽内容比正文小一档（.92em）—— 但**要有 13px 下限**。
- *
- * 2026-11-25 审计抓到的：标签的 slug 是中文（「A君」「K歌」），
- * 13.5 × .92 = 12.42px，比汉字下限还小。
- * 一直以为 slug 都是拉丁字母，所以只给 code 设了相对字号 ——
- * 判据应该是"里面可能出现汉字"，而不是"通常没有汉字"。 */
+
 code, kbd { font-family: var(--mono); font-size: max(.92em, 13px); }
 img { max-width: 100%; }
 
 ::selection { background: #bfe3fb; color: #062b45; }
 
-/* 焦点环：键盘用户必须看得见在哪 */
+
 :focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
   border-radius: 2px;
 }
 
-/* [hidden] 必须真的隐藏：作者写的 display 会盖掉浏览器默认的 [hidden]{display:none}。
-   前后台都补这一条（前台在 theme.css，原因写在那边），避免"设了 hidden 却照样显示"。 */
+
 [hidden] { display: none !important; }
 
-/* 滚动条：**彻底隐藏**，但必须能滚
-   ★★ 2026-11-24 改口径（老吕：「论坛又出现了拖动条」，顺带全站排查）。
-   原来是 `scrollbar-width: thin`（"细，但保留位置感"）。问题：
-     ① Firefox 会真画出来，Chrome 因为 `::-webkit-scrollbar{display:none}`
-        遮着，于是在自己机器上永远测不出来；
-     ② 6px 灰条在后台的白底表格旁一样刺眼。
-   口径：除 textarea / pre / code 外，任何地方都不许有可见滚动条。
 
-   ★★★ 这里原来还有一条 `*::-webkit-scrollbar { width:10px }` ——
-   它是"给所有滚动条一个统一外观"的兜底，但在本规范下**方向是反的**：
-   它等于给后台里每一个 `overflow:auto` 的容器（长表格、侧栏、弹层、
-   媒体网格）都主动画了一条 10px 的滚动条。页面根那条被 `html::-webkit-scrollbar`
-   （特异性更高）盖住了，所以看着只有一条；可**内层容器全都在露条**，
-   而且这些容器多到没法一个个点名。
-   正解是把默认反过来：**默认全都不画，只给要"告知还有内容"的地方开例外**。 */
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
-/* 例外：代码块 / 输入框 / 可横向滚的表格。**必须保留滚动条** ——
-   这几处没有条，用户就不知道右边或下面还有内容（规范里的唯一例外）。 */
+
 textarea, pre, code, .apre, .acode, .atable-wrap {
   scrollbar-width: thin;
   -ms-overflow-style: auto;
@@ -142,9 +98,7 @@ textarea::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb,
 textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .atable-wrap::-webkit-scrollbar-thumb:hover { background: #b3bdc8; background-clip: content-box; }
 
-/* ============================================================================
-   顶部工具条
-   ========================================================================== */
+
 .abar {
   position: sticky; top: 0; z-index: 40;
   height: var(--bar-h);
@@ -170,13 +124,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 
 .abar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 
-/* ── 频道切换条（2026-12-11 老吕）────────────────────────────────────────
-   「所有的管理进入一个后台，但可以切换。」
-   ★ 放在顶栏、品牌名右边：它是"我在哪个频道 / 还能去哪"的回答，
-     和品牌名同属"我在这套系统的哪儿"这一层信息，比塞进左侧菜单更早被看见。
-   ★ 当前项 `.on` 不是链接：点了没反应的链接比没有链接更让人困惑。
-   ★ 窄屏收起文字只留图标（中文标签四个字就有 48px，七个就撑破顶栏）；
-     那时靠 title 兜底 —— 与左侧菜单收成图标条的做法一致。 */
+
 .achan { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; }
 .achan-i {
   display: inline-flex; align-items: center; gap: 5px;
@@ -187,18 +135,18 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .achan-i.on { background: rgba(255,255,255,.2); color: #fff; }
 .achan-i.on b { font-weight: 700; }
 .achan-i svg { opacity: .92; flex: 0 0 auto; }
-/* 服务连不上的红点：与左侧菜单 .am-down 同义，但更早看见 */
+
 .achan-dot {
   width: 6px; height: 6px; border-radius: 50%;
   background: #ff6b6b; box-shadow: 0 0 0 2px rgba(255,107,107,.25);
   flex: 0 0 auto;
 }
 @media (max-width: 1100px) {
-  .achan-i span { display: none; }        /* 只留图标，靠 title 认 */
+  .achan-i span { display: none; }        
   .achan-i { padding: 0 7px; }
 }
 @media (max-width: 640px) {
-  .achan { display: none; }               /* 手机上让位给汉堡菜单，切换走侧栏 */
+  .achan { display: none; }               
 }
 .abar-new {
   display: inline-flex; align-items: center;
@@ -208,8 +156,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .abar-new:hover { background: #eaf6fe; text-decoration: none; }
 .abar-me { font-size: 13px; color: rgba(255,255,255,.9); }
-/* ★ 「退出」原来只有 26×21 的字面尺寸，手机上点错概率很高。
-   给一个 8px 内边距 + 上下撑满顶栏，点按区变成 ~42×44，观感不变。 */
+
 .abar-out {
   font-size: 13px; color: rgba(255,255,255,.78);
   display: inline-flex; align-items: center;
@@ -217,9 +164,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .abar-out:hover { color: #fff; }
 
-/* ============================================================================
-   左侧菜单
-   ========================================================================== */
+
 .awrap { display: flex; align-items: flex-start; min-height: calc(100vh - var(--bar-h)); }
 
 .amenu {
@@ -234,8 +179,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 
 .am-group {
   padding: 14px 16px 6px;
-  /* 分组标题是**汉字**（内容/外观/频道/用户/系统），必须 13px 起。
-     11.5px 下「频」「观」这种左右结构会糊成一团（chinese-frontend CN001）。 */
+  
   font-size: 13px; font-weight: 700; letter-spacing: .02em;
   color: var(--ink3); text-transform: uppercase;
 }
@@ -244,7 +188,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   height: 38px; padding: 0 14px;
   color: var(--ink2); font-size: 13.5px;
   border-left: 3px solid transparent;
-  /* 文字必须看起来可点：菜单项是链接，靠左斜线 + hover 表达层级 */
+  
 }
 .am-i svg { flex: 0 0 auto; color: var(--ink3); }
 .am-i:hover { background: #f5f8fb; color: var(--blue-ink); text-decoration: none; }
@@ -262,14 +206,12 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: var(--r-pill);
   background: var(--err); color: #fff;
-  font-size: 12px; font-weight: 700;      /* 纯数字，12px 是下限 */
+  font-size: 12px; font-weight: 700;      
   font-variant-numeric: tabular-nums;
 }
 
 .am-sub { padding: 2px 0 6px; }
-/* ★ 分组小标题（2026-12-02）：企业站二级菜单从 6 项涨到 14 项，不分段就是一长条。
-   字号 12px 是后台最小的信息字号下限（再小手机上要放大看），用大写间距代替加粗，
-   因为它不是可点的东西 —— 不能长得像一个按钮。 */
+
 .am-sub-h {
   padding: 9px 14px 2px 42px;
   font-size: 12px; font-weight: 700; letter-spacing: .08em;
@@ -285,11 +227,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .am-sub a.on { color: var(--blue-deep); font-weight: 700; border-left-color: var(--blue-line); }
 .am-sub a .am-badge { float: right; margin-top: 1px; }
 
-/* ── 侧栏顶部的切换条（2026-12-07 老吕第 2 条） ───────────────────────────────
-   两条：am-prod = 换站点（我名下多个站），am-kind = 换视图（博客 / 企业站）。
-   ★ 这两条样式原来只写在 403 页面的 <style> 里 —— 也就是"确实写了，
-     但正常进后台的那条路径上一行都没有"，切换条裸着出来（没有底色、没有高亮，
-     和菜单项长一样）。所以样式归这里，403 页那份删掉。 */
+
 .am-prod {
   display: flex; gap: 3px;
   margin: 8px 8px 6px; padding: 3px;
@@ -300,7 +238,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   flex: 1 1 0; min-width: 0;
   padding: 6px 2px; border-radius: 6px;
   text-align: center;
-  /* 汉字 12.5px 是这类小标签的下限（再小「企」「站」糊成一团） */
+  
   font-size: 12.5px; font-weight: 700; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   text-decoration: none;
@@ -312,19 +250,15 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   background: rgba(0, 0, 0, .05);
   text-decoration: none;
 }
-/* 当前那个：白底浮起。它不是链接 —— 点了没反应的东西不许长得像按钮，
-   所以这里只给"被选中"的观感，不给 hover。 */
+
 .am-prod .on {
   background: #fff; opacity: 1;
   color: var(--blue-deep);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
 }
-/* 简称只在窄侧栏出现（见下面的 761–1180 断点）；宽侧栏一律用全称。 */
+
 .am-k-s { display: none; }
-/* 761–1180：侧栏收成 56px 图标条，横排两个词放不下。
-   ★ 不是藏起来（那会让 1024 的笔记本、768 的 iPad 以为没有这个功能），
-     而是改成竖排两格 + 2 字简称（企业站 → 企业）。44px 宽装得下 2 个汉字，
-     装不下 3 个 —— 所以 HTML 里备了长短两份字，这里只负责切换显示哪一份。 */
+
 @media (max-width: 1180px) and (min-width: 761px) {
   .am-prod {
     display: flex; flex-direction: column; gap: 2px;
@@ -334,19 +268,16 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   .am-k-long { display: none; }
   .am-k-s { display: inline; }
 }
-/* ≤760：抽屉是整屏宽，恢复横排 + 全称。★ 必须显式写 display:flex ——
-   媒体查询是叠加的，不写就会被上面的规则残留影响。 */
+
 @media (max-width: 760px) {
   .am-prod { display: flex; margin: 4px 12px 8px; }
   .am-prod a, .am-prod .on { min-height: 36px; padding: 9px 2px; font-size: 13px; }
 }
 
-/* ============================================================================
-   内容区
-   ========================================================================== */
+
 .amain {
   flex: 1 1 auto; min-width: 0;
-  width: 100%;              /* flex 子项在窄屏不会被内容撑开 */
+  width: 100%;              
   padding: 20px 24px 64px;
   max-width: 1200px;
 }
@@ -361,7 +292,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .ahead .ah1 { margin: 0; }
 .ahead-act { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-/* 两列：主栏 + 侧栏 */
+
 .acols {
   display: grid; gap: 16px;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -370,12 +301,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 @media (max-width: 900px) { .acols { grid-template-columns: minmax(0, 1fr); } }
 
-/* ★ .acol：企业站概览页那几个数字卡片（2026-12-03 补）
-   `admin-corp.js:94` 用了它，但 CSS 里从来没有定义 ——
-   它是个 `<a>`，于是显示成**浏览器默认链接蓝 + 下划线**，
-   与旁边 .astat 的卡片完全两个长相（"类名检查"闸门报的就是这一条）。
-   ★ 为什么没早发现：企业站概览页的后台闸门只查"页面 200 + 有 h1"，
-     不查"每个用到的类名都有样式"。是 check-nav 的类名覆盖那一步扫出来的。 */
+
 .acol {
   display: block; padding: 14px 16px;
   background: var(--card); border: 1px solid var(--line);
@@ -390,9 +316,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .acol b { display: block; }
 .acol > span { display: block; margin-top: 2px; font-size: 13px; }
 
-/* ============================================================================
-   卡片
-   ========================================================================== */
+
 .acard {
   background: var(--card);
   border: 1px solid var(--line);
@@ -408,17 +332,14 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   background: #fcfdfe;
 }
 .acard-h h2 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--ink2); letter-spacing: .01em; }
-/* 标题右边的补充说明（外观页「版式固定，只换颜色」这类）：吃掉剩余宽度、靠右收，
-   不与 h2 并排挤在一行中间。 */
+
 .acard-h p { margin: 0 0 0 auto; font-size: 13px; color: var(--ink3); }
 .acard-more { margin-left: auto; font-size: 13px; }
 .acard-b { padding: 16px; }
 .acard-b > :first-child { margin-top: 0; }
 .acard-b > :last-child { margin-bottom: 0; }
 
-/* ============================================================================
-   统计块（仪表盘）
-   ========================================================================== */
+
 .astats {
   display: grid; gap: 10px;
   grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
@@ -441,33 +362,25 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .astat span { display: block; margin-top: 2px; font-size: 13px; color: var(--ink3); }
 
-/* ============================================================================
-   表格
-   ========================================================================== */
+
 .atable-wrap {
   background: var(--card); border: 1px solid var(--line);
   border-radius: var(--r-lg); box-shadow: var(--sh);
-  overflow-x: auto;   /* 窄屏横向滚，不硬挤 */
+  overflow-x: auto;   
   max-width: 100%;
   margin-bottom: 16px;
-  /* iOS 上横向滚要能"惯性滑"，否则手感像卡住 */
+  
   -webkit-overflow-scrolling: touch;
 }
 .atable { width: 100%; border-collapse: collapse; font-size: 13.5px; }.atable th, .atable td { padding: 10px 14px; text-align: left; vertical-align: top; }
-/* ★★ 企业站内容列表：手机上收掉次要列（2026-12-02 实测）
-   六列在 390 视口下表格宽 632px、容器只有 334px —— 客户要横向滑近 300px
-   才能点到最右边的「编辑 / 下架」，实际等于点不到。
-   「属性」「分类」在手机上是"看一眼就好"的信息，改成在名称下面用一句话带过
-   （模板里已经输出 amuted 摘要），列表本身只留：封面 / 名称（含摘要）/ 操作。
-   ★ 只用 `.a-corp-list` 这个钩子，不影响帖子/评论等其它后台表格（它们列数不同，
-     按 nth-child 隐藏会隐藏错列）。 */
+
 @media (max-width: 760px) {
   .a-corp-list th:nth-child(4), .a-corp-list td:nth-child(4),
   .a-corp-list th:nth-child(5), .a-corp-list td:nth-child(5) { display: none; }
   .a-corp-list th, .a-corp-list td { padding: 9px 10px; }
   .a-corp-list td:first-child { width: 52px; }
   .a-corp-list .athumb { width: 44px; height: 44px; }
-  /* 操作列不要换行成两行按钮堆，横排能整行放下 */
+  
   .a-corp-list .arow-act { white-space: nowrap; }
 }
 .atable th {
@@ -479,9 +392,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .atable tbody tr:hover td { background: #fcfdff; }
 .atable.alist td { padding-top: 12px; padding-bottom: 12px; }
 .atable td.aright, .atable th.aright { text-align: right; }
-/* 三格并排（2026-12-02）：企业站「首屏小标」三个输入框一行放不下时自动折行。
-   原来这个类名在视图里用了但**没有任何样式** —— 三个输入框竖着堆，
-   一个 40 字的小标占掉三行高度。类名闸门（check-dirsrv-classes.js）逮到的。 */
+
 .agrid3 {
   display: grid; gap: 8px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -491,30 +402,22 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .anowrap { white-space: nowrap; }
 .amuted { color: var(--ink3); }
 .asmall { font-size: 13px; }
-/* 行内警示文字（AI 审核队列：驳回原因 / 生成失败说明）。
-   ★ 2026-12-05 补：视图里用了 `.awarn` 却一直没有定义，闸门「类名覆盖」因此长期红着。
-     不定义时它退化成普通正文 —— 而这几行正是"这次生成为什么失败"，
-     跟旁边的说明文字长得一样，作者会当成提示直接略过。 */
+
 .awarn { color: var(--err); }
 
 .acheck { width: 36px; padding-right: 0 !important; }
-/* 列表标题 = 前台文章的链接（2026-11-24 老吕：后台内容标题默认链前台）。
-   既然它是链接，静止态就得看得出来：主色 + 常驻半透明下划线（老吕的前端硬规范）。
-   不能写成深色 + 只有 hover 变蓝 —— 那样读者要拿鼠标一行行试。 */
+
 .atitle {
   font-size: 14px; font-weight: 700; color: var(--blue-ink);
   text-decoration: underline; text-decoration-color: rgba(22, 104, 168, .32);
   text-decoration-thickness: 1px; text-underline-offset: 3px;
 }
 .atitle:hover { text-decoration-color: currentColor; }
-/* 未发布（草稿/私密/回收站）没有前台页面，标题是纯文字：
-   深色、加粗、无下划线 —— 一眼能看出"这个点不开"。编辑走下面那个固定链接。 */
+
 .atitle-plain { font-size: 14px; font-weight: 700; color: var(--ink); }
 .arow-act {
   display: flex; gap: 12px; align-items: center;
-  /* 窄屏这一行会挤：允许换行 + 每项禁止收缩。
-     不加这两条，390px 下"移到回收站"被压成 32px 宽，
-     五个汉字竖着排，整个列表看起来像坏了。 */
+  
   flex-wrap: wrap; row-gap: 2px;
   margin-top: 3px; font-size: 13px; color: var(--ink3);
 }
@@ -524,7 +427,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   font: inherit; font-size: 13px; color: var(--ink3);
 }
 .arow-act a { color: var(--ink3); }
-/* 「编辑」是这一行最常用的动作，给它主色 + 常驻下划线，与旁边的危险/次要动作分开 */
+
 .arow-act a.act-edit {
   color: var(--blue-ink); font-weight: 700;
   text-decoration: underline; text-decoration-color: rgba(22, 104, 168, .4);
@@ -534,15 +437,12 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .arow-act button:hover, .arow-act a:hover { color: var(--blue-ink); }
 .arow-act .adanger:hover { color: var(--err); }
 
-/* 状态标签 */
+
 .atag {
   display: inline-flex; align-items: center;
   height: 20px; padding: 0 7px; margin-left: 6px;
   border-radius: var(--r-pill);
-  /* 13px 不是 12px：标签里装的是**汉字**（本机 / 译全 / 已通过 / 垃圾 / 回复），
-     规范给 12px 的下限只针对数字与拉丁短标签。汉字 20px 高的胶囊里放 12px
-     会显得字比胶囊空太多，而且「垃圾」「回复」这种两字标签会糊。
-     高度同时从 20 → 22，给 13px 留出行距。 */
+  
   height: 22px;
   font-size: 13px; font-weight: 700; line-height: 1;
   vertical-align: middle;
@@ -551,32 +451,19 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .atag.publish { background: var(--ok-dim); color: var(--ok); }
 .atag.private { background: var(--blue-dim); color: var(--blue-ink); }
 .atag.trash   { background: #eef0f3; color: var(--ink3); }
-/* 「选用这个主题 / 设为默认」——可点的动作标签（2026-12-02）。
-   ★ 与 publish/draft 的关系：那两种说的是**状态**，这一种说的是**可以做这件事**。
-     所以它不能填底色（一屏八个实心胶囊会比正文还吵），用描边 + 主色字；
-     hover 才填实，静止态已经靠描边和颜色说明"这里能点"。 */
+
 .atag.pick {
   background: transparent; color: var(--blue-ink);
-  /* ★ 不用 color-mix()：旧版内核整条声明会失效 → 描边直接没了（记忆里踩过）。
-     42% 的 #1f6ad4 于白底 ≈ rgba(31,106,212,.42)，等价且到处都能认。 */
+  
   box-shadow: inset 0 0 0 1px rgba(31, 106, 212, .42);
-  font-weight: 400;   /* 状态标签 700，动作标签 400：一眼分得开"事实"与"操作" */
+  font-weight: 400;   
 }
 .atheme:hover .atag.pick, .alayout:hover .atag.pick { background: var(--blue-dim); }
 
-/* `hidden` 属性在这里原本不生效：浏览器默认 `[hidden]{display:none}` 特异性 (0,1,0)，
-   与 `.atag{display:inline-flex}` 相同，作者样式胜出 → 藏不住。
-   外观页曾经因此一屏八个「当前」（老吕报过）。
-   ★ 2026-12-02 已改成**文案本身正确**（非当前的卡输出「选用这个主题」），
-     不再依赖这条规则。留着它是因为 `.atag` 在别处（列表状态）仍可能配 hidden 用，
-     删掉会让那些地方重新暴露同样的坑。必须写在 `.atag.*` 之后才压得住。 */
+
 .atag[hidden] { display: none; }
 
-/* 风险等级（AI 审核队列，2026-12-05 补）。
-   ★ 视图里一直写着 `class="risk risk-high"`，但只有修饰类没有基类，
-     三个等级渲染出来一模一样 —— 而这一列的全部意义就是"先处理高风险的"。
-   ★ 用底色不描边：风险是**状态**（跟 .atag 同类），不是可点动作。
-     高/中/低三档各取 --err / --warn / --ok 的 dim 底 + 实色字，白底对比度足够。 */
+
 .risk {
   display: inline-flex; align-items: center;
   height: 22px; padding: 0 8px;
@@ -599,9 +486,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   font-variant-numeric: tabular-nums;
 }
 
-/* ============================================================================
-   筛选 / 页签 / 分页
-   ========================================================================== */
+
 .atabs {
   display: flex; flex-wrap: wrap; gap: 2px;
   margin-bottom: 12px;
@@ -630,9 +515,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .afilter input[type="search"] { flex: 1 1 240px; min-width: 160px; }
 
-/* ── 内容列表（企业站，2026-12-02）─────────────────────────────────────
-   客户要在列表上直接认出"这是哪一款"，所以给缩略图；一屏五行，
-   摘要最多两行，不许多到把操作按钮挤到看不见。 */
+
 .athumb {
   display: block; width: 56px; height: 42px; object-fit: cover;
   border-radius: 5px; background: var(--box);
@@ -651,7 +534,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .arow-act > * + * { margin-left: 4px; }
 .arow-act form { display: inline; }
 @media (max-width: 760px) {
-  /* 手机上让操作按钮可以换行，不要横向溢出把「删除」推到屏幕外 */
+  
   .arow-act { white-space: normal; }
   .arow-act > * { display: inline-block; margin: 2px 3px 2px 0; }
   .acell-clip { max-width: 16em; }
@@ -680,9 +563,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .apager .cur { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
 .apager .gap { border: 0; background: transparent; min-width: 16px; padding: 0 2px; }
 
-/* ============================================================================
-   按钮
-   ========================================================================== */
+
 .abtn {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   height: 34px; padding: 0 14px;
@@ -703,11 +584,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .abtn.sm { height: 28px; padding: 0 10px; font-size: 13px; }
 .abtn.adanger:hover { border-color: var(--err); color: var(--err); }
 .abtn:disabled { opacity: .55; cursor: not-allowed; }
-/* 表格行内的小按钮（AI 审核队列：通过 / 驳回 / 重生成）。
-   ★ 2026-12-05 补：视图里用 `.btn-mini` 但没定义 → 退化成浏览器默认按钮
-     （灰底凸起、字体不继承），一屏十几个跟卡片完全不是一个语言。
-   ★ 不能直接复用 `.abtn.sm`：`.abtn` 是块级动作按钮（34px/28px 高、带边框），
-     放进表格行会把行高顶开；这里要的是"贴着行文字的轻量动作"。 */
+
 .btn-mini {
   display: inline-flex; align-items: center; justify-content: center;
   height: 24px; padding: 0 9px; margin: 0 4px 0 0;
@@ -724,9 +601,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .btn-mini.danger:hover { background: var(--err-dim); }
 .btn-mini:disabled { opacity: .55; cursor: not-allowed; }
 
-/* ============================================================================
-   表单
-   ========================================================================== */
+
 .afield { margin: 0 0 16px; }
 .afield.tight { margin-bottom: 12px; }
 .afield > label {
@@ -778,9 +653,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .adl dt { color: var(--ink3); white-space: nowrap; }
 .adl dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-/* ============================================================================
-   编辑器
-   ========================================================================== */
+
 .aedit-grid {
   display: grid; gap: 16px;
   grid-template-columns: minmax(0, 1fr) 288px;
@@ -795,10 +668,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .aeditor:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,147,240,.10); }
 
-/* 工具栏：图标按钮，一行放不下就折行（不出现横向滚动）
-   ★ 不能用 position: sticky。父级 .aeditor 有 overflow: hidden（为了圆角），
-     sticky 会相对这个"不滚动的滚动容器"定位，实测工具栏被顶到正文下方 7px、
-     和 textarea 重叠。改成普通流布局 + 正文自己内部滚（见 .aed-text）。 */
+
 .aed-bar {
   display: flex; flex-wrap: wrap; gap: 1px;
   padding: 4px 5px;
@@ -821,10 +691,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .aed-sep { width: 1px; margin: 4px 4px; background: var(--line-soft); }
 .aed-b.uploading { color: var(--blue-ink); opacity: .7; }
 
-/* 正文区：固定高度、内部滚动。
-   为什么不让 textarea 一直长高：2500 字的文章会把它撑到 5000px，
-   用户要么滚页面找工具栏、要么滚页面看结尾，两种都难受。
-   固定 420px 起、最高 72vh，超过就内部滚 —— 工具栏永远在视线里。 */
+
 .aed-text {
   display: block; width: 100%;
   padding: 14px 16px;
@@ -845,7 +712,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .aed-foot .abtn { margin-left: auto; }
 
-/* 语言页签 */
+
 .alang-bar {
   display: flex; flex-wrap: wrap; gap: 3px;
   padding-bottom: 10px; margin-bottom: 12px;
@@ -866,13 +733,13 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .alang.on.has::before { background: #9be7bd; }
 .alang i {
-  /* 「中 / EN」角标：10.5px 下「中」的竖笔会断。12px 是角标能接受的下限。 */
+  
   font-style: normal; font-size: 12px;
   padding: 1px 4px; border-radius: 3px;
   background: var(--warn-dim); color: var(--warn);
 }
 
-/* 卡片标题右侧的收起/展开按钮（标签卡用；以后别的卡也能用） */
+
 .acard-toggle {
   margin-left: auto;
   display: inline-flex; align-items: center; gap: 5px;
@@ -892,7 +759,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .acard-toggle i:empty { display: none; }
 
-/* 已选标签（常显，点 × 取消） */
+
 .atag-sel {
   display: flex; flex-wrap: wrap; gap: 5px;
   margin-bottom: 8px;
@@ -940,12 +807,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   background: #fcfdfe; font: inherit; font-size: 13px;
 }
 
-/* ============================================================================
-   评论管理
-   ----------------------------------------------------------------------------
-   评论是一行一条"卡片式列表"：昵称+状态在最上，正文单独一块（能换行、不截断），
-   元信息（文章/邮箱/IP）在最下用灰色小字。判断垃圾主要看元信息，所以要看得见。
-   ========================================================================== */
+
 .acmlist td.cm-cell { max-width: 760px; }
 .cm-head {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
@@ -955,7 +817,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .cm-head .atag { margin-left: 0; }
 .cm-body {
   font-size: 13.5px; line-height: 1.72; color: var(--ink2);
-  white-space: pre-wrap;          /* 评论里的换行要保留，不然读起来是糊的 */
+  white-space: pre-wrap;          
   overflow-wrap: anywhere;
   margin-bottom: 4px;
 }
@@ -971,8 +833,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .acheck-row input { margin-top: 3px; accent-color: var(--blue-deep); }
 .acheck-row .amuted { display: block; font-size: 13px; }
 
-/* 统计卡里的代码预览：要能一眼看出"页面到底会输出什么"，
-   所以用等宽字体 + 可横向滚（长 URL 不许撑破卡片） */
+
 .acode {
   margin: 0; padding: 9px 11px;
   background: #f7fafc; border: 1px solid var(--line); border-radius: var(--r);
@@ -981,9 +842,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 
-/* ============================================================================
-   媒体库
-   ========================================================================== */
+
 .amedia-grid {
   display: grid; gap: 12px;
   grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
@@ -1008,14 +867,9 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 .amedia-act { display: flex; gap: 6px; padding: 6px 10px 10px; }
 .amedia-act .abtn { flex: 1 1 auto; }
-/* ── alt 就地编辑（2026-11-24 老吕：图片全部要做好 alt）──────────────────
-   为什么把 alt 放进卡片而不是"点开大图再改"：190 张图，缺的是 190 次跳转。
-   一行输入框 + 失焦即存，补一遍是一路 Tab 过去的动作。
-   为什么角标只压左上角一个：缺 alt 是要被看见的，但不该让整个媒体库变成
-   一片红色警告 —— 图本身还是好看的。 */
+
 .amedia-thumb { position: relative; }
-/* 缺 alt 只标角标，不给卡片描红边：一页 200 张里 108 张带红框，
-   整页就变成一片警告色，图反而看不清了（"干净"不是元素少，是不吵）。 */
+
 .amedia-miss {
   position: absolute; left: 8px; top: 8px;
   padding: 1px 6px; border-radius: 4px;
@@ -1046,9 +900,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .amedia-mini a { display: block; aspect-ratio: 1; border-radius: var(--r); overflow: hidden; background: #eef2f6; }
 .amedia-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* ============================================================================
-   主题选择卡
-   ========================================================================== */
+
 .athemes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .atheme {
   display: flex; gap: 12px; align-items: flex-start;
@@ -1064,9 +916,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .atheme-t b { font-size: 13.5px; }
 .atheme-t p { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink3); }
 
-/* 版式卡（2026-11-25）。与 .atheme 分开写而不是复用：
-   版式没有色块预览，块内是"名称 + 一句说明"，复用 .atheme 会留出 34px 的空白色条。
-   结构差别就分开写，改一个不影响另一个。 */
+
 .alayout {
   display: block;
   position: relative;
@@ -1083,12 +933,10 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .alayout-t b { font-size: 13.5px; }
 .alayout-t p { margin: 5px 0 0; font-size: 13px; line-height: 1.65; color: var(--ink3); }
 
-/* 色系卡（2026-11-24：主题拆两层后这里选的是**颜色**，不是整站样式）
-   九个色块：卡片收到 200px 才排得成三列；240px 会挤成两列 + 一个孤零零的尾巴。 */
+
 .athemes-pal { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .athemes-pal .atheme { padding: 10px; gap: 10px; }
-/* 「主题」那张卡：一个版式，没有可选项 —— 所以它不是一组卡片，是一行说明。
-   为什么单独一个样式：如果它长得像可选卡片，人会去找"另一个主题"在哪。 */
+
 .athm-one {
   display: flex; gap: 14px; align-items: flex-start;
   padding: 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: #fff;
@@ -1098,7 +946,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .athm-one-t b { font-size: 14px; }
 .athm-one-t p { margin: 6px 0 0; font-size: 13px; line-height: 1.72; color: var(--ink3); }
 
-/* 应用后的同步结果。失败必须显眼 —— 半成功比全失败更难查。 */
+
 .apal-sync {
   margin-top: 12px; padding: 9px 12px; border-radius: var(--r);
   font-size: 13px; line-height: 1.7;
@@ -1109,16 +957,12 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .apal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
 .apal-bar .amuted { font-size: 13px; }
 
-/* ============================================================================
-   进度条（多语言覆盖）
-   ========================================================================== */
+
 .abar-track { height: 8px; border-radius: var(--r-pill); background: #eef1f5; overflow: hidden; }
 .abar-fill { height: 100%; background: var(--blue); border-radius: var(--r-pill); transition: width .3s; }
 .abar-fill.full { background: var(--ok); }
 
-/* ============================================================================
-   提示条
-   ========================================================================== */
+
 .anote {
   padding: 10px 14px; margin-bottom: 14px;
   border-radius: var(--r); border: 1px solid transparent;
@@ -1129,9 +973,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .anote.err { background: var(--err-dim); border-color: #f3c9c5; color: #8e1f19; }
 .anote.warn{ background: var(--warn-dim); border-color: #f0dfb8; color: #7a5300; }
 
-/* ============================================================================
-   空状态 / 403
-   ========================================================================== */
+
 .aempty {
   padding: 44px 20px; text-align: center;
   background: var(--card); border: 1px dashed var(--line); border-radius: var(--r-lg);
@@ -1148,7 +990,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .a403-act { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
 .a403 img { display: block; height: 28px; margin: 0 auto; }
 
-/* 快捷入口 */
+
 .aquick { display: grid; gap: 2px; }
 .aquick a {
   display: flex; align-items: center; gap: 9px;
@@ -1158,9 +1000,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .aquick a:hover { background: var(--blue-dim); color: var(--blue-ink); text-decoration: none; }
 .aquick svg { color: var(--ink3); }
 
-/* ============================================================================
-   预览弹层
-   ========================================================================== */
+
 .amodal {
   position: fixed; inset: 0; z-index: 90;
   display: flex; align-items: center; justify-content: center;
@@ -1187,7 +1027,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .amodal-x:hover { background: #f2f5f8; color: var(--ink); }
 .amodal-b { padding: 20px 24px; overflow-y: auto; }
 
-/* 预览区复用前台正文样式的最小集（后台不引 theme.css，只补必要的） */
+
 .amodal-b h1, .amodal-b h2, .amodal-b h3 { line-height: 1.45; margin: 1.4em 0 .6em; }
 .amodal-b h2 { font-size: 20px; }
 .amodal-b h3 { font-size: 17px; }
@@ -1206,9 +1046,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .amodal-b table { border-collapse: collapse; width: 100%; margin: 1em 0; }
 .amodal-b th, .amodal-b td { border: 1px solid var(--line); padding: 7px 10px; font-size: 13.5px; }
 
-/* ============================================================================
-   响应式
-   ========================================================================== */
+
 @media (max-width: 1180px) {
   .amenu { flex-basis: 56px; width: 56px; }
   .am-i { justify-content: center; padding: 0; gap: 0; }
@@ -1223,11 +1061,9 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   .abar { gap: 8px; padding: 0 12px; }
   .abar-link { display: none; }
   .abar-me { display: none; }
-  /* ★ column 方向下 align-items 控制的是水平对齐：
-     基础规则里的 flex-start 会让 .amain 不拉伸、只剩内容宽度
-     （实测 760 视口下 main 只有 340px，右边一片空白）。必须改成 stretch。 */
+  
   .awrap { flex-direction: column; align-items: stretch; }
-  /* 手机：菜单变抽屉，点汉堡展开。默认收起，否则首屏全是菜单 */
+  
   .amenu {
     position: static; flex-basis: auto; width: 100%; height: auto;
     display: none; padding: 6px 0 10px;
@@ -1237,10 +1073,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   .am-i { justify-content: flex-start; padding: 0 16px; gap: 10px; height: 42px; }
   .am-i span { display: inline; }
   .am-badge { position: static; transform: none; }
-  /* ★ 手机抽屉里要恢复二级菜单（2026-12-02 重规划）
-     1180 断点为了让图标条不溢出把 `.am-sub` 设成 none，760 断点这里没覆盖回来 ——
-     结果手机上抽屉里根本看不到「联系方式与地图」这些子页，只能先点企业站进概览再点卡片。
-     抽屉本身是纵向滚动列表，放得下；缩进比桌面小一点，省宽度。 */
+  
   .am-sub { display: block; padding: 0 0 6px; }
   .am-sub-h { padding: 8px 16px 2px 40px; }
   .am-sub a { min-height: 38px; padding: 8px 16px 8px 40px; font-size: 13.5px; }
@@ -1251,16 +1084,15 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   .astat b { font-size: 20px; }
   .atable th, .atable td { padding: 9px 10px; }
   .acard-b { padding: 13px; }
-  /* 触摸目标 ≥40px */
+  
   .abtn { height: 38px; }
   .abtn.sm { height: 34px; }
   .am-i, .am-sub a { min-height: 42px; }
   .aed-b { min-width: 34px; height: 32px; }
 }
 
-/* 汉堡按钮：只在手机上出现 */
-/* ★ 44×44 是 iOS HIG 的触控下限（Material 48）。原来 34px 在手机上
-   拇指要瞄一下才点得中 —— 而它是**手机上唯一的菜单入口**，点不中就等于进不去后台。 */
+
+
 .abar-burger {
   display: none;
   width: 44px; height: 44px;
@@ -1271,23 +1103,18 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 }
 @media (max-width: 760px) {
   .abar-burger { display: inline-flex; }
-  /* 卡头右侧「媒体库 →」这类入口：字面只有 21px 高，手机上点不中。
-     加纵向内边距把点按区抬到 ~39px；观感不变（它本来就在一条分隔线里）。 */
+  
   .acard-more { padding: 9px 0; }
 }
 
-/* 打印：后台没什么可打印的，但用户一按 Ctrl+P 别出来一堆黑底 */
+
 @media print {
   .abar, .amenu, .abulk, .afilter, .apager { display: none !important; }
   body.admin { background: #fff; }
   .amain { padding: 0; max-width: none; }
 }
 
-/* ============================================================================
-   论坛管理（/admin/bbs）—— 2026-11-23
-   只用现有变量与节奏：这块不是新风格，是同一套后台里的一个页面。
-   动作按钮借用 .arow-act 的文字链样式（它已经是"一行次要操作"的既有语言）。
-   ============================================================================ */
+
 
 .arow-act form { display: inline-flex; margin: 0; }
 .bb-inline-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
@@ -1296,7 +1123,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .bb-ban-form .afield { margin: 0; }
 .bb-grow { flex: 1 1 220px; min-width: 180px; }
 
-/* 表格里的内容格：标题、引文、操作三段，行高按阅读顺序排 */
+
 .bb-cell { padding: 12px 14px; }
 .bb-head {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -1315,9 +1142,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   white-space: pre-wrap; word-break: break-word;
 }
 .bb-cell .arow-act { margin-top: 8px; flex-wrap: wrap; }
-/* 论坛页的操作链给常驻虚线底边（与前台的「回复/举报/删除」同一套语言）。
-   .arow-act 原本只靠 hover 变色，读者要拿鼠标试探才知道能点 —— 这几条动作
-   后果都不轻（删帖、禁言），必须一眼看得出是按钮。 */
+
 .bb-cell .arow-act button {
   padding-bottom: 1px;
   border-bottom: 1px dotted rgba(95, 107, 124, .55);
@@ -1325,19 +1150,14 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .bb-cell .arow-act button:hover { border-bottom-style: solid; }
 .bb-cell .arow-act button.adanger { border-bottom-color: rgba(180, 35, 42, .45); }
 
-/* 概览里"有活等着你"的那两格：只加一条左竖条，不改底色 ——
-   后台大面积用色会让人以为整页都在报警。 */
+
 .astat.bb-warn { border-left: 3px solid var(--err); }
 
 @media (max-width: 640px) {
   .bb-ban-form .afield, .bb-inline-form .afield { flex: 1 1 100%; }
 }
 
-/* ===== 平台管理（/admin/platform，2026-11-24）===============================
-   形态：一个 iframe 壳，唯一的实现在 stat.laolv.org/platform（?embed=1）。
-   为什么不做成本地渲染：平台管理有 20+ 个写动作全部落在统计库上，
-   在博客侧重写一份展示层＝两份实现，早晚分叉（详见 lib/admin-platform.js 顶部）。
-   高度由 iframe 通过 postMessage 报回来，脚本在 admin-platform.js 里。 */
+
 .apf { display: flex; flex-direction: column; }
 .apf-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 6px; }
 .apf-t { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); }
@@ -1345,7 +1165,7 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
 .apf-open:hover { border-bottom-color: var(--blue-ink); text-decoration: none; }
 .apf-note {
   margin: 0 0 12px; font-size: 13px; line-height: 1.75; color: var(--ink2);
-  max-width: 46em;   /* 宽屏下一行不拉满：中文超过 46em 眼睛要来回扫 */
+  max-width: 46em;   
 }
 .apf-note b { color: var(--ink); }
 .apf-frame {
@@ -1353,56 +1173,25 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   border: 1px solid var(--line); border-radius: 4px; background: var(--card);
 }
 @media (max-width: 860px) {
-  /* 手机上高一点：平台页是表格，窄屏会拉得很长 */
+  
   .apf-frame { height: 1200px; }
   .apf-hd { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
 
-/* ============================================================================
-   模块状态点（2026-11-24 第 5 条）
-   ----------------------------------------------------------------------------
-   「已装但连不上」和「未安装」是两件事，视觉上也必须分开：
-     · 未安装  → 菜单项根本不出现（不需要样式）
-     · 连不上  → 菜单项**照常可点**，标题后加一个琥珀点
 
-   ★ 为什么不用"整项变灰"：变灰等于说"这个功能没了"，
-     实际只是服务在重启。琥珀点表达的是"能点，但现在有问题"。
-   ★ 为什么用 title 而不是默认展开一段红字：菜单里一屏七个项，
-     一次服务重启给每一项都加一段说明，会把菜单撑得很乱。
-   ============================================================================ */
 .am-down {
   flex: 0 0 auto; width: 7px; height: 7px; margin-left: 2px;
   border-radius: 50%; background: var(--warn); display: inline-block;
 }
 .am-i.is-down svg { opacity: .55; }
 
-/* 未安装说明页上的次级按钮（回仪表盘） */
+
 .abtn-ghost { background: #fff; color: var(--blue-ink); border-color: var(--line); }
 .abtn-ghost:hover { background: var(--blue-dim); border-color: var(--blue-line); }
 
-/* ============================================================================
-   ★ 2026-11-24 输入框字号（chinese-frontend CN013）
-   ----------------------------------------------------------------------------
-   iOS Safari 对 font-size <16px 的 input/select/textarea 会在聚焦时把整页放大，
-   而且缩不回去 —— 用户会发现"点一下输入框屏幕变大了"。
 
-   后台是高频工作表：桌面上 16px 会把每行撑高 4px、一屏少看两行。
-   所以**按设备分流**，不搞一刀切（与前台的 `.ms-in` / `.ain` 同一口径）：
-
-     桌面（精确指针）       → 13px，保住密度
-     触摸设备 / 窄屏 ≤860px → 16px，避免 iOS 放大
-
-   这不算绕过规范：规范要防的是手机上打字突然全屏，桌面上不存在这个行为。
-   真机验证见 tmp/check-input-font.js（iPhone UA + 390 宽）。
-   ============================================================================ */
 @media (pointer: coarse), (max-width: 860px) {
-  /* ★★ 这一段必须**逐条列出**，不能只写裸 `input`。
-   *
-   * 2026-11-25 实测：手机上「行内编辑」的输入框还是 13.5px、iOS 一点就放大整页。
-   * 原因不是媒体查询没生效，而是**特异性**：
-   *   `.atable input[type="text"]` (0,1,2)  >  `input` (0,0,1)
-   * 上面那些按类写的规则全都在媒体查询之外，裸选择器根本压不过它们。
-   * 把裸选择器留在最后当兜底（新加的元素类型也能沾上），但已知的都列出来。 */
+  
   .afilter input[type="search"], .afilter input[type="text"], .afilter select,
   .abulk select,
   .afield input[type="text"], .afield input[type="number"],
@@ -1416,45 +1205,21 @@ textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover,
   .astack input[type="number"], .astack select, .astack textarea,
   .amore-b input, .amore-b select,
   .ameta-name, .ameta-descr,
-  /* ★ 2026-12-02 审计补两个漏网的（chinese-frontend CN013 真机复现）：
-     · `.amedia-alt` 是 <input> 自己的类名，原来写成 `.amedia-alt input`（后代选择器）
-       永远选不中 → 媒体库的 alt 输入框在手机上仍是 13px，一点就放大整页；
-     · `.arel-bar .aselect`（模块管理页的两个下拉）从来没进过名单。 */
+  
   .amedia-alt,
-  /* ★ 必须写成 `select.aselect`（0,2,1）而不是 `.arel-bar .aselect`（0,2,0）：
-     桌面那条 `.arel-bar .aselect{font-size:13.5px}` 在文件里**更靠后**，
-     同特异性时后写的赢 —— 第一版就是被这一点骗过，测出来还是 13.5px。 */
+  
   .arel-bar select.aselect,
   input, select, textarea { font-size: 16px; }
-  /* 高度跟着抬，否则 16px 字塞进 28~30px 的框里上下会被裁 */
+  
   .afilter input[type="search"], .afilter input[type="text"], .afilter select,
   .abulk select, .ainput-pre input, .arel-bar select.aselect { height: 38px; }
   .afield input[type="text"], .afield input[type="number"],
   .afield input[type="url"], .afield input[type="email"], .afield select { height: 38px; }
 }
 
-/* ★ 规范检查器会在这里报 CN013（输入框 <16px）—— **已确认可忽略**，但必须说清依据。
-   audit_cn.py 只做静态扫描：它读的是每条规则自己的 font-size，不认上面这段
-   媒体查询里的覆盖，所以桌面的 13/13.5px 仍被逐条报成 FAIL。
 
-   2026-12-02 复核（iPhone UA + 390 宽 + 真实点击量尺寸）：
-     文章列表 / 外观 / 设置 / 媒体库 / 模块管理 —— 可见 input/select/textarea **全部 16px**。
-     脚本：tmp/audit-admin-live.js --m（会逐页打印 "输入框：input=16 select=16"）。
-   ★ 当天靠这条审查真抓出两个漏网（原名单里没有它们，手机上确实会放大整页）：
-     · `.amedia-alt` —— 名单里写成了 `.amedia-alt input`（后代选择器），选不中元素自己；
-     · `.arel-bar .aselect` —— 从来没进过名单，且媒体查询里必须写 `select.aselect`
-       才压得过文件后面那条同特异性的桌面规则。
-   这两条已补进上面的名单，剩下的报错就是纯粹的选择器启发式局限。
-   刻意例外另见 docs/前端规范-七频道统一.md §10.6。 */
 
-/* ============================================================================
-   首次安装向导（2026-11-24 B6）
-   ----------------------------------------------------------------------------
-   别人拿到这套程序的第一分钟就在这一页。三条要求：
-     · 一眼知道走到第几步（三步，不多）
-     · 不预填我们的任何东西（备案、统计 ID 一律空）
-     · 窄屏也能用 —— 第一分钟就在手机上打开是常态
-   ============================================================================ */
+
 body.inst { background: var(--page); display: block; }
 .inst-wrap {
   max-width: 620px; margin: 0 auto; padding: 48px var(--pad) 64px;
@@ -1489,7 +1254,7 @@ body.inst { background: var(--page); display: block; }
 .inst-act { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
 .inst-foot { margin: 20px 0 0; font-size: 13px; color: var(--ink3); text-align: center; }
 
-/* 模块勾选卡：一行一个，说明写在名字下面（不挤在一行里） */
+
 .imods { display: grid; gap: 10px; }
 .imod {
   display: block; padding: 12px 14px; border: 1px solid var(--line);
@@ -1501,10 +1266,7 @@ body.inst { background: var(--page); display: block; }
 .imod-d { display: block; margin-top: 4px; font-size: 13px; line-height: 1.6; color: var(--ink2); }
 .imod-r { display: block; margin-top: 5px; font-size: 12px; color: var(--warn); }
 
-/* ── 安装向导第 2 步：三选一（2026-12-03）────────────────────────────────
-   ★ 为什么不是复选框：客户第一次进来不知道"博客"和"企业站"该勾哪个。
-     三个大卡片，每张写清"装完你能干什么"，点一下就好。
-   静态态就有边框与选中的蓝底 —— 可点这件事不用 hover 才看得出来。 */
+
 .ipres { display: grid; gap: 12px; }
 .ipre {
   display: grid; gap: 5px; padding: 16px 18px 15px;
@@ -1513,14 +1275,14 @@ body.inst { background: var(--page); display: block; }
 }
 .ipre:hover { border-color: var(--blue-line, var(--blue)); }
 .ipre.on { border-color: var(--blue); background: var(--blue-dim); }
-/* radio 只做语义，视觉交给整张卡 */
+
 .ipre input { position: absolute; opacity: 0; pointer-events: none; }
 .ipre b { font-size: 15.5px; color: var(--ink); }
 .ipre span { font-size: 13px; line-height: 1.65; color: var(--ink2); }
-/* 选中时给左侧一条实心竖线，扫一眼就知道选了哪个 */
+
 .ipre.on { box-shadow: inset 3px 0 0 var(--blue); }
 
-/* 高级区：默认收起，给"我们自己的站"用，客户不需要展开 */
+
 .iadv { margin-top: 18px; border-top: 1px solid var(--line2, var(--line)); padding-top: 14px; }
 .iadv summary {
   cursor: pointer; font-size: 13px; color: var(--ink2); list-style: none;
@@ -1532,13 +1294,7 @@ body.inst { background: var(--page); display: block; }
 .iadv summary:hover { color: var(--ink); }
 .iadv .imods { margin-top: 12px; }
 
-/* ============================================================================
-   2026-11-24 后台扩展用到的一组积木
-   ----------------------------------------------------------------------------
-   ★ 按钮修饰统一成连字符（abtn-sm / abtn-ghost / abtn-danger）：
-     原来的 `.abtn.sm` 写法要求两个类同时存在，模板里少写一个就静默失效；
-     连字符写法只有一个类名，不会漏。两套都认，老页面不用动。
-   ============================================================================ */
+
 .abtn-sm { height: 28px; padding: 0 10px; font-size: 13px; }
 .abtn-ghost { border-color: transparent; background: transparent; }
 .abtn-ghost:hover { background: var(--blue-dim); }
@@ -1546,13 +1302,13 @@ body.inst { background: var(--page); display: block; }
 .abtn-danger:hover { border-color: var(--err); background: var(--err-dim); color: var(--err); }
 .abtn-primary { background: var(--blue-deep); border-color: var(--blue-deep); color: #fff; font-weight: 700; }
 
-/* 行内动作：一排按钮紧挨着，不换行（表格操作列专用） */
+
 .ainline { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
 .aact { white-space: nowrap; }
 .aact > form, .aact > details { display: inline-block; margin-left: 4px; vertical-align: middle; }
 .aact .abtn { margin-left: 2px; }
 
-/* 「更多」展开块：默认收起，展开后在下方浮一块出来 */
+
 .amore { position: relative; display: inline-block; }
 .amore > summary {
   cursor: pointer; list-style: none; display: inline-flex; align-items: center;
@@ -1566,13 +1322,13 @@ body.inst { background: var(--page); display: block; }
   width: 260px; padding: 12px; text-align: left;
   background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg);
   box-shadow: 0 8px 24px -10px rgba(20, 32, 42, .28);
-  /* ★ 手机上宽度不能超屏：260 固定宽在 390 屏上会顶出去 */
+  
   max-width: calc(100vw - 32px);
 }
-/* 靠近底部的行向下展开会被视口裁掉：最后两行改成向上展开 */
+
 tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 
-/* 展开块里的纵向表单：一行一个，按钮贴左 */
+
 .astack { display: block; margin: 0 0 10px; }
 .astack:last-child { margin-bottom: 0; }
 .astack .albl { display: block; margin: 0 0 6px; font-size: 13px; color: var(--ink2); }
@@ -1585,13 +1341,10 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .astack .albl.acheck-row, .astack .albl input[type="checkbox"] { display: inline-flex; align-items: center; gap: 6px; }
 .adanger { border-top: 1px dashed var(--line); padding-top: 10px; }
 
-/* 两列表单（新建用户那种） */
+
 .agrid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; align-items: end; }
 
-/* ── 网站设置（企业站，2026-12-02）─────────────────────────────────────
-   七十多个字段按组排。两列是刻意的：一列时整页要滚很久，四列时标签和输入框
-   都挤到看不清。跨列（textarea / 图片 / 分段标题）用 .afield-wide。
-   ★ 字号守中文下限：说明文字 13px，不再用 12.5。 */
+
 .aset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
 .aset-grid > .afield-wide { grid-column: 1 / -1; }
 .aset-sub {
@@ -1613,14 +1366,11 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 }
 .aimg-prev[hidden] { display: none; }
 
-/* ── 规格参数：两列输入（2026-12-02）─────────────────────────────────
-   一行 = 名字 + 值 + 删除。手机上是两行（值换到下一行），
-   因为 390 宽放两个输入框会各自只剩 110px，值根本看不全。 */
+
 .aspec { display: grid; gap: 8px; }
 .aspec-rows { display: grid; gap: 8px; }
 .aspec-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 30px; gap: 8px; align-items: center; }
-/* 两列输入框各自压住最小宽度：grid 子项默认 min-width:auto，
-   长参数名会把另一列挤到 0 宽（类名闸门也要求有显式规则） */
+
 .aspec-row .aspec-k { width: 100%; min-width: 0; }
 .aspec-row .aspec-v { width: 100%; min-width: 0; }
 .aspec-x {
@@ -1646,10 +1396,10 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .agrid2 .albl { display: block; margin: 0; font-size: 13px; color: var(--ink2); }
 .agrid2 .albl input, .agrid2 .albl select { display: block; width: 100%; margin-top: 5px; }
 
-/* 表格容器：窄屏横向滚，但不能把整页撑破 */
+
 .atable-wrap { width: 100%; overflow-x: auto; }
 
-/* 空态：不要在表格里留一条干巴巴的「暂无数据」 */
+
 .aempty {
   padding: 28px 16px; text-align: center;
   font-size: 13.5px; line-height: 1.7; color: var(--ink3);
@@ -1657,21 +1407,11 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .aempty p { margin: 0 0 6px; }
 .aempty a { color: var(--blue-ink); border-bottom: 1px solid var(--blue-line); text-decoration: none; }
 
-/* 备份/模块页的小工具类 */
+
 .asmall { font-size: 13px; }
 .acode, .adl code { font-family: var(--mono); font-size: 13px; }
 
-/* ============================================================================
-   仪表盘「频道数据」（2026-11-24 老吕：「仪表盘，要有个频道的数据」）
-   ----------------------------------------------------------------------------
-   一行一个频道：名字 / 几个关键数 / 有没有要处理的 / 去管理。
 
-   ★ 为什么不做成卡片网格：七个频道做成卡片，宽屏一行三个、窄屏一个，
-     数一多就变成一片数字墙，"哪个有活要干"反而看不见。
-     一行一个时右边缘对齐，扫一眼就看得出哪一行有黄字（待处理）。
-   ★ 待处理用琥珀色 + 句子里带数字，不用红点 —— 红点在侧栏已经用过了，
-     这里再用一次就分不清"哪个是紧急"。
-   ============================================================================ */
 .achrows { display: flex; flex-direction: column; }
 .chrow {
   display: grid; grid-template-columns: 96px minmax(0, 1fr) auto;
@@ -1696,12 +1436,12 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .chrow-go:hover { border-bottom-color: var(--blue-ink); text-decoration: none; }
 
 @media (max-width: 760px) {
-  /* 窄屏：名字一行、数据一行、链接收进名字右边 —— 三列在 390 上挤成一团 */
+  
   .chrow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
   .chrow-v { grid-column: 1 / -1; gap: 12px; }
 }
 
-/* ══════════ 备份页：一份备份一个折叠块（2026-11-24 全频道备份） ══════════ */
+
 .abk {
   border: 1px solid var(--line); border-radius: var(--r-lg);
   padding: 0; margin: 0 0 10px; background: #fff;
@@ -1714,35 +1454,30 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .abk > summary::-webkit-details-marker { display: none; }
 .abk > summary:hover { background: var(--blue-dim); }
 .abk > summary b { font-size: 14px; }
-/* 展开后内容与标题对齐，不贴着边框 */
+
 .abk > .atable-wrap { padding: 0 14px; }
 .abk > p { padding: 0 14px; }
 .abk[open] > summary { border-bottom: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) 0 0; }
-/* 下载按钮推到行尾；summary 是 flex，margin-left:auto 就够，不用绝对定位 */
+
 .abk-acts { margin-left: auto; }
 .abk > p:last-child { padding-bottom: 14px; }
 
-/* ══════════ 仪表盘第一屏：各频道卡片（2026-11-24） ══════════
-   一张卡一个频道，卡里是它自己的全部关键数。网格排在页面最上面，
-   目标是 1440×900 下不用滚动就能看全 —— 所以卡要矮、数要密、字不小。
-   ★ 用 auto-fill + minmax(210px,1fr)：1440 宽大概 5 张一行、1080 三张、
-     390 一张，不用为每个断点写一遍列数。 */
+
 .achgrid {
   display: grid;
-  /* 列数由视图算好传进来（--cols），见 lib/admin-pages.js 的 channelCards()。
-     用 auto-fill 的话 7 张卡会排成 5+2，第二行右边空一大块 —— 看着像丢了卡。 */
+  
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 12px;
   margin: 14px 0 0;
 }
-/* 窄屏不再按 --cols 硬分：两列已经是最挤的可读宽度 */
+
 @media (max-width: 1000px) { .achgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ach {
   display: block; background: #fff; border: 1px solid var(--line);
   border-radius: var(--r-lg); padding: 12px 14px 13px; text-decoration: none;
   transition: border-color .15s, box-shadow .15s;
 }
-/* 整卡即链接：hover 只做边框与阴影，标题保持深色 —— 卡里已经有「管理 →」这个常驻信号 */
+
 .ach:hover {
   border-color: var(--blue-line); text-decoration: none;
   box-shadow: 0 4px 14px -8px rgba(20, 32, 42, .22);
@@ -1757,53 +1492,42 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
   display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap;
   margin-top: 8px;
 }
-/* 数字大、标签小：一眼看到量级，再读标签。
-   13px 而不是 12px —— chstat 里 <b> 是数字、后面那半是**汉字**（主题 / 帖子 / 发言人），
-   汉字不能按数字的下限走。 */
+
 .ach-n .chstat { font-size: 13px; }
 .ach-n .chstat b { font-size: 17px; }
-/* 待办单独一行、琥珀色 —— 它才是"要不要现在动手"的信号
-   ★ 13px 不是 12px（2026-12-02 审计抓到）：这一行写的是「3 篇文章待审」这类
-     **汉字短语**，12px 只给纯数字/拉丁。规范里汉字下限就是 13。 */
+
 .ach-t {
   margin-top: 8px; font-size: 13px; color: var(--warn); font-weight: 700;
   line-height: 1.5;
 }
-/* 源码站的「版本」不是待办，用中性色，别用琥珀吓人 */
+
 .ach-t.is-info { color: var(--ink3); font-weight: 400; }
-/* 中性说明（「另有 N 个演示主题」）：不是待办、不是警告，用户不需要处理它。
-   比 is-info 更轻一档（更浅 + 不加粗），避免和"要你动手"的那两种混起来。 */
+
 .ach-t.is-note { color: var(--ink4, #98a2b0); font-weight: 400; }
 
-/* 窄屏：两列。一列的话 7 个频道要滚两屏，「第一屏看全」就落空了。
-   175px 宽放三四组数字够用 —— 标签 12px 是下限，不能再小（汉字会糊）。 */
+
 @media (max-width: 640px) {
   .achgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
   .ach { padding: 9px 10px 10px; }
   .ach-h b { font-size: 13px; }
-  /* ★ 13px 不是 12px：这是「管理 →」两个汉字，12px 已经低于汉字下限（CN001）。 */
+  
   .ach-go { font-size: 13px; }
   .ach-n { gap: 4px 10px; margin-top: 6px; }
   .ach-n .chstat b { font-size: 15px; }
   .ach-t { margin-top: 6px; font-size: 13px; }
 }
-/* 源码站的版本串很长：限两行，不要为了它把整张卡撑高一倍 */
+
 .ach-t.is-info {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* 这一份备份里有频道没备成：左边一条红边，扫一眼就知道哪份不能信 */
+
 .abk.is-bad { border-left: 3px solid var(--err); }
 .abk.is-bad > summary b { color: var(--err); }
 
-/* ══════════ 补齐几个一直在用、却从没定义过的类（2026-11-24） ══════════
-   是 tools/check-dirsrv-classes.js 扩到博客后台之后抓出来的 ——
-   这类缺口不报错、不溢出、截图上"能看"，只是排版悄悄退化，
-   所以必须有人守（`node tools/check-dirsrv-classes.js`）。 */
 
-/* 正文内的链接：主色 + **常驻**半透明下划线（老吕的前端硬规范）。
-   后台里这类链接出现在表格单元格和说明文字中间，一屏几百个蓝字，
-   只靠颜色分不出哪个能点。 */
+
+
 .alink {
   color: var(--blue-ink); text-decoration: underline;
   text-decoration-color: rgba(22, 104, 168, .32);
@@ -1811,45 +1535,35 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 }
 .alink:hover { text-decoration-color: currentColor; }
 
-/* 编辑页：.aedit-grid 早就定义成两列了，但两列的子元素一直没有规则，
-   于是 .aedit-main 里的输入框按内容撑宽 —— 窄屏能顶出横向滚动条。 */
+
 .aedit { display: block; }
 .aedit-main, .aedit-side { min-width: 0; }
 
-/* 多语言面板：每个语言一个，靠 hidden 切换。这里只保证它不继承奇怪的间距。
-   ★ 注意：**绝不能**写成 .alang-panel{display:block} —— 设了 display 又用 hidden，
-     hidden 就失效了（浏览器里 display:block 会覆盖 [hidden] 的 UA 规则），
-     表现是"切换语言时所有面板一起显示"。所以只在 :not([hidden]) 时生效。 */
+
 .alang-panel:not([hidden]) { display: block; }
 
-/* 表格里的元信息输入（分类/标签名就地编辑）：撑满单元格但不挤压行高 */
-/* 列表里的行内编辑（博客分类 / 论坛板块共用一套）
-   —— 「改一个字段」不该弹窗、不该跳页，就地改就地存。 */
+
+
 .ameta-name { width: 100%; min-width: 0; height: 30px; }
 .ameta-descr {
   width: 100%; min-width: 0; height: 26px; margin-top: 5px;
   font-size: 13px; color: var(--ink2);
 }
-/* 行内编辑所在的单元格：输入框占满这一列，多行（名称 + 简介）顶部对齐 */
+
 .atable td.ameta-cell { text-align: left; vertical-align: top; }
 
-/* 等宽：slug、路径、命令行这类"要一字一字看"的内容 */
+
 .amono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
                "Noto Sans Mono CJK SC", "Sarasa Mono SC", monospace;
   font-size: 13px; letter-spacing: -.01em;
 }
 
-/* 预览弹层里的正文：后端存的是渲染后的 HTML，
-   这里只保证它不继承后台表格的行高与字号（否则段落会挤成一坨）。 */
+
 .article-content { font-size: 15px; line-height: 1.78; min-width: 0; }
 .article-content img { max-width: 100%; height: auto; }
 
-/* ── 后台开关行（2026-11-25，邮件通知用）───────────────────────────────
-   ★ 整行可点：checkbox 只有 17px，后台多用鼠标，但 44px 的行高仍然必要 ——
-     开关是一排三个，行太矮时很容易点到相邻那一项（而它们的含义完全不同）。
-   ★ input 的 16px 不是字号，是**最低控件尺寸**：后台在 iPhone 上也要能用，
-     而 accent-color 只影响颜色、不影响点击区域。 */
+
 .bb-switch {
   display: flex; align-items: flex-start; gap: 11px;
   min-height: 46px; padding: 11px 0;
@@ -1864,8 +1578,7 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .bb-switch > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .bb-switch > span > b { font-size: 14px; line-height: 1.5; color: var(--ink, #1f2328); }
 
-/* 媒体库：来源筛选 + 分页 + 源站标记（2026-12-01）
-   导入的图片有 5,482 张，没有筛选和分页等于没法用。 */
+
 .atabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .atab-l {
   display: inline-flex; align-items: center; gap: 7px;
@@ -1878,7 +1591,7 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .atab-l.on { background: var(--brand-dim); border-color: var(--brand-line); color: var(--brand-ink); font-weight: 700; }
 .atab-l.on b { color: var(--brand-ink); }
 
-/* 源站导入的图：加一条左侧色带，一眼分清"哪些不能删" */
+
 .amedia-i.is-site .amedia-thumb { box-shadow: inset 3px 0 0 var(--brand-line); }
 
 .apager { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 22px 0 4px; }
@@ -1892,21 +1605,17 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .apg:hover { border-color: var(--brand-line); color: var(--brand-ink); }
 .apg.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
 
-/* 模块管理页 · 版本与发布（2026-12-01）
-   按钮只是发一条带令牌的 HTTP 请求，真正执行在独立的发布服务里。 */
+
 .arel-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .arel-bar .aselect {
   height: 32px; min-width: 160px; max-width: 260px; flex: 0 0 auto; padding: 0 10px;
   border: 1px solid var(--box-line); border-radius: var(--r);
   background: var(--card); color: var(--ink); font-size: 13.5px;
 }
-/* ★ 13px（原 12.5）：这块里打的是中文日志（「✓ laolv.org  blog v15」），
-   不是纯代码。12.5px 判 CN001；13px 仍是等宽小字，密度不变。 */
+
 #relOut { max-height: 420px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.65; }
 
-/* 发布面板：当前版本 + 可回滚的备份（2026-12-01）
-   ★ 备份那一行必须把「哪一版 / 谁推的 / 什么时候」摆在明面上 ——
-     只写 .bak-202612010112 等于让人自己去服务器上认。 */
+
 .arel-info { margin-top: 14px; }
 .arel-now {
   padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: var(--r);
@@ -1926,12 +1635,7 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .arel-bak-w { font-size: 13px; }
 .arel-bak .abtn { margin-left: auto; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   插件页与插件卡片（2026-12-03 · B2）
-   --------------------------------------------------------------------------
-   ★ 后台只加载 admin.css 一份 —— "类名覆盖"闸门就是这么查的：
-     用了但没样式的类名会显示成浏览器默认样子（企业站那次 .acol 变链接蓝）。
-   ══════════════════════════════════════════════════════════════════════════ */
+
 .aplug-group { font-size: 14px; letter-spacing: .08em; margin: 0 0 12px; color: var(--ink2); }
 .aplug-group .amuted { font-weight: 400; }
 .aplug { margin-bottom: 14px; }
@@ -1947,11 +1651,11 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 }
 .aplug-add .arow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .aplug-cards { margin: 18px 0; display: grid; gap: 16px; }
-/* 设置项里的复选（启用开关）：整行可点，别只让那个小方块可点 */
+
 .achk { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
 .achk input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
 
-/* 统计插件卡片的条形图（纯 CSS，不引图表库） */
+
 .pl-stat-nums { display: flex; gap: 26px; margin-bottom: 16px; }
 .pl-stat-nums span { font-size: 13px; color: var(--ink2); }
 .pl-stat-nums b {
@@ -1970,10 +1674,6 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .pl-stat-top li { font-size: 13.5px; line-height: 1.9; color: var(--ink2); }
 .pl-stat-top li b { float: right; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-/* ── P2-4 AI 建议（2026-12-12）─────────────────────────────────────────────
-   ★ 这一块是"建议区"，视觉上必须与正文**明显不同**：人得一眼看出
-     "这些字还不在我的文章里"。所以用虚线的边框 + 略灰的底，
-     而不是和正文一样的白卡片 —— 分不清就会有人以为自己已经写完了。 */
 .ai-btns { display: inline-flex; gap: 6px; margin-left: auto; }
 .aed-foot .ai-btns .abtn { margin-left: 0; }
 .ai-panel {
@@ -1998,3 +1698,12 @@ tr:nth-last-child(-n+2) .amore-b { top: auto; bottom: calc(100% + 4px); }
 .ai-text { margin: 0 0 8px; font-size: 14px; line-height: 1.78; white-space: pre-wrap; }
 .ai-bar { display: flex; gap: 6px; }
 .ai-foot { margin: 10px 0 0; font-size: 12px; line-height: 1.7; }
+
+.ains-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-top: 1px solid var(--line-2, #e3e7ee);
+}
+.ains-row:first-child { border-top: 0; }
+.ains-l { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ains-l b { font-weight: 700; }
+.ains-r { display: flex; align-items: center; gap: 8px; flex: none; }

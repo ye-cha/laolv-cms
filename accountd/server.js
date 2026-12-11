@@ -14,18 +14,9 @@ const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 3200);
 const PUBLIC_ORIGIN = process.env.PUBLIC_ORIGIN || 'https://laolv.org';
 const COOKIE_NAME = process.env.COOKIE_NAME || 'lvsess';
-/* 默认 cookie 域。七频道都在 .laolv.org 下，所以它是 .laolv.org。 */
+
 const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN == null ? '.laolv.org' : process.env.COOKIE_DOMAIN;
-/**
- * 多域白名单（2026-11-26，学茶网 xuecha.org 上线时加）
- *
- * ★ 问题：cookie 的 Domain 只能是"当前站点所在域"。学茶网在 xuecha.org，
- *   而 .laolv.org 的 cookie 浏览器**不会**发送给 xuecha.org —— 结果是切到正式域名后
- *   学茶网站内登录/评论/收藏全部失效（页面能开，只有登录坏，极难联想）。
- * ★ 做法：白名单里的域按请求来源分配 cookie 域，其余一律用 COOKIE_DOMAIN。
- *   不在白名单就不认 —— 绝不能让调用方自己指定域，否则谁都能被签发别人的 cookie。
- * ★ 不设这个变量时行为与以前完全一致（只有一个 COOKIE_DOMAIN）。
- */
+
 const COOKIE_DOMAINS = String(process.env.COOKIE_DOMAINS || '')
   .split(',').map(s => s.trim()).filter(Boolean)
   .map(s => (s.startsWith('.') ? s : '.' + s));
@@ -40,7 +31,7 @@ const SALT = (() => {
   try {
     const s = fs.readFileSync(f, 'utf8').trim();
     if (s.length >= 16) return s;
-  } catch (e) { /* 首次运行，下面生成 */ }
+  } catch (e) {  }
   const s = crypto.randomBytes(24).toString('hex');
   try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s, { mode: 0o600 }); } catch (e) {}
   return s;
@@ -112,13 +103,7 @@ function isHttps(req) {
   return !!(req.socket && req.socket.encrypted);
 }
 
-/**
- * 这次请求该把 cookie 写到哪个域（2026-11-26）
- *
- * 来源优先级：X-Forwarded-Host（反向代理或其他频道转发时带）→ Host → Origin → Referer。
- * 只认白名单：host 必须以白名单域结尾（`.xuecha.org` 认 xuecha.org 与 www.xuecha.org），
- * 匹配不上就回默认 COOKIE_DOMAIN —— 绝不能让调用方自己指定域。
- */
+
 function cookieDomainFor(req) {
   if (!COOKIE_DOMAINS.length) return COOKIE_DOMAIN;
   const raw = req.headers['x-forwarded-host'] || req.headers.host
@@ -147,11 +132,7 @@ function cookieHeader(value, opts) {
 }
 
 
-/**
- * 建一条 session 并返回 token。
- * ★ 2026-11-28 拆出不依赖 req 的版本 —— 跨域 SSO 兑换票据时手上没有"用户那次请求"，
- *   只有目标站服务端发来的内部请求。硬塞一个假 req 更糟（UA/IP 会失真）。
- */
+
 function createSessionRaw(userId, ua, iph) {
   const token = crypto.randomBytes(32).toString('hex');
   const t = now();
@@ -192,7 +173,7 @@ function killUserSessions(userId, exceptToken) {
 }
 
 
-const FAILS = new Map();   // key → { n, until }
+const FAILS = new Map();   
 const LOCK_N = 8;
 const LOCK_MS = 15 * 60 * 1000;
 
@@ -244,7 +225,7 @@ function selfUser(u) {
     approvedAt: u.approved_at || 0, auditNote: u.audit_note || '',
     siteName: u.site_name || '', siteUrl: u.site_url || '', applyReason: u.apply_reason || '',
     lastLoginAt: u.last_login_at || 0,
-    /* P0-12：这个账号必须改密码后才能用后台。前端/各频道拿它决定跳哪。 */
+    
     mustChangePw: !!u.must_change_pw,
   };
 }
@@ -400,8 +381,7 @@ route('POST', '/api/login', async (req, res) => {
   const token = createSession(u.id, req);
   res.setHeader('Set-Cookie', cookieHeader(token, { maxAge: SESSION_DAYS * 86400, secure: isHttps(req), domain: cookieDomainFor(req) }));
   const fresh = db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
-  /* 顶层再放一份 mustChangePw：各频道的登录页只读顶层字段，
-     埋进 user 里的话，五个频道都要记得去挖一次，漏一个就漏一个。 */
+  
   json(res, 200, { ok: true, mustChangePw: !!fresh.must_change_pw, user: selfUser(fresh) });
 });
 
@@ -446,8 +426,8 @@ route('GET', '/api/device/state', (req, res) => {
   const active = devs.filter(d => !d.revoked_at);
   json(res, 200, {
     ok: true,
-    // 管控是否已开启：后台页面靠它决定要不要提示"敏感操作需要确认"。
-    // 不在前端猜（前端没有这个环境变量），由真源说。
+    
+    
     enforce: ENFORCE,
     devices: devs.map(d => ({
       id: d.id, label: d.label, kind: d.kind, level: d.level,
@@ -616,27 +596,12 @@ route('POST', '/api/profile', async (req, res) => {
   json(res, 200, { ok: true, user: selfUser(u) });
 });
 
-/* ── 内部接口：按用户名批量取邮箱（2026-11-25）────────────────────────────
- *
- * 谁用：论坛要发"你被回复了"的邮件。论坛不存邮箱（铁律 1：邮箱的唯一真源是账号中心），
- * 所以每次发信前要来这里问一句。
- *
- * 为什么是**批量**（一次最多 200 个名字）：邮件队列是攒着一起发的（30 秒一批）。
- * 逐个名字一次 HTTP，一批 50 封信就是 50 次往返 —— 内网也不该这么用。
- *
- * 为什么用 POST 而不是 GET 带一串 query：名字里有中文和特殊字符，
- * query 里要编码两次；body 里直接 JSON 数组，没有转义问题。
- *
- * ★ 鉴权用 CHANNEL_ADMIN_KEY（与 channel-api 同一把），不是用户登录态 ——
- *   这是服务对服务的调用，没有"用户"。用错会把邮箱暴露给任何登录用户。
- * ★ 只返回 username + email，不返回昵称/密码哈希/角色。
- *   一个"取邮箱"的接口不该顺手把整张用户表带出去。
- */
+
 route('POST', '/api/internal/emails', async (req, res) => {
   const KEY = String(process.env.CHANNEL_ADMIN_KEY || '');
   const given = String(req.headers['x-channel-key'] || '');
   if (!KEY) return json(res, 503, { ok: false, err: '账号中心没有配置 CHANNEL_ADMIN_KEY' });
-  /* 定长比较，避免按字符逐位试出密钥（时间侧信道） */
+  
   const a = Buffer.from(given, 'utf8');
   const b = Buffer.from(KEY, 'utf8');
   let same = a.length === b.length;
@@ -657,36 +622,15 @@ route('POST', '/api/internal/emails', async (req, res) => {
   json(res, 200, { ok: true, users: out });
 });
 
-/* ══════════════════════════════════════════════════════════════════════════
-   跨域 SSO：一次性票据（2026-11-28）
-   ----------------------------------------------------------------------------
-   老吕：「xuecha.org，和 laolv.org 应该是一套用户系统，怎么 laolv 这个账号登陆不了？」
 
-   ★★★ 根因是**浏览器机制**，不是配置：cookie 的 Domain 只能是"当前站点所在域"，
-     所以 `.laolv.org` 的 cookie **永远不会**发给 `xuecha.org`。
-     实测（真浏览器）：cookie 种在 .laolv.org → laolv.org 已登录、xuecha.org 未登录；
-     种在 .xuecha.org → 反过来。两个方向都不通。
-     账号本身是一套（唯一 users 表，同一个密码到哪个站都能登录）——
-     不同步的只是"登录态"。
 
-   ⇒ 唯一可行的办法是**票据中转**（标准跨域 SSO）：
-     laolv.org 凭自己的 session 签一张票 → 浏览器带票跳到 xuecha.org →
-     xuecha.org **服务端**拿票（+ 服务端密钥）换一个新 session，种在自己域下。
 
-   四条硬约束（缺一条就是安全洞）：
-     ① 一次性   —— UPDATE ... WHERE used_at=0，靠 changes 判定，防重放
-     ② 60 秒过期 —— created_at 比对
-     ③ 绑定目标站 —— A 站签的票只能在 A 站兑
-     ④ 兑换要密钥 —— CHANNEL_ADMIN_KEY，浏览器拿不到，票泄漏也换不到 token
-   ══════════════════════════════════════════════════════════════════════════ */
-
-/** 允许接收票据的目标站（源，末尾不带斜杠）。默认就是两个学茶网域名。 */
 const SSO_ORIGINS = String(
   process.env.SSO_ORIGINS || 'https://xuecha.org,https://test.xuecha.org'
 ).split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean);
-const SSO_TTL = Number(process.env.SSO_TTL || 60);      // 票据有效期（秒）
+const SSO_TTL = Number(process.env.SSO_TTL || 60);      
 
-/** 定长比较密钥（与 /api/internal/emails 同一套，避免时间侧信道） */
+
 function keyOk(req, header, envName) {
   const KEY = String(process.env[envName] || '');
   const given = String(req.headers[header] || '');
@@ -698,7 +642,7 @@ function keyOk(req, header, envName) {
   return same ? { ok: true } : { ok: false, why: '密钥不对' };
 }
 
-/** 对外公开的用户字段（绝不含任何凭证/内部字段） */
+
 function publicUser(u) {
   return {
     id: u.id, username: u.username, nickname: u.nickname,
@@ -707,15 +651,9 @@ function publicUser(u) {
   };
 }
 
-/**
- * 签票。两个入口共用：
- *   POST /api/sso/issue       —— 凭 session cookie（laolv.org 的 /sso/start 用这个）
- *   POST /api/sso/issue-by-key —— 凭服务端密钥（各站自己也能发起，比如引导登录）
- */
+
 async function ssoIssue(req, res, byKey) {
-  /* ★ 请求体只能读一次（流被消费完就没了）。
-     第一版在 byKey 分支里读了一次、后面又读一次 → 第二次永远空对象，
-     `to` 变成空串 → 报"缺少目标站"。这里统一在最前面读一次。 */
+  
   const b = await readJson(req).catch(() => ({}));
 
   let me = null;
@@ -739,11 +677,11 @@ async function ssoIssue(req, res, byKey) {
   }
 
   const t = now();
-  const code = crypto.randomBytes(32).toString('hex');   // 64 字符
+  const code = crypto.randomBytes(32).toString('hex');   
   db.prepare(`INSERT INTO sso_codes (code,user_id,to_origin,created_at,used_at,used_from)
     VALUES (?,?,?,?,0,'')`).run(code, me.id, to, t);
-  /* 顺手清掉过期票据：这张表只该有几十秒内的东西，不清会一直长 */
-  try { db.prepare('DELETE FROM sso_codes WHERE created_at < ?').run(t - 600); } catch (e) { /* 清理失败不影响签票 */ }
+  
+  try { db.prepare('DELETE FROM sso_codes WHERE created_at < ?').run(t - 600); } catch (e) {  }
   audit(me.id, me.username, 'sso_issue', 0, to);
   json(res, 200, { ok: true, code, exp: t + SSO_TTL, to, user: publicUser(me) });
 }
@@ -751,10 +689,7 @@ async function ssoIssue(req, res, byKey) {
 route('POST', '/api/sso/issue', (req, res) => ssoIssue(req, res, false));
 route('POST', '/api/sso/issue-by-key', (req, res) => ssoIssue(req, res, true));
 
-/**
- * 兑票。**只接受服务端密钥**（浏览器不许直接调）。
- * 成功返回一个新 session token，由目标站种到自己域下。
- */
+
 route('POST', '/api/sso/redeem', async (req, res) => {
   const k = keyOk(req, 'x-channel-key', 'CHANNEL_ADMIN_KEY');
   if (!k.ok) return json(res, k.why.includes('没有配置') ? 503 : 403, { ok: false, err: k.why });
@@ -766,8 +701,7 @@ route('POST', '/api/sso/redeem', async (req, res) => {
   if (!origin) return json(res, 400, { ok: false, err: '缺少来源站' });
 
   const t = now();
-  /* 先查（要判断归属与时效），再原子占用 —— 顺序不能反：
-     反了会把票用掉再发现"不是给你的"，用户白跑一趟。 */
+  
   const row = db.prepare('SELECT code,user_id,to_origin,created_at,used_at FROM sso_codes WHERE code=?').get(code);
   if (!row) return json(res, 400, { ok: false, err: '票不存在' });
   if (row.used_at) return json(res, 400, { ok: false, err: '票已被使用' });
@@ -776,7 +710,7 @@ route('POST', '/api/sso/redeem', async (req, res) => {
     return json(res, 400, { ok: false, err: '这张票不是签给这个站的' });
   }
 
-  /* 原子占用：两个并发请求只有一个 changes=1 */
+  
   const used = db.prepare('UPDATE sso_codes SET used_at=?, used_from=? WHERE code=? AND used_at=0')
     .run(t, origin, code);
   if (used.changes !== 1) return json(res, 400, { ok: false, err: '票已被使用' });
@@ -796,19 +730,9 @@ route('GET', '/api/users/:id', (req, res, params) => {
   json(res, 200, { ok: true, user: publicUser(u) });
 });
 
-/* 按用户名查人（2026-12-04，茶客 chake.org 的「注册即开通博客」要用）
- * -------------------------------------------------------------------------
- * 为什么必须有这个接口：chake 的用户访问 `名字.chake.org`，博客服务在本地库里
- * 查不到这个子域时，要判断"这个用户名到底存不存在" —— 只有账号中心知道。
- * 存在就**懒开通**一个博客，不存在才 404。
- *
- * ★ 只返回 publicUser（公开信息），不带 email / 手机号 / 密码哈希。
- * ★ 只认 status='active'：注销/封禁的用户不该还能开博客。
- * ★ 用 lower(username) 匹配：用户名大小写不敏感，而子域一定小写，
- *   不忽略大小写的话 `Banshan_Tea` 这个用户永远开不出博客。 */
+
 route('GET', '/api/users/by-name/:name', (req, res, params) => {
-  /* ★ 不再 decode：`match()` 里已经 decodeURIComponent 过了，
-     再解一次，用户名里有 `%` 的就会抛 URIError → 500。 */
+  
   const name = String(params.name || '').trim();
   if (!name) return json(res, 400, { ok: false, err: '缺少用户名' });
   const u = db.prepare("SELECT * FROM users WHERE lower(username)=lower(?) AND status='active'").get(name);
@@ -872,10 +796,7 @@ route('POST', '/api/admin/users', async (req, res) => {
 
   const { hash, algo } = P.hashPassword(pw);
   const t = now();
-  /* P0-12：自动生成的口令是"一次性"的 —— 标记 must_change_pw，
-     首次登录必须换掉。用户自己填的密码不强制（他刚想过用什么）。
-     ★ 装站向导走的就是这条路（pw 留空），所以这条路一定要标上，
-       否则"随机密码"会变成长久使用的密码，等于没做防护。 */
+  
   const mustChange = autoPw ? 1 : 0;
   const info = db.prepare(`INSERT INTO users
     (username,email,pw_hash,pw_algo,nickname,role,status,approved,approved_at,audit_note,tier,
@@ -970,7 +891,7 @@ route('DELETE', '/api/admin/users/:id', (req, res, params) => {
     const left = db.prepare("SELECT COUNT(*) c FROM users WHERE role='admin' AND id<>?").get(uid).c;
     if (left === 0) return json(res, 400, { ok: false, err: '这是最后一个超管，不能删除' });
   }
-  db.prepare('DELETE FROM users WHERE id=?').run(uid);   // 级联删 sessions / sites
+  db.prepare('DELETE FROM users WHERE id=?').run(uid);   
   audit(me.id, me.username, 'admin_delete_user', uid, target.username);
   json(res, 200, { ok: true });
 });
@@ -1017,8 +938,7 @@ const server = http.createServer(async (req, res) => {
   if (await ADMINAPI.mount(req, res, pathname, {
     channel: 'account',
     label: '账号',
-    /* 不挂 /api/channel/theme：账号中心没有 lib/theme.js，也不渲染前台页面，
-       没有任何地方要用默认色系。没人会往这里推 —— 关掉是把"不可能"写出来。 */
+    
     palette: false,
     dataDir: path.dirname(require('./lib/db').DB_FILE),
     db: () => db,
@@ -1048,7 +968,7 @@ const server = http.createServer(async (req, res) => {
         res.setHeader('Access-Control-Allow-Credentials', 'true');
         res.setHeader('Vary', 'Origin');
       }
-    } catch (e) { /* 畸形 Origin 直接忽略 */ }
+    } catch (e) {  }
   }
 
   Promise.resolve()

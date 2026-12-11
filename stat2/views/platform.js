@@ -20,7 +20,7 @@ const TABS = [
 
 function timeStr(sec) {
   if (!sec) return '-';
-  return require('../lib/time').fmtDT(sec, 480);   // 平台用户列表按东八区展示（服务器时区不可靠）
+  return require('../lib/time').fmtDT(sec, 480);   
 }
 
 function big(n) {
@@ -56,7 +56,7 @@ function flowBySite(db, fromTs) {
     for (const r of db.prepare(`SELECT site_id, COALESCE(SUM(pv),0) pv, COUNT(DISTINCT vid) uv,
         COUNT(DISTINCT CASE WHEN ip_hash<>'' THEN ip_hash END) ip
       FROM sessions WHERE start_ts>=? GROUP BY site_id`).all(fromTs)) m.set(r.site_id, r);
-  } catch (e) { /* 会话表还没建好时给空 */ }
+  } catch (e) {  }
   return m;
 }
 
@@ -67,7 +67,7 @@ function flowByUser(db, fromTs) {
         COUNT(DISTINCT s.vid) uv, COUNT(DISTINCT CASE WHEN s.ip_hash<>'' THEN s.ip_hash END) ip
       FROM sessions s JOIN members m ON m.site_id=s.site_id
       WHERE s.start_ts>=? GROUP BY m.user_id`).all(fromTs)) m.set(r.uid, r);
-  } catch (e) { /* 同上 */ }
+  } catch (e) {  }
   return m;
 }
 
@@ -484,7 +484,7 @@ function render(sub, data, ctx) {
     : String(ctx.content || '');
   const body = tabs(sub, embed) + content
     + `<script>
-// esc 供抽屉里拼 HTML 时转义用户填的内容（站名、账号可能有 < > "）
+
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -507,9 +507,9 @@ var PF = {
       .then(function (r) { PF.done(r, status === 'active' ? T('已启用') : T('已停用')); });
   },
   setRole: function (id, role) {
-    // ★ 用一条带占位的整句，别拼「确定要」+ 动词 + 「？」：
-    //   中文拼出来没问题，英文会变成 "Are you sure you want to revoke super admin？"
-    //   —— 前半截英文、后半截（全角问号）中文，两端都不对。
+    
+    
+    
     var verb = role === 'admin'
       ? T('把这个用户设为超级管理员（能管所有用户和站点）')
       : T('撤销这个用户的超级管理员权限');
@@ -518,7 +518,7 @@ var PF = {
       .then(function (r) { PF.done(r, T('已更新')); });
   },
 
-  /** 审核通过 / 驳回 */
+  
   setApproved: function (id, ok, email) {
     if (ok) {
       if (!confirm(T('通过 {x} 的审核？', { x: email }) + '\\n\\n' + T('通过后对方就能创建站点、开始统计；申请里填的域名如果没被占用，站点会自动建好。'))) return;
@@ -531,7 +531,7 @@ var PF = {
         });
     } else {
       var why = prompt(T('驳回 {x} 的审核？', { x: email }) + '\\n\\n' + T('可以填一个原因，对方在后台能看到'), '');
-      if (why === null) return;   // 点取消就什么都不做
+      if (why === null) return;   
       PF.call('/api/admin/users/' + id, 'PATCH', {
         approved: 0,
         note: why.trim() || T('审核未通过，如有疑问请联系统计管理员'),
@@ -539,7 +539,7 @@ var PF = {
     }
   },
 
-  /** 设为 / 取消 VIP（唯一能开屏幕录制的等级） */
+  
   setTier: function (id, tier, email) {
     if (tier === 'vip') {
       if (!confirm(T('把 {x} 设为 VIP？', { x: email }) + '\\n\\n' + T('VIP 可以开启屏幕录制，他名下所有站点都会变成 VIP 站点。'))) return;
@@ -558,7 +558,7 @@ var PF = {
       });
   },
 
-  /** 新增用户（直接开通） */
+  
   newUser: function (form) {
     var f = form;
     var body = {
@@ -592,7 +592,7 @@ var PF = {
     PF.call('/api/admin/sites/' + id, 'PATCH', { enabled: !!enabled })
       .then(function (r) { PF.done(r, enabled ? T('已恢复采集') : T('已停止采集')); });
   },
-  /** 保存平台设置（注册开关/配额/保留/公告） */
+  
   saveSettings: function (form) {
     var body = {
       siteQuota: form.siteQuota.value.trim(),
@@ -607,11 +607,11 @@ var PF = {
     return false;
   },
 
-  /** 打开站点管理抽屉：先拉成员，再渲染 */
+  
   siteDrawer: function (id) {
-    // 站点的名字/时区/录屏率挂在站点单元格（td.pf-sitecell[data-*]）上。
-    // ★ 不能挂在 <tr> 上：用户主行同时是"这个用户的第一个站点"那一行，
-    //   挂 tr 会让你把它当成"站点行"，选择器一查一个准，全都错位。
+    
+    
+    
     var cell = document.querySelector('[data-site="' + id + '"]');
     var d = cell ? cell.dataset : { name: '', domain: id, tz: 480, rec: 0 };
     var box = document.getElementById('siteDrawerBody');
@@ -626,9 +626,9 @@ var PF = {
           + '<td>' + (m.role === 'owner' ? '<span class="ms-tag new">' + T('所有者') + '</span>'
             : '<span class="ms-tag">' + T('只读') + '</span>') + '</td>'
           + '<td class="pf-acts">' + (m.role === 'owner' ? '<span class="muted">—</span>'
-            // 属性里的引号用 &#39;（HTML 实体）：这段 JS 位于 Node 模板字符串内部，
-            // 写反斜杠转义会被模板字符串吃掉一层，浏览器收到两个相邻单引号 → 语法错。
-            // （注释里也不能出现反引号，那会直接截断模板字符串 —— 这里踩过一次。）
+            
+            
+            
             : '<button class="ms-seg danger" onclick="PF.removeMember(&#39;' + id + '&#39;,' + m.user_id + ')">' + T('移除') + '</button>')
           + '</td></tr>';
       }).join('');
@@ -639,8 +639,8 @@ var PF = {
         + '<div class="ms-drawer-h">' + T('站点设置') + '</div>'
         + '<label style="display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px">' + T('站名') + '</label>'
         + '<input name="name" class="ms-in" style="height:34px;width:100%;margin-bottom:12px" value="' + esc(d.name || '') + '">'
-        // 域名可改（2026-11-24）：客户换域名（.com → .cn）时，以前只能删站重建，
-        // 重建等于把历史数据全丢了。站点主键是 id，域名只是唯一键，改它不动任何数据。
+        
+        
         + '<label style="display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px">' + T('域名（改这里不会影响已有数据）') + '</label>'
         + '<input name="domain" class="ms-in" style="height:34px;width:100%;margin-bottom:12px" value="' + esc(d.domain || '') + '">'
         + '<label style="display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px">' + T('时区（分钟，东八区 = 480）') + '</label>'
@@ -674,13 +674,7 @@ var PF = {
     return false;
   },
 
-  /**
-   * 新建网站（2026-11-24 老吕：「统计要可以添加…统计站点」）
-   *
-   * ★ 复用同一个抽屉：新建和修改长得像，用两套浮层会让人以为进了两个地方。
-   * ★ 所有者账号留空就归自己 —— 超管替人开站时填对方账号，
-   *   对方登录后就能在自己的用户中心看到这个站。
-   */
+  
   newSite: function () {
     var box = document.getElementById('siteDrawerBody');
     box.innerHTML =
@@ -719,7 +713,7 @@ var PF = {
     if (!mail) { alert(T('请填账号')); return false; }
     PF.call('/api/admin/sites/' + id + '/members', 'POST', { email: mail }).then(function (r) {
       if (r.code !== 200) return alert(T('失败') + '：' + ((r.body && r.body.err) || T('未知原因')));
-      PF.siteDrawer(id);   // 原地刷新，不关抽屉
+      PF.siteDrawer(id);   
     });
     return false;
   },
@@ -747,7 +741,7 @@ var PF = {
     content: body,
     isAdmin: true,
     locale: i18n.currentLocale(),
-    search: ctx.search || '',   // 语言切换要保留 tab
+    search: ctx.search || '',   
     standalone: true,
     embed: !!ctx.embed,
     inlineStyle: ctx.inlineStyle,

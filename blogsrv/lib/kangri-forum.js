@@ -1,35 +1,11 @@
 'use strict';
-/**
- * kangri.org 论坛移植 · 自包含模块
- *
- * 只依赖 node:sqlite + Node 内置模块；不 require 任何其它 blogsrv/lib 文件。
- * 源：kangri.org/plugins/forum/{page.php,lib.php} + themes/kangri/kangri-look.css
- *
- * 导出：
- *   resolve(pathname, searchParams) -> null | {kind, boardId?, threadId?, userId?, page?, replyPage?, q?, ...}
- *   routeOf(r)                      -> 规范 URL 字符串（供 301 比对）| null
- *   render(r, url, ctx)             -> {body, title, noSide:true, status?}
- *   post(req, res, r, body)         -> false（本模块未处理）| {ok:true, redirect, ...}
- *
- * POST 约定：post() 只写 content.db 的 kangri_forum_threads / kangri_forum_replies，
- * 不碰 res（由接入方决定 302）。返回 false 表示「不是本模块要处理的 action / 缺参数 /
- * 数据库不可写」——读路径完全不依赖它。user_id 取自 body.user_id 或 req.me.id。
- *
- * 时间：DB 里的字符串是无时区的「YYYY-MM-DD HH:mm:ss」(+08:00)。
- * 本文件从不把它们交给 Date.parse；tsMs() 用 Date.UTC 手工按 +08:00 换算。
- *
- * 唯一的视觉改动：在源 yf_css() 之后追加宽度覆盖
- *   .kg-forum-main, .yf-forum { max-width: var(--wrap,1600px); }
- * 三栏 grid 列宽保持源 CSS（176px / minmax(0,1fr) / 288px 及其响应式），不切到 bbs 列。
- */
+
 
 const path = require('node:path');
 let DatabaseSync = null;
-try { ({ DatabaseSync } = require('node:sqlite')); } catch (_) { /* Node <22：读路径仍可用，返回空内容 */ }
+try { ({ DatabaseSync } = require('node:sqlite')); } catch (_) {  }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 0. 基础工具
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 function esc(v) {
   return String(v == null ? '' : v)
@@ -40,7 +16,7 @@ function num(v) { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n)
 function str(v) { return v == null ? '' : String(v); }
 function clampInt(v, min, max) { return Math.max(min, Math.min(max, num(v))); }
 
-/** URLSearchParams / 普通对象 -> 普通对象 */
+
 function paramsOf(sp) {
   const out = {};
   if (!sp) return out;
@@ -50,7 +26,7 @@ function paramsOf(sp) {
   }
   return out;
 }
-/** 和 PHP http_build_query 一致：空格用 + */
+
 function phpQuery(keep) {
   return Object.keys(keep).map(k =>
     encodeURIComponent(k).replace(/%20/g, '+') + '=' +
@@ -58,14 +34,14 @@ function phpQuery(keep) {
   ).join('&');
 }
 
-/** 无时区字符串 -> 毫秒；手工按 +08:00 换算（不使用 Date.parse） */
+
 function tsMs(s) {
   const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
   if (!m) return null;
   const y = +m[1], mo = +m[2], d = +m[3], h = +m[4], mi = +m[5], se = +m[6];
   return Date.UTC(y, mo - 1, d, h, mi, se) - 8 * 3600 * 1000;
 }
-/** Date -> +08:00 的 'YYYY-MM-DD HH:mm:ss'（不用 Date.parse） */
+
 function fmtCst(d) {
   const t = new Date(d.getTime() + 8 * 3600 * 1000);
   return t.toISOString().slice(0, 19).replace('T', ' ');
@@ -89,7 +65,7 @@ function excerpt(s, n) {
   return t.length > n ? t.slice(0, n) + '…' : t;
 }
 
-/** 安全的 Markdown 子集：先转义全部 HTML，再套极少量行内/块级语法 */
+
 function safeUrl(u) {
   const t = str(u);
   return /^(https?:\/\/|\/|#|mailto:)/i.test(t) ? t : '#';
@@ -159,9 +135,7 @@ function md(src) {
   return out.join('\n').replace(/\u0000CODE(\d+)\u0000/g, (_, i) => codes[+i] || '');
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 1. SQLite
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 function dbPath() {
   return process.env.CONTENT_DB || path.join(__dirname, '..', 'data', 'content.db');
@@ -198,7 +172,7 @@ function hasTable(name) {
   return ok;
 }
 
-/* 侧栏轻量缓存（只读库，60s；POST 成功后清） */
+
 const _cache = new Map();
 function cached(key, fn, ttl) {
   const hit = _cache.get(key);
@@ -319,18 +293,15 @@ function statsRow() {
     };
   });
 }
-/** 目标库没有 forum_reads / forum_reactions，未读与点赞一律空，不抛错 */
+
 function unread() { return { ids: {}, count: 0, boards: {} }; }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 2. URL：yf_url() 的等价实现 + resolve/routeOf
- * ───────────────────────────────────────────────────────────────────────────── */
 
-/* ★ 'tag' 必须在表里（2026-11-30）：yfUrl 只保留 ALLOW 里的参数，
-   不在表里 → ?tag=xxx 被丢掉 → 生成 /forum.html → 301 回去 → 标签页永远打不开。 */
+
+
 const ALLOW = ['mode', 'view', 'f', 'b', 't', 'rp', 'u', 'q', 'quote', 'rid', 'p', 'unread', 'restore', 'post', 'sort', 'hot', 'tag'];
 
-/** PHP yf_url() 1:1；入参为普通对象 */
+
 function yfUrl(input) {
   const src = input || {};
   const keep = {};
@@ -356,7 +327,7 @@ function yfUrl(input) {
       if (map[str(keep.sort)]) { key = map[str(keep.sort)]; delete keep.sort; }
     } else if (str(keep.hot)) {
       const map = { '24h': 'hot-24h', '36h': 'hot-36h', week: 'hot-week' };
-      /* 平铺热榜页允许带 ?p=N 等列表参数，规范形态仍是 /forum-hot-*.html */
+      
       if (map[str(keep.hot)]) { key = map[str(keep.hot)]; delete keep.hot; }
     } else if (num(keep.t)) { key = 't' + num(keep.t); delete keep.t; }
     else if (num(keep.b)) { key = 'b' + num(keep.b); delete keep.b; }
@@ -368,14 +339,14 @@ function yfUrl(input) {
   return '/forum' + (key ? '-' + key : '') + '.html' + (qs ? '?' + qs : '');
 }
 
-/** 建一个 resolve 结果；canonical 由 params 重算 */
+
 function mk(kind, extra, params, short) {
   const r = Object.assign({ kind }, extra || {});
   r._params = params || {};
   r._short = short || '';
   return r;
 }
-/** 从 query 复制“其余参数”（分页 / 引用 / 过滤 / 排序等） */
+
 function rest(src, skip) {
   const out = {};
   for (const k of ALLOW) if (!skip.includes(k) && src[k] != null && str(src[k]) !== '') out[k] = src[k];
@@ -384,17 +355,17 @@ function rest(src, skip) {
 
 function resolve(pathname, searchParams) {
   let p = str(pathname).split('?')[0].split('#')[0];
-  try { p = decodeURIComponent(p); } catch (_) { /* 保留原样 */ }
+  try { p = decodeURIComponent(p); } catch (_) {  }
   if (!/^\//.test(p)) p = '/' + p;
   if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
   const q = paramsOf(searchParams);
 
-  /* 永久短链 /forum/f/<tid>[/<rid>] */
+  
   let m = p.match(/^\/forum\/f\/(\d+)(?:\/(\d+))?$/i);
   if (m) {
     return mk('thread', { threadId: num(m[1]), focusPost: num(m[2] || 0), short: true }, {}, '/forum/f/' + num(m[1]) + (num(m[2]) ? '/' + num(m[2]) : ''));
   }
-  /* /forum 与 /forum/ 别名 */
+  
   if (p === '/forum') p = '/forum.html';
 
   m = p.match(/^\/forum-(.+)\.html$/i);
@@ -429,13 +400,13 @@ function resolve(pathname, searchParams) {
     new: 'new', drafts: 'drafts', all: 'all', unread: 'unread', search: 'search',
     latest: 'index', popular: 'index', best: 'index',
     'hot-24h': 'index', 'hot-36h': 'index', 'hot-week': 'index',
-    tags: 'tags',                    /* /forum-tags.html —— 全部标签 */
+    tags: 'tags',                    
   };
   if (Object.prototype.hasOwnProperty.call(fixed, key.toLowerCase())) {
     const k = key.toLowerCase();
     const params = Object.assign({}, q);
     if (k === 'new' || k === 'drafts') {
-      params.mode = k;               /* 保证 routeOf 回到 /forum-new.html 而不是 /forum.html */
+      params.mode = k;               
     } else if (k === 'latest' || k === 'popular' || k === 'best') {
       params.sort = { latest: 'new', popular: 'hot', best: 'good' }[k];
     } else if (k.startsWith('hot-')) {
@@ -445,7 +416,7 @@ function resolve(pathname, searchParams) {
     } else if (k === 'unread') {
       params.view = 'all'; params.unread = 1;
     } else if (k === 'tags') {
-      /* /forum-tags.html —— 全部标签 */
+      
     }
     const extra = {
       page: Math.max(1, num(params.p || 1)), q: str(params.q || ''),
@@ -456,7 +427,7 @@ function resolve(pathname, searchParams) {
     if (kind === 'new') return mk('new', {}, params);
     if (kind === 'drafts') return mk('drafts', {}, params);
     if (kind === 'tags') {
-      /* 给 params 一个 mode 标记，routeOf 才能生成 /forum-tags.html */
+      
       params.mode = 'tags';
       return mk('tags', {}, params);
     }
@@ -466,10 +437,10 @@ function resolve(pathname, searchParams) {
     return mk('index', extra, params);
   }
 
-  /* /forum.html 及其旧 query 形态（b= / t= / mode= …）→ 由 yf_url 归一 */
+  
   if (p.toLowerCase() !== '/forum.html') return null;
   const src = Object.assign({}, q);
-  /* slug 版块收敛成 id */
+  
   if (src.b && !/^\d+$/.test(str(src.b))) {
     const b = boardBy(src.b);
     if (b) src.b = num(b.id); else delete src.b;
@@ -484,8 +455,7 @@ function resolve(pathname, searchParams) {
     if (num(src.rid)) return push('editReply', { replyId: num(src.rid) });
     return push('new', {});
   }
-  /* ★ 标签过滤（2026-11-30）：/forum.html?tag=<slug>
-     走 index，但把 tag 带进 route，render 里按标签筛主题。 */
+  
   if (str(src.tag)) {
     return push('index', { tag: str(src.tag), sort: str(src.sort || 'new'), page: 1, q: '', filter: '' });
   }
@@ -519,9 +489,7 @@ function routeOf(r) {
   return yfUrl(r._params || {});
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 3. 源 yf_css()（逐条移植）+ 唯一宽度覆盖
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const P = 'hsl(var(--primary))';
 const PFG = 'hsl(var(--primary-foreground,0 0% 100%))';
@@ -775,15 +743,12 @@ function yfCss() {
 @media(max-width:560px){.yf-forum{padding:0 2px}.yf-top{gap:8px}.yf-top form{width:100%}.yf-top input[type=search]{width:100%}}
 </style>`;
 }
-/** 唯一视觉改动：宽度 = 平台默认宽度；不碰源三栏列宽 */
-/* 主题 bundle 里有 `html body .yf-forum{max-width:none}`（0,0,2,1），
-   普通类选择器盖不住。老吕要求论坛用平台默认宽度，必须同级 + !important。 */
+
+
 const WIDTH_OVERRIDE = '<style>html body .kg-forum-main, html body .yf-forum { max-width: var(--wrap,1600px) !important; }</style>';
 function forumCss() { return yfCss() + '\n' + WIDTH_OVERRIDE; }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 4. 源脚本（分享 / 点赞 / 草稿自动保存 / 格式工具栏）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 function yfJs() {
   return `<script>(function(){
@@ -910,9 +875,7 @@ function toolbarJs() {
 </script>`;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 5. 结构片段
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 const BOARD_ICONS = {
   'browser-help': '<path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
@@ -1113,9 +1076,7 @@ function toolbar() {
   return h + '<span class="yf-tb-tip">支持 Markdown · 图片可粘贴/拖入</span></div>';
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 6. 各视图
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 function threadRow(th, withBoard) {
   const u = userById(th.user_id);
@@ -1407,7 +1368,7 @@ function editReplyForm(id, ctx) {
     '<a class="yf-btn2 sm" href="' + esc(yfUrl({ t: num(rr.thread_id) })) + '">取消</a></div></form></div></div>';
 }
 function draftsView() {
-  /* 目标库没有 forum_drafts 表，按空草稿列表渲染，不抛错 */
+  
   return '<div class="yf-wrap"><div class="yf-crumbs"><a href="' + esc(yfUrl()) + '">社区</a> › <span>我的草稿</span></div>' +
     '<div class="yf-head"><h1>我的草稿</h1><p class="yf-sub">草稿只有你自己可见，不会出现在公开列表。发表后自动删除。</p></div>' +
     '<ul class="yf-dlist"><li class="yf-empty">还没有草稿。发帖/回帖时打一半离开，会自动存到这里。</li></ul>' +
@@ -1415,9 +1376,7 @@ function draftsView() {
     '<a class="yf-btn" style="margin-left:auto" href="' + esc(yfUrl({ mode: 'new' })) + '">+ 发新帖</a></div></div>';
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 7. render
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 function render(r, url, ctx) {
   if (!r) return null;
@@ -1454,8 +1413,7 @@ function render(r, url, ctx) {
       view = { html: draftsView(), title: '我的草稿' };
       break;
     case 'tags':
-      /* ★ 必须显式列出来（2026-11-30）：switch 里没有 case 就落到 default 的 404，
-         下面那段 bbs 渲染分支根本没机会跑 —— 症状是"代码写了但页面 404"。 */
+      
       view = { html: '', title: '标签' };
       break;
     case 'editThread':
@@ -1469,12 +1427,7 @@ function render(r, url, ctx) {
   }
   if (view.status) status = view.status;
 
-  /* ★★ 2026-11-30：论坛改用 bbs.laolv.org 的结构与样式，数据仍来自本库
-     （老吕：「应该用 bbs.laolv.org 的论坛该色系，之前的抗日论坛除数据其他都不要」）。
-     渲染函数直接复用 bbssrv/views/{list,topic}.js，样式用 themes/kangri/forum.css
-     （由 tools/gen-forum-css.js 从 bbssrv/public/bbs.css 生成）。
-     ★ 只有"能映射"的 kind 走新版；表单页（new/edit）保留旧渲染，套同一个作用域。
-     ★ 任何一步失败都回退旧渲染 —— 论坛是最热闹的页面，宁可旧样式也不能白屏。 */
+  
   let body = '';
   try {
     const BB = require('./kangri-forum-bbs');
@@ -1482,26 +1435,22 @@ function render(r, url, ctx) {
     const boards = boardsAll();
     const catMap = {};
     for (const b of boards) catMap[num(b.id)] = { slug: str(b.slug), name: bname(b) };
-    /* ★ statsRow() 的 key 是 tt / rt / uc / online / lm（不是 threads/replies/users）。
-       上一版按后者取名 → 三个 key 都不存在 → 侧栏四项全 0，且不报错。 */
+    
     const st0 = statsRow();
     const todayN = (() => {
       try { return num((one("SELECT COUNT(*) c FROM " + T + " WHERE status='normal' AND created_at>=?", [cstBefore(24 * 3600 * 1000)]) || {}).c); }
       catch (e) { return 0; }
     })();
-    /* 每个板块的篇数：一次 GROUP BY，不要逐块 COUNT */
+    
     const bc = {};
-    try { for (const r of q('SELECT board_id, COUNT(*) c FROM ' + T + " WHERE status='normal' GROUP BY board_id", []) || []) bc[num(r.board_id)] = num(r.c); } catch (e) { /* 空表 */ }
-    /* ★ 论坛标签（2026-11-30）：从帖子内容里提取的真实标签，
-       原来这里是空数组 → 侧栏「标签」区块永远不渲染。 */
+    try { for (const r of q('SELECT board_id, COUNT(*) c FROM ' + T + " WHERE status='normal' GROUP BY board_id", []) || []) bc[num(r.board_id)] = num(r.c); } catch (e) {  }
+    
     const FT = require('./kangri-forum-tags');
     const curTag = String((r.tag || '') || '');
     const common = {
       boards, tags: FT.topTags(16), curTag, latest: latestTopics(6), me: ctxMe(ctx),
       boardCounts: bc,
-      /* ★ hotRows() 返回的是 { rows, fb }，**不是数组** ——
-         上一版直接当数组用，.slice 抛错被外层 catch 吞掉 → 整页回退旧样式（页面仍 200）。
-         这类"回退兜底反而掩盖 bug"的设计要小心：兜底必须能看出发生过。 */
+      
       hot: (() => { try { const hr = hotRows('week'); return (hr && hr.rows) || []; } catch (e) { return []; } })(),
       stats: { threads: num(st0.tt), replies: num(st0.rt), members: num(st0.uc), today: todayN },
       page: 1, pages: 1,
@@ -1529,8 +1478,7 @@ function render(r, url, ctx) {
     } else {
       let rows;
       if (curTag) {
-        /* 带 ?tag= 时只出这个标签下的主题。★ 用 IN (...) 一次查完，
-           不要先查 id 再逐个取（55 篇还行，多了就是 N+1）。 */
+        
         const ids = FT.topicIdsOf(curTag);
         if (ids.length) {
           const ph = ids.map(() => '?').join(',');
@@ -1538,7 +1486,7 @@ function render(r, url, ctx) {
             + ' ORDER BY pinned DESC, COALESCE(last_at, created_at) DESC, id DESC LIMIT 30', ids) || [];
         } else rows = [];
         const tg = FT.allTags().find(x => x.slug === curTag);
-        /* 找不到这个标签时要说清楚，别只显示"标签"让读者以为是空列表 */
+        
         common.heading = tg ? ('#' + tg.name) : '没有这个标签';
         if (!tg) common.emptyHint = '标签「' + curTag + '」不存在，可能写错了。可回 /forum-tags.html 看全部标签。';
         common.tagName = tg ? tg.name : '';
@@ -1552,9 +1500,7 @@ function render(r, url, ctx) {
     }
 
     if (r.kind === 'tags') {
-      /* 全部标签页（/forum-tags.html）
-         ★ 复用 listPage 的壳（左栏分类/右栏统计都在），只把中间那块换成标签云。
-         用 topic 数组传"伪主题"不划算 —— 直接拼一页，但侧栏仍走 BB 的。 */
+      
       const all = FT.allTags();
       const cloud = all.length
         ? '<div class="tags-cloud big">' + all.map(g =>
@@ -1580,9 +1526,7 @@ function render(r, url, ctx) {
   return out;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * 8. POST（可选写路径）
- * ───────────────────────────────────────────────────────────────────────────── */
+
 
 function post(req, res, r, body) {
   if (!r || !body) return false;

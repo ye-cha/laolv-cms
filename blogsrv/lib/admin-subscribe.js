@@ -1,19 +1,6 @@
 'use strict';
 
-/**
- * 后台 · 邮件订阅（2026-12-12，P1-7）
- * ===========================================================================
- * 一页看四件事：SMTP 通不通、名单有多少人、队列堵没堵、最近发出去的信长什么样。
- *
- * ★ 为什么"最近发信记录"必须放在这一页上（而不是只给个数）：
- *   邮件这种东西，**失败是常态**（对方限流、灰名单、退信），而且失败现场是
- *   "客户说我没收到"。这时唯一有用的是"这一封什么时候发的、报的什么错"。
- *   只给一个"已发 128 封"的计数器，等于让人对着一个数字猜。
- *
- * ★ 「订阅地址」那一块必须是**完整的、可直接复制的地址**（老吕的产品观：
- *   用户是小白，拿到的东西必须能直接用）。所以给绝对地址 + 一键选中，
- *   不给 `/subscribe` 这种还得自己补域名的相对路径。
- */
+
 
 const S = require('./subscribe');
 const D = require('./db');
@@ -27,17 +14,16 @@ const TABS = [
   ['unsub', '已退订'],
 ];
 
-/** 当前博客的对外基址（多租户下一个程序服务几十个站，不能写死域名） */
+
 function originOf() {
-  try { const o = require('./blog-host').currentOrigin(); if (o) return o; } catch (e) { /* 主站 */ }
+  try { const o = require('./blog-host').currentOrigin(); if (o) return o; } catch (e) {  }
   return String(process.env.PUBLIC_ORIGIN || '').replace(/\/+$/, '');
 }
 
 function fmtT(v) {
   const s = String(v || '').trim();
   if (!s) return '—';
-  /* 库里是 UTC（见 user-db.js 的口径），这里换成看得懂的"月-日 时:分"。
-     不引 lib/time 是因为它面向"文章发布时间"的完整格式，这里只要短。 */
+  
   return s.slice(5, 16).replace('T', ' ');
 }
 
@@ -53,7 +39,7 @@ function page(ctx) {
   const recent = S.recentMail(bid);
   const subUrl = originOf() + '/subscribe';
 
-  /* ── SMTP 状态 ─────────────────────────────────────────────────────── */
+  
   const smtpCard = mailOn
     ? `<div class="acard"><div class="acard-h"><h2>发信通道</h2><span class="atag">正常</span></div>
   <div class="acard-b">
@@ -87,7 +73,7 @@ SMTP_FROM_NAME=你的站名</pre>
     </p>
   </div></div>`;
 
-  /* ── 订阅地址（给人复制的完整地址）─────────────────────────────────── */
+  
   const addrCard = `<div class="acard"><div class="acard-h"><h2>订阅地址</h2></div>
   <div class="acard-b">
     <p class="amuted" style="margin:0 0 10px;line-height:1.75">
@@ -101,7 +87,7 @@ SMTP_FROM_NAME=你的站名</pre>
     </p>
   </div></div>`;
 
-  /* ── 名单 ──────────────────────────────────────────────────────────── */
+  
   const rows = lst.rows.map(r => `<tr>
   <td>${esc(r.email)}${r.name ? `<br><span class="amuted" style="font-size:12px">${esc(r.name)}</span>` : ''}</td>
   <td>${tagOf(r.status)}</td>
@@ -143,7 +129,7 @@ SMTP_FROM_NAME=你的站名</pre>
     </p>
   </div></div>`;
 
-  /* ── 最近发信 ──────────────────────────────────────────────────────── */
+  
   const STATE = { wait: '待发', sent: '已发出', dead: '放弃' };
   const mailRows = recent.map(m => `<tr>
   <td class="amuted">${esc(fmtT(m.created_at))}</td>
@@ -195,12 +181,7 @@ ${queueCard}`,
   };
 }
 
-/**
- * 统计格。
- * ★ 结构必须与 .astat 现有的规则一致（`<b>` 数字 + `<span>` 说明）——
- *   自己造 `.astat-n` / `.astat-l` 这类类名不会报错，只会让这一格变成
- *   一堆没有样式的裸文字，而"看起来只是没美化"是最容易被放过去的一类 bug。
- */
+
 function statCell(label, n, note) {
   return `<div class="astat"><b>${Number(n) || 0}</b><span>${esc(label)}${
     note ? ' · ' + esc(note) : ''}</span></div>`;
@@ -212,10 +193,7 @@ function tagOf(status) {
   return '<span class="atag draft">已退订</span>';
 }
 
-/**
- * POST /admin/subscribers/do
- * 返回 { redirect }
- */
+
 async function handlePost(ctx, f) {
   const bid = (() => { try { return Number(require('./blog-host').blogId()) || 1; } catch (e) { return 1; } })();
   const op = String(f.op || '');
@@ -224,8 +202,7 @@ async function handlePost(ctx, f) {
 
   if (op === 'flush') {
     const r = await S.flush({ origin: originOf(), limit: 20 });
-    /* ★ 把"发出了几封"说出来。只跳回去说"已处理"，管理员会不知道自己刚点的那一下
-       到底有没有用 —— 而这是这一页唯一一个"会花几十秒"的按钮。 */
+    
     const msg = r.capped
       ? `今天已经到 ${r.cap} 封上限，剩下的明天继续（这是防垃圾邮件判定，不是故障）`
       : `发出 ${r.sent} 封，失败 ${r.failed}，放弃 ${r.dead}，还剩 ${r.left} 封待发`;
@@ -233,8 +210,7 @@ async function handlePost(ctx, f) {
   }
 
   if (op === 'del' && id) {
-    /* 只删自己这个博客名下的：地址栏改个 id 就能删别人的订户，
-       在这套多租户程序里是最容易漏的一处。 */
+    
     d.prepare('DELETE FROM mail_queue WHERE sub_id=? AND blog_id=?').run(id, bid);
     d.prepare('DELETE FROM subscribers WHERE id=? AND blog_id=?').run(id, bid);
     return { redirect: '/admin/subscribers?msg=' + encodeURIComponent('已删除。') };
@@ -243,9 +219,7 @@ async function handlePost(ctx, f) {
   if (op === 'resend' && id) {
     const s = d.prepare('SELECT * FROM subscribers WHERE id=? AND blog_id=?').get(id, bid);
     if (!s) return { redirect: '/admin/subscribers?err=' + encodeURIComponent('找不到这个订阅者。') };
-    /* ★ 不在这里自己拼确认信 —— 统一走 subscribe() 的"重发"路径。
-       两处各拼一版的结果是：迟早有一版漏掉"不确认就永远不发通知"那句话，
-       而漏掉它之后，收到信的人会以为已经订阅成功了。 */
+    
     const r = await S.subscribe(bid, s.email, { name: s.name, base: originOf() });
     return { redirect: '/admin/subscribers?msg=' + encodeURIComponent(
       r.ok ? '确认信已重新发出。' : '发不出去：' + (r.state === 'off' ? '没有配置 SMTP' : '邮箱格式不对')) };

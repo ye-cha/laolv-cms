@@ -1,39 +1,15 @@
 'use strict';
-/**
- * 在线帮助 · /help（2026-12-05 老吕第 2 条）
- * ===========================================================================
- * 老吕原话：
- *   「做一个在线帮助页面，要假设所有的用户都是小白，把分裂管理、发博客、tag
- *     这些，所有的管理等都一步一步展示给用户，包括 markdown 代码帮助。」
- *
- * ── 三条写作纪律（都是自找麻烦换来的）─────────────────────────────────
- * ① **只写真实存在的东西**。菜单名、按钮名、字段名全部对着代码抄：
- *    租户博主的后台就是「仪表盘 / 文章 / 页面 / 博客设置 / 媒体库 /
- *    分类与标签 / 评论」这七项（见 shared/modules.js 的 menuFor）。
- *    帮助里写一个不存在的菜单，比没有帮助更糟 —— 读者会以为是自己瞎了。
- * ② **Markdown 示例用真渲染器输出**。右边那一栏是 `MD.render(src)` 的
- *    真实结果，不是手写 HTML。这样"文档说支持"和"实现支持"永远不可能分家
- *    （项目里 md.js 只支持 h1–h6/列表/引用/表格/代码/行内样式，**没有**嵌套
- *    列表、任务列表、脚注 —— 手写 HTML 的文档会悄悄承诺它们）。
- * ③ **每一步都要说清"在哪儿"**。小白卡住的原因九成不是"看不懂要做什么"，
- *    而是"这个按钮在哪个角落"。所以每步都带一条面包屑：
- *    后台左侧 → 文章 → 写文章。
- *
- * ── 为什么不用 md 文件写整页 ──────────────────────────────────────────
- * 帮助页需要「打什么 / 显示成什么」的双栏对照，需要锚点目录，需要"位置"徽标。
- * 这些在纯 Markdown 里表达不出来，硬塞会变成一坨嵌套 HTML 的字符串。
- * 所以正文是拼的，但**凡是有示例的地方都交给 md.js 渲染**。
- */
+
 
 const MD = require('./md');
 const esc = MD.esc;
 
-/* 版式版本号：改了帮助内容就让锚点缓存失效（css 走 ?v=，避免读者看到旧样式） */
+
 const REV = '20261205a';
 
-/* ── 小工具 ─────────────────────────────────────────────────────────── */
 
-/** 「它在哪儿」的面包屑。小白最缺的就是这个。 */
+
+
 function where(path) {
   const parts = String(path).split('→').map(s => s.trim());
   return `<p class="hp-where"><span class="hp-where-i" aria-hidden="true">◎</span>`
@@ -42,7 +18,7 @@ function where(path) {
     + `</p>`;
 }
 
-/** 章节外壳。id 用于目录跳转。 */
+
 function sec(id, n, title, inner, note) {
   return `<section class="hp-sec" id="${esc(id)}">
   <h2 class="hp-h2"><span class="hp-num">${esc(n)}</span>${esc(title)}</h2>
@@ -51,7 +27,7 @@ function sec(id, n, title, inner, note) {
 </section>`;
 }
 
-/** 步骤列表。items: [{t:标题, d:说明(html), w:面包屑}] */
+
 function steps(items) {
   return `<ol class="hp-steps">${items.map((it, i) => `<li>
     <div class="hp-step-n" aria-hidden="true">${i + 1}</div>
@@ -63,16 +39,16 @@ function steps(items) {
   </li>`).join('')}</ol>`;
 }
 
-/** 单行命令/字段样式 */
+
 function kbd(s) { return `<code class="hp-code">${esc(s)}</code>`; }
 
-/** 提示块。kind: tip / warn / why */
+
 function note(kind, html) {
   const label = { tip: '小提示', warn: '注意', why: '为什么这样' }[kind] || '提示';
   return `<div class="hp-note hp-${kind}"><b class="hp-note-t">${label}</b>${html}</div>`;
 }
 
-/* ── Markdown 速查：打什么 → 显示成什么（右栏是真渲染）───────────── */
+
 const MD_ITEMS = [
   {
     name: '大标题',
@@ -149,18 +125,14 @@ const MD_ITEMS = [
   },
 ];
 
-/** 反引号写法 → 行内代码样式。
- *  MD_ITEMS 的 `use` 是纯文本（不是 HTML），里面用反引号标「要打的符号」，
- *  直接塞页面会把反引号原样显示出来 —— 读者看到 `**` 会以为要连反引号一起打。
- *  先整体转义再换回来，所以 `/<别名>.html` 里的尖括号是安全的。 */
+
 function tick(s) {
   return esc(String(s)).replace(/`([^`]+)`/g, (m, c) => `<code class="hp-code">${c}</code>`);
 }
 
 function mdTable() {
   const rows = MD_ITEMS.map((it) => {
-    /* ★ 右栏必须是真渲染结果。`MD.render` 输出的是块级元素（p/h2/table…），
-       直接塞进 <td> 会破版，所以套一层 div 由 CSS 把它压成行内级排版。 */
+    
     const out = MD.render(it.src);
     return `<div class="hp-md-row">
   <div class="hp-md-name">${esc(it.name)}</div>
@@ -179,7 +151,7 @@ function mdTable() {
 </div>`;
 }
 
-/* ── 目录 ───────────────────────────────────────────────────────────── */
+
 const TOC = [
   ['start', '60 秒上手'],
   ['open', '开通自己的博客'],
@@ -197,11 +169,7 @@ const TOC = [
   ['faq', '常见问题'],
 ];
 
-/* ★ 单站模式（2026-12-05）：laolv.org 这类"一个域名就是一个博客"的站，
-   没有「开通」这一步 —— 你打开的那一页就是你自己的博客。
-   目录里第 2 项换成「进你自己的后台」，正文由 ownSec() 出。
-   ★ 其余 13 节两边完全共用：写文章 / 分类 / 标签 / 图片 / 评论 / 页面 / 改样子
-     在单站和多租户下操作是一模一样的，没有理由维护两份。 */
+
 const TOC_SINGLE = TOC.map(([id, t]) => [id, id === 'open' ? '进你自己的后台' : t]);
 
 function toc(single) {
@@ -212,11 +180,10 @@ function toc(single) {
 </nav>`;
 }
 
-/* ── 各章节 ─────────────────────────────────────────────────────────── */
+
 
 function startSec(me, single) {
-  /* ★ 单站（2026-12-05）：没有「注册并开通」这一步 —— 你已经在自己的博客上了，
-     没登录就先去登录，登录了就去后台。 */
+  
   const go = single ? (me ? '/admin' : '/login') : (me ? '/admin' : '/register');
   const goLabel = single ? (me ? '直接进后台' : '先登录') : (me ? '直接进后台' : '注册并开通');
   const card1 = single
@@ -254,10 +221,7 @@ function startSec(me, single) {
 </section>`;
 }
 
-/**
- * 第 1 节 · 单站版（2026-12-05）：没有「开通」，因为这一页本身就在你自己的博客上。
- * 讲清楚三件小白真正会卡住的事：后台在哪、怎么登录、进去先看哪。
- */
+
 function ownSec(origin) {
   const host = String(origin || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
   const adminUrl = host ? host + '/admin' : '你的地址/admin';
@@ -720,14 +684,7 @@ function endSec() {
 </section>`;
 }
 
-/* ── 样式 ───────────────────────────────────────────────────────────────
- * ★ 内联而不是写进共用 CSS：
- *   这些类只服务于这一页，塞进 tokens/blocks 会让另外几个站多背一份死代码。
- * ★ 只用 token 变量，不写死颜色 —— 后台切色系时这一页要跟着变。
- * ★ 中文排版：正文 17px / 行高 1.9（汉字没有西文的 x-height 补偿，
- *   15px 在手机上会糊成一团）；小标题字重 600（雅黑只有常规/粗体两档，
- *   500 会被渲染成常规，白改）。
- */
+
 const CSS = `
 .hp{ --hp-w: 760px; --hp-gap: 26px; }
 .hp *{ box-sizing: border-box; }
@@ -735,7 +692,6 @@ const CSS = `
   max-width: 1060px; margin: 0 auto; padding: 26px 20px 80px; align-items: start; }
 @media (max-width: 900px){ .hp-wrap{ grid-template-columns: minmax(0,1fr); gap: 0; padding-top: 12px; } }
 
-/* 目录 */
 .hp-toc{ position: sticky; top: 18px; }
 .hp-toc-t{ font-size: 13px; font-weight: 700; letter-spacing: .08em; color: var(--ink-3);
   text-transform: uppercase; margin: 0 0 10px; }
@@ -743,9 +699,6 @@ const CSS = `
 .hp-toc li{ margin: 0 0 1px; }
 .hp-toc a{ display: flex; gap: 8px; align-items: baseline; padding: 6px 8px;
   border-radius: var(--r-sm); color: var(--ink-2);
-  /* ★ 可点必须在静止态就看得出来（老吕的硬规范，2026-11-16）：
-     只用 hover 变色的链接 = 让读者拿鼠标试探。这里走"正文内链接"那一档 ——
-     常驻细下划线（半透明，不抢正文），hover 时才加深加粗。 */
   text-decoration: underline; text-decoration-color: var(--line-3);
   text-underline-offset: 3px; text-decoration-thickness: 1px;
   border-left: 2px solid transparent; }
@@ -758,7 +711,6 @@ const CSS = `
   .hp-toc ol{ columns: 2; column-gap: 18px; }
 }
 
-/* 正文 */
 .hp{ color: var(--ink); font-size: 17px; line-height: 1.9; }
 .hp-sec{ margin: 0 0 52px; scroll-margin-top: 16px; }
 .hp-hero{ padding: 14px 0 8px; }
@@ -783,12 +735,10 @@ const CSS = `
 .hp-ul{ margin: 10px 0 10px 0; padding-left: 22px; color: var(--ink-2); }
 .hp-ul li{ margin: 4px 0; }
 
-/* 首屏卡片 */
 .hp-cards{ display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 0 0 24px; }
 @media (max-width: 620px){ .hp-cards{ grid-template-columns: minmax(0,1fr); } }
 .hp-card{ display: block; padding: 15px 16px; border: 1px solid var(--line); border-radius: var(--r-lg);
   background: var(--card); text-decoration: none; color: var(--ink); transition: border-color .15s, transform .15s; }
-/* 整卡即链接：标题用主色 + 常驻箭头，静止态就能看出是能点的（老吕硬规范第 2 档） */
 .hp-card b{ display: block; font-size: 16px; margin-bottom: 4px; color: var(--brand-ink); }
 .hp-card b::after{ content: " →"; color: var(--brand); font-weight: 700; }
 .hp-card span{ display: block; font-size: 14.5px; line-height: 1.7; color: var(--ink-3); }
@@ -799,7 +749,6 @@ const CSS = `
   text-decoration: none; }
 .hp-btn:hover{ background: var(--brand-deep); }
 
-/* 步骤 */
 .hp-steps{ list-style: none; margin: 0; padding: 0; counter-reset: hp; }
 .hp-steps li{ display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 14px;
   padding: 0 0 22px; position: relative; }
@@ -810,7 +759,6 @@ const CSS = `
   align-items: center; justify-content: center; flex: none; }
 .hp-step-b{ padding-top: 3px; }
 
-/* 「在哪儿」面包屑 */
 .hp-where{ display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 7px;
   font-size: 13.5px; color: var(--ink-3); line-height: 1.6; }
 .hp-where b{ font-weight: 400; color: var(--ink-2); background: var(--box);
@@ -818,7 +766,6 @@ const CSS = `
 .hp-where-i{ color: var(--brand); font-size: 12px; }
 .hp-sep{ color: var(--ink-4); }
 
-/* 提示块 */
 .hp-note{ margin: 16px 0 0; padding: 12px 14px; border-radius: var(--r); font-size: 15.5px;
   line-height: 1.8; color: var(--ink-2); border-left: 3px solid var(--brand); background: var(--box); }
 .hp-note-t{ display: block; font-size: 13px; letter-spacing: .04em; margin-bottom: 3px; color: var(--brand-ink); }
@@ -826,7 +773,6 @@ const CSS = `
 .hp-warn{ border-left-color: var(--warn); background: var(--warn-dim); } .hp-warn .hp-note-t{ color: var(--warn); }
 .hp-why{ border-left-color: var(--ink-4); } .hp-why .hp-note-t{ color: var(--ink-3); }
 
-/* 表格 */
 .hp-table-wrap{ overflow-x: auto; margin: 0 0 8px; border: 1px solid var(--line); border-radius: var(--r-lg); }
 .hp-table{ border-collapse: collapse; width: 100%; font-size: 15.5px; }
 .hp-table th, .hp-table td{ padding: 10px 13px; text-align: left; vertical-align: top;
@@ -835,7 +781,6 @@ const CSS = `
 .hp-table tr:last-child td{ border-bottom: 0; }
 .hp-table td b{ color: var(--brand-ink); }
 
-/* 分类 vs 标签 */
 .hp-vs{ display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 0 0 22px; }
 @media (max-width: 620px){ .hp-vs{ grid-template-columns: minmax(0,1fr); } }
 .hp-vs-c{ border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; background: var(--card); }
@@ -843,7 +788,6 @@ const CSS = `
 .hp-vs-c p{ margin: 6px 0 0; font-size: 15px; line-height: 1.8; color: var(--ink-2); }
 .hp-vs-x{ color: var(--ink-3) !important; font-size: 14px !important; }
 
-/* Markdown 对照 */
 .hp-md{ border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; margin: 0 0 8px; }
 .hp-md-head{ display: grid; grid-template-columns: 96px minmax(0,1fr) minmax(0,1fr); gap: 0;
   background: var(--box); font-size: 12.5px; font-weight: 700; color: var(--ink-3);
@@ -862,7 +806,6 @@ const CSS = `
 .hp-md-use{ margin: 7px 0 0; font-size: 13.5px; line-height: 1.7; color: var(--ink-3); }
 .hp-md-out{ padding: 12px; min-width: 0; }
 .hp-md-rendered{ font-size: 15px; line-height: 1.75; color: var(--ink); }
-/* 预览区里的块级元素要压小，否则一个 h2 比行高还高，整张表看着像坏了一半 */
 .hp-md-rendered > :first-child{ margin-top: 0; }
 .hp-md-rendered > :last-child{ margin-bottom: 0; }
 .hp-md-rendered h1, .hp-md-rendered h2, .hp-md-rendered h3,
@@ -889,7 +832,6 @@ const CSS = `
   .hp-md-out::before{ content: "显示成 →"; display: block; font-size: 12px; color: var(--ink-4); margin-bottom: 4px; }
 }
 
-/* FAQ */
 .hp-faq{ border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
 .hp-faq-i{ border-bottom: 1px solid var(--line-2); background: var(--card); }
 .hp-faq-i:last-child{ border-bottom: 0; }
@@ -902,19 +844,15 @@ const CSS = `
 .hp-faq-b{ padding: 2px 16px 15px 42px; font-size: 15.5px; line-height: 1.85; color: var(--ink-2); }
 .hp-faq-b code{ background: var(--box); padding: 1px 5px; border-radius: 3px; font-size: 14px; }
 
-/* 代码片段 */
 .hp-code{ background: var(--box); border: 1px solid var(--line-2); border-radius: var(--r-sm);
   padding: 1px 6px; font-size: 14.5px; font-family: ui-monospace, Menlo, Consolas, monospace;
   color: var(--brand-ink); word-break: break-all; }
 .hp-end{ border-top: 1px solid var(--line); padding-top: 32px; }
 `;
 
-/* ── 组装整页 ─────────────────────────────────────────────────────────── */
 
-/** 把正文里的 **重点** 变成真加粗。
- *  只在「非代码」区做：<pre>/<code> 里的 Markdown 原文必须保持原样，
- *  否则速查表左边那一栏就演示不了「加粗是怎么打的」—— 会把示例本身吃掉。
- *  写正文时随手打 **…** 比手写 <b>…</b> 省事，也不容易漏掉收尾标签。 */
+
+
 function emph(html) {
   const PROT = /(<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<!--[\s\S]*?-->)/g;
   return String(html).split(PROT)
@@ -922,12 +860,7 @@ function emph(html) {
     .join('');
 }
 
-/**
- * @param {object} ctx  { lang, origin, me }
- * @param {object} [opts] { single:true } —— 单站模式（laolv.org 这类"一个域名 = 一个博客"）。
- *   差别只有两处：目录第 2 项文案、第 1 节正文（没有「开通」这一步）。
- *   其余 13 节多租户与单站完全一致，共用同一份实现。
- */
+
 function page(ctx, opts) {
   const c = ctx || {};
   const me = c.me || null;
@@ -962,8 +895,7 @@ function page(ctx, opts) {
     title: '使用帮助',
     desc: '从开通、写第一篇、Markdown 格式到分类标签管理，一步一步带你上手。写的都是小白能照着做的话。',
     pageType: 'help',
-    /* 帮助页自带两栏（目录 + 正文），再套站点侧栏会变成三栏，正文被挤成一条线。
-       老吕的规矩：正文宽度只由 --wrap 定，所以这里必须关掉站点侧栏。 */
+    
     noSide: true,
     canonical: (c.origin || '') + '/help',
   };

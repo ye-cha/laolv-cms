@@ -1,42 +1,7 @@
-/* AUTO-GENERATED from shared/shell.css (271f4fc504ee) — 不要直接改这个文件，改 shared/shell.css 后跑 node shared/gen-shell.js */
-/* ============================================================================
-   公用外壳（Shell）—— 页头与页脚的唯一画法
-   ----------------------------------------------------------------------------
-   ★ shared/shell.css，由 shared/gen-css.js 复制到各站 public/shell.css。
-     **不要直接改各站副本**。
 
-   ★★ 为什么页头页脚要重新给一套类名（.sh-*），而不是复用各站现有的
-     .hd / .topbar / .ms-hd / .sc-hd / .ft / .ftr / .hp-foot：
-     那七套样式写法、尺寸、对齐各不一样，复用其中任何一套都等于让别的六个站
-     去适配它。这里给一套中性的画法，七个站一起用 → 才能真正"改一处全站生效"。
 
-   ★ 三条硬约束：
-     ① 深色底上的文字必须纯白（半透明白在 #0076c2 上只有 3.9:1，看不清）
-     ② 频道条当前项靠**下划线 + 700** 表达，其余项 400 无下划线（静止态看得出来）
-     ③ 窄屏不藏内容：频道条收进三横菜单（CH.wapMenu），不做 display:none
-   ============================================================================ */
-
-/* 吸顶页头会盖住锚点跳转的落点（`#features` 跳过去标题被吃掉）。
-   一处声明，七个站所有的 in-page 锚点都受益 —— 不用给每个 id 加 scroll-margin-top。 */
 html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 
-/* ── 兜底：`<summary>` 不许出现浏览器默认的折叠三角（2026-11-26） ──
- *
- * 老吕报「右上角菜单点那个三角，出现乱码。WAP 也有」。
- * 根因不是这个三角本身，而是 teabook 的 theme.css 末尾少一个 `}`，
- * 把后面整段 CH.css 吞成了 CSS 嵌套 → `.wap-nav>summary{list-style:none}` 失效
- * → `<summary>` 退回 `display:list-item` + `list-style:disclosure-closed`,
- * 浏览器画出一个默认三角；它在页头的字体栈里渲染成方块 —— 这就是"乱码"。
- *
- * 根因已修（并加了配平闸门，见 tools/check-shared-css.js），
- * 但这里再兜一层：**所有** `.sh-*` 里的 summary 都不要默认标记。
- * 我们每个 summary 里都放了自己的 SVG 图标，默认三角永远是多余的。
- *
- * ★ 三写齐全：`list-style` 管 `display:list-item` 的标准路径，
- *   `::-webkit-details-marker` 管老 WebKit，`::marker{content:""}` 管新标准。
- *   少写任一条，在某些浏览器上三角就会回来。
- * ★ 只作用于 .sh-hd / .sh-ft 内部，不碰正文里的 details（评论区
- *   `.cm-seg-write > summary` 有自己的样式，别人写的内容也可能要默认三角）。 */
 .sh-hd summary,
 .sh-ft summary,
 .wap-nav > summary {
@@ -50,25 +15,15 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .sh-ft summary::marker,
 .wap-nav > summary::marker { content: ""; }
 
-/* ───────── 页头 ─────────
-   两行：品牌行（.sh-hd-in 56px）+ 频道横带（.sh-hd-nav 38px）
-
-   ★★ 2026-11-24 老吕：「频道大类导航是固定的，子导航可以另外样式，区分开。」
-   原来是一行塞三样（品牌 + 本站子导航 + 七项频道），全是白色小字、全没有容器，
-   读者分不出哪是全站频道、哪是这一页的目录，还把频道条挤窄了。
-
-   现在靠**容器**分：频道条有自己的压暗横带，子导航留在品牌行用浅一档的白。
-   字号差 1px 在深色底上根本看不出来，所以不能只靠字号区分。 */
 .sh-hd {
   position: sticky; top: 0; z-index: 50;
   background: var(--head-bg, var(--brand-deep));
   color: #fff;
   box-shadow: 0 1px 0 rgba(0, 0, 0, .06);
 }
-/* 第一行：品牌 + 本站子导航 + 搜索 + 动作 */
+
 .sh-hd-in {
-  /* 左栏按内容给够、搜索吃中间余量、右侧动作靠右。
-     ★ 不能用 1fr auto 1fr：那会把左栏锁死成 (宽-搜索)/2，导航会被裁掉。 */
+  
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center; gap: 12px;
   height: var(--hd, 56px);
@@ -84,21 +39,10 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 .sh-brand:hover { text-decoration: none; opacity: .92; }
 
-/* ───────── 站内导航（`site.nav` 生成的 .sh-site-nav） ─────────
-   ★★ 2026-11-30 补：这套样式原来**只写在 jianbai / liumo 两个主题里**，
-     默认版式（laolv）一行都没有 —— 配了 site.nav 的站会得到 10 个裸链接：
-     17px（继承 body）、无内边距、无间距、无 hover 反馈，挤在品牌名右边。
-     抗战记忆一配导航就露馅了（老吕：「顶部菜单乱」）。
-     这类"页头内部"的样式属于壳层，写在这里一次，所有版式都受益；
-     jianbai / liumo 自己有覆盖（主题 CSS 在后面加载），不受影响。
-
-   ★ 尺寸口径：13.5px（页头工具区字号档，与 .sh-ch 一致）、行高 1、
-     padding 7px 10px、圆角 4px。10 项 × 约 51px ≈ 510px，1440 屏放得下；
-     再窄就横向滚动（不折行、不换行 —— 折行会把页头撑成两行）。 */
 .sh-site-nav {
   display: flex; align-items: center; gap: 2px;
   min-width: 0; overflow-x: auto;
-  /* 铁律 10：不许有可见滚动条，但必须还能滚。三写齐。 */
+  
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -117,7 +61,7 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
   background: rgba(255, 255, 255, .16);
   color: #fff; text-decoration: none;
 }
-/* 当前项：底色 + 700。只用底色的话在深底上不明显（读者找不到"我在哪"） */
+
 .sh-site-nav-i.on {
   background: rgba(255, 255, 255, .2);
   color: #fff; font-weight: 700;
@@ -125,16 +69,8 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .sh-mark { width: 28px; height: 28px; flex: 0 0 auto; }
 .sh-name { letter-spacing: .01em; }
 
-/* ───────── 频道横带（全站频道，七个域名完全一致） ─────────
-   为什么用横带而不是同一行的文字链接：
-   · 它是**固定的**大类导航，位置和样式在七个站里必须一模一样，横带最稳；
-   · 一条压暗的底色 + 上边一条细线，让它跟上面的品牌行分成两层，
-     读者不用读字就知道"这是另一层导航"；
-   · 底色用 rgba 黑而不是写死色值 —— 换色系（茶绿/墨色）时自动跟着变。 */
 .sh-hd-nav {
-  /* 24% 黑：0.16 太轻，在中等饱和的蓝上几乎看不出分层（读者还是分不清两行导航）；
-     0.24 是"一眼是另一条带、又不抢品牌行"的那个点。九套色系都按这个值算过对比度。
-     ★ 改这个数要同步改 blogsrv/tools/palette-check.js 里的 0.24 —— 闸门按同一个值复算。 */
+  
   background: rgba(0, 0, 0, .24);
   border-top: 1px solid rgba(255, 255, 255, .18);
 }
@@ -149,28 +85,20 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
   height: 100%;
   font-size: 13.5px; white-space: nowrap; overflow: hidden;
 }
-/* 每一项自己撑满带高，靠内边距对齐中线；
-   当前项是**粗下划线**（2px 贴底），静止态一眼看出你在哪个频道 */
+
 .sh-ch a {
   display: inline-flex; align-items: center;
-  /* ★ 纯白，不用半透明：横带是压暗的底，纯白在九套色系里最低也有 5.05:1；
-     原来写 rgba(.88) 只剩 4.4:1，13.5px 的汉字读起来发灰。
-     当前项不再靠"更白"区分（已经是白了），靠 700 + 下划线。 */
+  
   color: #fff; font-weight: 400; text-decoration: none;
   border-bottom: 2px solid transparent;
-  /* 底部留 2px 给下划线，文字视觉上仍然居中 */
+  
   padding: 2px 0 0;
 }
 .sh-ch a:hover { color: #fff; border-bottom-color: rgba(255, 255, 255, .5); text-decoration: none; }
 .sh-ch a.on { color: #fff; font-weight: 700; border-bottom-color: #fff; }
-/* 老样式的 `·` 分隔符仍可能出现在页脚式频道条里（各站自己拼的），保留但压暗 */
+
 .sh-ch .ch-sep, .sh-ch .sh-sep { color: rgba(255, 255, 255, .45); font-size: 12px; }
 
-/* ───────── 本站子导航（每站自己的目录，不是频道） ─────────
-   跟品牌之间一条竖线分开，字号小一档、白度浅一档 ——
-   它是"这一站的目录"，不该跟频道抢注意力。
-   ★ 不设常驻下划线：一屏四个锚点都带下划线会像页脚。可点性靠 hover 与
-     它是"紧挨品牌的一组字"这个位置表达（不是正文里的链接）。 */
 .sh-sub {
   display: flex; align-items: center; gap: 18px;
   font-size: 13.5px; white-space: nowrap;
@@ -182,24 +110,10 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .sh-sub a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .sh-sub a.on { color: #fff; font-weight: 700; }
 
-/* 兼容别名：统计站落地页原先用 .sh-links-inline，等价于 .sh-sub。
-   留着是为了别的站临时插一个也不会没样式；新代码请用 .sh-sub。 */
 .sh-links-inline { display: flex; align-items: center; gap: 18px; font-size: 13.5px; white-space: nowrap; }
 .sh-links-inline a { color: #fff; font-weight: 400; text-decoration: none; }
 .sh-links-inline a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
-
-/* 搜索框：**压暗**底，聚焦转实白
- *
- * ★★ 2026-11-24 老吕：「右上角图标有点看不清」。实测根因在这里：
- *   原来底是 `rgba(255,255,255,.16)` —— 往**更亮**的方向调，
- *   叠在 --head-bg 上得到 rgb(94,149,242)，白放大镜压上去只有 **2.98:1**，
- *   比页头本身（3.74:1）还低，低于图标 3:1 的线。
- *   "输入框 = 比周围浅" 这个直觉在彩色顶栏上是错的：底越浅，白图标越看不见。
- *   改成压暗 16% 黑 → 白字 **5.06:1**，和频道横带（24% 黑）同一套语言，
- *   输入框仍然是"凹陷的一块"，不会跟顶栏糊在一起。
- * ★ 边框反而要提亮到 .28：底色变深了，边界得靠线撑住，否则看不出这是个框。
- * ★ 改这个值必须同步 tools/check-shell.js 里的断言（那里按实际渲染量对比度）。 */
 .sh-search {
   display: flex; align-items: center;
   width: min(320px, 32vw); max-width: 100%; margin: 0 auto; height: 34px;
@@ -211,14 +125,12 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .sh-search:focus-within { background: #fff; border-color: #fff; }
 .sh-search input {
   flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 10px;
-  /* ★ 必须 16px：iOS Safari 对 <16px 的输入框聚焦会自动放大页面，且缩不回去。
-     顶栏只有 34px 高，16px 字放得下（行高 1 就不会被裁）。 */
+  
   border: 0; background: transparent; color: #fff;
   font-size: 16px; line-height: 1; outline: none;
 }
 .sh-search:focus-within input { color: var(--ink); }
-/* 提示文字：原来 .72 白压在浅底上只有 ~2.4:1，比正文还难认。
-   压暗底之后 .78 是 ~4.3:1 —— 明确比真输入的纯白弱一档，但不至于看不见。 */
+
 .sh-search input::placeholder { color: rgba(255, 255, 255, .78); }
 .sh-search:focus-within input::placeholder { color: var(--ink-4, #98a2b0); }
 .sh-search button {
@@ -228,42 +140,10 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 .sh-search:focus-within button { color: var(--brand-ink, #21759b); }
 
-/* ───────── 页头/页脚里的图标统一加粗（2026-11-24） ─────────
- *
- * 图标是 20 格画布缩到 16~17px 显示的，声明 `stroke-width:1.6` 时
- * 屏幕上的**有效线宽只有 1.28px** —— 低于 1.5px，眼睛看到的是"发灰的一条虚边"，
- * 而不是一根线。这正是"图标看不清"的另一半原因（另一半是上面那个对比度）。
- *
- * ★ 用 CSS 盖而不是去改每个 svg 的 stroke-width 属性：
- *   ① 属性是"表现属性"，优先级低于任何 CSS 规则，这里一定能盖住；
- *   ② 一处声明，七个站、页头页脚、汉堡菜单里所有图标同时生效，
- *      不会出现"改了页头忘了页脚"。
- * ★ 只作用于 .sh-hd / .sh-ft：正文里的图标（列表、频道卡）不跟着变粗。
- * ★ 2 → 16px 显示时 1.6px、17px 显示时 1.70px，都过 1.5px 的线。 */
 .sh-hd svg, .sh-ft svg { stroke-width: 2; }
-/* 放大镜再大 1px：它在 34px 的按钮里原本只占 16px，四周全是空的，
-   视觉上比同排的汉堡（17px）小一号。17px 之后两者同宽。 */
+
 .sh-search button svg { width: 17px; height: 17px; }
 
-/* 右侧动作区：登录、语言、铃铛、站点选择都放这儿，一律白字
-   ★ 2026-12-05 补一条兜底（老吕：「右上角通知和私信的线性图片根本看不清」）
-     ----------------------------------------------------------------------------
-     「一律白字」这句注释写了很久，但这里的 `.sh-acts` **只有布局、没有 color**，
-     而它的子元素又各自不同：
-       · `.sh-login`  自带 `background:#fff; color:var(--brand-deep)` —— 没问题
-       · `.sh-me`     自带 `color:#fff` —— 没问题
-       · `<a class="sh-lang">`（语言 / 铃铛 / 私信）**没有 color**，
-         于是落到全局 `a` 的品牌深色 = #1F6AD4
-     顶栏底色是 #3F81F0，两者对比度 **1.38:1**（WCAG 对非文本图形要求 ≥3:1）——
-     不是"有点淡"，是**基本看不见**。白字的对比度是 3.74:1。
-     ★ 写法：先给整个动作区一条 `color:#fff`（让铃铛/私信/语言都变白），
-       再把**本该深色**的 `.sh-login`（白底按钮）显式压回去。
-       两条规则特异性 0,1,1 与 0,2,1，后者胜；且顺序也在后面，双保险。
-       不要只写 `.sh-acts a:not(.sh-login)`—— 将来再加白底按钮会静默白字。
-     ★ 为什么铃铛/私信也带 `sh-lang` 这个类名：它们当初是复制语言切换那一段来的。
-       类名语义不对，但**改成新类要同时改三处 HTML 与 CSS**；
-       改成按类精确命中的话，就得先改 HTML，风险大于收益。
-       这里用"父级 + 后置覆盖"的写法，不依赖那个类名，将来重构页头不受影响。 */
 .sh-acts { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 .sh-acts a,
 .sh-acts a.sh-lang,
@@ -276,18 +156,12 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
   font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap;
 }
 .sh-login:hover { background: var(--brand-dim, #eaf6fe); text-decoration: none; }
-/* 次要按钮（注册）：压暗的"凹陷块" + 白色描边
-   ★ 原来是内联 `background:rgba(255,255,255,.16);color:#fff` —— 往**更亮**的方向调，
-     合成后底色 rgb(94,149,242)，白字对比度 **2.98:1**，比页头本身的 3.74:1 还低。
-     和 2026-11-24 搜索框那次是同一个错：彩色顶栏上"比周围浅"= 越调越看不见。
-   ★ 所以照搜索框的处方来：压暗 16% 黑 → 白字 **5.06:1**，视觉上也和搜索框、
-     频道横带是同一套语言（凹陷 vs 凸起），层次靠"填充 / 凹陷"区分，不靠透明度。
-   ★ 边框提亮到 .28：底色变深了，边界得靠线撑住，否则看不出这是个按钮。 */
+
 .sh-acts a.sh-login--ghost {
   background: rgba(0, 0, 0, .16);
   color: #fff;
   border: 1px solid rgba(255, 255, 255, .28);
-  padding: 0 13px;                 /* 补掉 1px 边框占的宽度，和左边填充按钮一样宽 */
+  padding: 0 13px;                 
 }
 .sh-acts a.sh-login--ghost:hover { background: rgba(0, 0, 0, .26); border-color: rgba(255, 255, 255, .44); color: #fff; }
 .sh-me {
@@ -303,7 +177,7 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 .sh-me-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sh-admin { color: rgba(255, 255, 255, .9); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-/* 语言切换：一颗地球 + 下拉（<details>，关掉 JS 也能用） */
+
 .sh-lang { position: relative; }
 .sh-lang > summary {
   list-style: none; cursor: pointer;
@@ -313,21 +187,9 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 .sh-lang > summary::-webkit-details-marker { display: none; }
 .sh-lang > summary:hover { background: rgba(255, 255, 255, .2); }
-/* 折叠态必须**显式**关掉。
- *
- * ★ 2026-11-24：靠 `<details>` 的默认行为不够。默认态下这个 div 的
- *   `display` 仍是 block、`getBoundingClientRect()` 仍报 148×347 ——
- *   也就是说它有一整个布局盒悬在页头右下方（x≈1189, y=51~398）。
- *   现在的浏览器靠 `content-visibility` 没把它画出来（checkVisibility=false），
- *   所以视觉上暂时没事；但这是**实现细节**，不是契约：
- *   一旦某个浏览器/某种写法让它真画出来，就是一个白色下拉盖在正文上。
- * ★ 所以这里不赌 UA 行为，写死：关着就不显示，[open] 才显示。
- * ★ 与「设了 display 又用 hidden 会失效」那条同一个道理的反面用法：
- *   这里 display 的开关和 [open] 严格对应，不存在两个机制打架。
- * ★ 顺带解决一个测量问题：不可见元素的盒子会被自动化工具当成"看得见"，
- *   闸门于是报假红（这条就是被它撞出来的）。 */
+
 .sh-lang-menu {
-  display: none;                 /* 折叠态显式关掉，见上 */
+  display: none;                 
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
   min-width: 148px; padding: 6px;
   background: #fff; border: 1px solid var(--box-line, #dfdfdf);
@@ -342,18 +204,6 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .sh-lang-menu a:hover { background: var(--brand-dim, #eaf6fe); color: var(--brand-ink, #21759b); text-decoration: none; }
 .sh-lang-menu a.on { font-weight: 700; color: var(--brand-ink, #21759b); }
 
-/* ───────── 页脚 ─────────
-   三段：介绍 / 链接 / 版权。频道个性只改"介绍那句 + 尾注 + 额外链接"，不改骨架。
-
-   ★★ 底色：深蓝（--foot-bg = 色系里的最深一档），与顶栏成一对书挡。
-   2026-11-24 老吕两次反馈合起来看，这才是对的口径：
-     · 先说"深蓝页脚像一堵蓝墙、头轻脚重" → 改白底细线（120px 高）
-     · 改完又说"底部又有点头重脚轻，做成前面的蓝色加深"
-   真正的问题不是"蓝不蓝"，而是**上下不配**：顶栏 56px 满色、页脚白底一薄条，
-   视线读完落不到一个稳的收尾上。所以底色回到蓝，但用**加深一档**的
-   --foot-bg（不是 --brand 那档），并且把高度压住 —— 页脚仍然是"收尾"而不是
-   "第二次导航"。--foot-bg 跟着色系走：换成茶绿，页脚就是深茶绿，不是蓝。
-   白字在 --foot-bg 上的对比度由 tools/palette-check.js 逐套复算（全部 ≥4.5:1）。 */
 .sh-ft {
   margin-top: 36px;
   border-top: 1px solid var(--line-2, #ececec);
@@ -363,7 +213,7 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .sh-ft-in {
   max-width: var(--wrap, 1600px); margin: 0 auto;
   padding: 22px var(--pad, 32px) 26px;
-  /* 中文小字：13.5px / 1.65 —— 13px 是下限，12px 在汉字上偏旁会糊 */
+  
   font-size: 13.5px; line-height: 1.65; color: rgba(255, 255, 255, .82);
 }
 .sh-ft-top {
@@ -372,20 +222,17 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .sh-ft-brand { min-width: 0; flex: 1 1 260px; }
 .sh-ft-name { font-size: 14px; font-weight: 700; color: #fff; }
 .sh-ft-sub { font-weight: 400; color: rgba(255, 255, 255, .74); margin-left: 8px; }
-/* 行宽 30em ≈ 30 个汉字：页脚是窄栏辅助文字，太宽会读丢行 */
+
 .sh-ft-intro { margin: 7px 0 0; max-width: 30em; line-height: 1.75; color: rgba(255, 255, 255, .82); }
 .sh-ft-links {
   display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: baseline;
   margin-left: auto; max-width: 100%;
 }
 
-/* 极简页脚（2026-11-26）：只有链接行 + 版权行，没有品牌块。
-   与默认页脚的区别不只是"少一块"——链接行不再靠右，而是从左边起，
-   因为上面没有品牌块跟它分左右，靠右会显得整段悬空。 */
 .sh-ft-min .sh-ft-in { padding: 18px var(--pad, 32px) 20px; }
 .sh-ft-min .sh-ft-links { margin-left: 0; gap: 8px 18px; }
 .sh-ft-min .sh-ft-bot { margin-top: 10px; padding-top: 10px; }
-/* 深色底上链接必须是白字 + 常驻下划线（半透明），静止态就看得出能点 */
+
 .sh-ft-links a {
   color: #fff;
   border-bottom: 1px solid rgba(255, 255, 255, .38);
@@ -393,11 +240,6 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 .sh-ft-links a:hover { border-bottom-color: #fff; text-decoration: none; }
 
-/* ── 其它频道（2026-11-26）：站内链接之外单独一行 ──
-   ★ 为什么单独一行：上面那行是"这个站还有什么页"，这一行是"别的站"。
-     混在一起读者分不清点了会离开本站。
-   ★ 前面挂一个小标签「其他频道」，让"要离开这个站"这件事在点之前就知道。
-   ★ 不放页头：学茶网是独立站，顶栏挂七个别的站名会让读者以为是门户子页面。 */
 .sh-ft-ch {
   display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 18px;
   margin-top: 10px; padding-top: 10px;
@@ -416,11 +258,10 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 .sh-ft-ch a:hover { color: #fff; border-bottom-color: #fff; }
 
-/* 三栏版（统计站用）：每栏一个标题 + 几条链接 */
 .sh-ft-cols { display: flex; gap: 26px 40px; flex-wrap: wrap; margin-left: auto; }
 .sh-ft-col { min-width: 96px; }
 .sh-ft-col h5 {
-  /* 汉字不加字距：加会破坏方块字的密排感（0.02em 已是上限） */
+  
   margin: 0 0 7px; font-size: 13px; font-weight: 700;
   color: #fff; letter-spacing: .01em;
 }
@@ -439,23 +280,16 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 .sh-ft-bot a { color: rgba(255, 255, 255, .9); border-bottom: 1px solid rgba(255, 255, 255, .3); text-decoration: none; }
 .sh-ft-bot a:hover { border-bottom-color: #fff; }
-/* 平台署名（2026-12-05）：版权行里的一项，不折行。
-   ★ 不另给颜色 —— `.sh-ft-bot a` 的常驻底边框就是"能点"的静止态信号。
-   ★ 这条注释里不许写具体文案：shell.css 是**内联进每个页面**的（不是外链文件），
-     注释会逐字节发给每个读者，等于把署名塞进全站 HTML 源码。 */
+
 .sh-ft-sup { white-space: nowrap; }
 .sh-ft-note { margin-left: auto; }
 
-
-/* ───────── 响应式 ─────────
-   ≤1180 频道带与子导航各窄一档；≤860 频道带整条收进三横菜单
-   （不 display:none 掉内容 —— 内容还在，只是换了入口） */
 @media (max-width: 1180px) {
   .sh-ch { font-size: 13px; gap: 16px; }
   .sh-search { width: min(230px, 26vw); }
   .sh-sub { gap: 14px; font-size: 13px; }
   .sh-links-inline { gap: 14px; font-size: 13px; }
-  /* 站点导航先收窄内边距，再不行就横向滚动 —— 不折行（折行会把页头撑成两行） */
+  
   .sh-site-nav-i { padding: 0 8px; font-size: 13px; }
 }
 @media (max-width: 1024px) {
@@ -463,29 +297,15 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 }
 @media (max-width: 860px) {
   .sh-hd-in { grid-template-columns: auto minmax(0, 1fr); }
-  .sh-search { display: none; }          /* 窄屏搜索在汉堡菜单里，唯一入口 */
-  /* 整条频道带收掉（不是把项 display:none —— 那样键盘和读屏还能聚焦到看不见的链接） */
+  .sh-search { display: none; }          
+  
   .sh-hd-nav { display: none; }
-  /* 站点导航同理：这些入口在手机三横菜单里都有一份（layout.js 的 wap items），
-     所以这里整块收掉不会丢功能 —— 前提是那边真的加了，改一处要同时看另一处。 */
+  
   .sh-sub, .sh-links-inline, .sh-site-nav { display: none; }
   .sh-ft-links, .sh-ft-cols { margin-left: 0; }
   .sh-ft-note { margin-left: 0; }
 }
 
-/* ───────── 手机页头只留 LOGO + 右三横（2026-12-04 老吕定）─────────
-   原话：「WAP 的顶部黑色菜单条删除…logo 和三一定要在最顶部。」
-
-   这一整块只在 `header.sh-hd--wapgrid` 下生效，也就是 `wap:{grid:true}` 的站。
-   没开 grid 的六个站，≤860 的页头与改动前**逐字节一致** —— 这条规矩
-   目前只在一处验过，铺开是"加一个 grid: true"，回滚是"删掉它"。
-
-   ★ 列模板是 `minmax(0,1fr) auto` —— **弹性那列给品牌，不是给三横**。
-     第一版写的是 `auto minmax(0,1fr)`：三横确实被推到最右了，但品牌列是
-     auto（= max-content），名字一长就把整行撑出容器，三横压在名字上
-     （实测 320px + 18 字名字：品牌 270 + 按钮 38 + gap 14 = 322 > 284）。
-   ★ 品牌 `<a>` 只给 min-width:0 不够 —— 它会被格子拉满（860px 量到 767px 宽，
-     等于半个页头都能点回首页）。必须 `width:fit-content` + `max-width:100%`。 */
 @media (max-width: 860px) {
   .sh-hd--wapgrid .sh-hd-in { grid-template-columns: minmax(0, 1fr) auto; }
   .sh-hd--wapgrid .sh-hd-l { min-width: 0; }
@@ -494,32 +314,13 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
     min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .sh-hd--wapgrid .sh-acts { justify-self: end; min-width: 0; }
-  /* 页头只留三横。登录/注册/通知/私信/语言**不能只是藏掉** ——
-     同一个改动里必须把它们放进抽屉（chrome.js 的 wap.auth / items），
-     否则手机上根本没地方登录。这两处是**一对**，改一边就是 bug。 */
+  
   .sh-hd--wapgrid .sh-acts > *:not(.wap-nav) { display: none; }
 }
 
-/* ============================================================================
-   页脚配色选择器 —— 一个访客点一下就能换整套颜色的那排色点。
-   ----------------------------------------------------------------------------
-   ★ 这是**唯一源**：七站（shared/gen-css 时拼进 shell.css）与主题包
-     （themes/laolv-style/build.js 时拼进 style.css）都用这一份。
-     两份各写一份的话，改个圆角大小要改两处，迟早不一致。
 
-   为什么放页脚：读完文章才有空挑颜色。放页头会跟导航抢注意力，
-   而且"换个颜色"不是每次访问都要做的动作。
 
-   默认 hidden，由脚本打开 —— 没有 JS 时这排点完全不出现，页面照样完整。
-   ============================================================================ */
 
-/* ───────── 页脚配色选择器（shared/theme.js 的 switcher）─────────
-   访客点一下换整套颜色，存 30 天 cookie，下次来还是他的色。
-
-   ★ 为什么在页脚：读完文章才有空挑颜色。放页头会跟导航抢注意力。
-   ★ 色点用 swatch[0]（品牌主色）做底，所以每个点的颜色就是"选它会长什么样"。
-   ★ 默认 hidden，脚本打开 —— 没有 JS 时这排点完全不出现，
-     页面仍然是完整的（本站底线：关掉 JS 也能读完整篇）。 */
 .pl-pick { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .pl-pick[hidden] { display: none; }
 .pl-pick-t { font-size: 12.5px; color: rgba(255, 255, 255, .62); }
@@ -541,7 +342,7 @@ html { scroll-padding-top: calc(var(--hd-all, 95px) + 10px); }
 .pl-reset[hidden] { display: none; }
 
 @media (max-width: 640px) {
-  /* 窄屏：色点独占一行，别把版权挤成两行 */
+  
   .sh-ft-bot { gap: 6px 12px; }
   .pl-pick { margin-left: 0; width: 100%; }
 }

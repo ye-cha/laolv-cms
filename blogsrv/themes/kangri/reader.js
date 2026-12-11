@@ -1,4 +1,4 @@
-/* YeCha 读者端：私有划线高亮 + 选中划线（仅登录用户） */
+
 (function () {
   'use strict';
   var cfg = window.__READER || {};
@@ -30,7 +30,7 @@
         if (idx < 0) continue;
         var r = document.createRange();
         r.setStart(p.firstChild, 0);
-        // 文本节点遍历定位（简化：仅在单文本子节点段落内替换）
+        
         var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
         var node, offset = 0, target = null;
         while ((node = walker.nextNode())) {
@@ -61,7 +61,7 @@
       .catch(function () {});
   }
 
-  /* 选中文字 → 划线菜单 */
+  
   var menu = null;
   function ensureMenu() {
     if (menu) return menu;

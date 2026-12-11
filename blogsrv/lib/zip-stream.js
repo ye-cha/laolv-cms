@@ -34,19 +34,19 @@ async function streamZip(items, res, opt) {
   for (const it of items) {
     const nameBuf = Buffer.from(it.name, 'utf8');
     let st;
-    try { st = fs.statSync(it.file); } catch (e) { continue; }   // 中途被删就当没有
+    try { st = fs.statSync(it.file); } catch (e) { continue; }   
     const size = st.size;
 
     const lh = Buffer.alloc(30);
     lh.writeUInt32LE(0x04034b50, 0);
     lh.writeUInt16LE(20, 4);
-    lh.writeUInt16LE(0x0808, 6);        // bit3=有 descriptor, bit11=UTF-8 文件名
-    lh.writeUInt16LE(0, 8);             // store
+    lh.writeUInt16LE(0x0808, 6);        
+    lh.writeUInt16LE(0, 8);             
     lh.writeUInt16LE(dt.time, 10);
     lh.writeUInt16LE(dt.date, 12);
-    lh.writeUInt32LE(0, 14);            // crc 占位
-    lh.writeUInt32LE(0, 18);            // comp size 占位
-    lh.writeUInt32LE(0, 22);            // uncomp size 占位
+    lh.writeUInt32LE(0, 14);            
+    lh.writeUInt32LE(0, 18);            
+    lh.writeUInt32LE(0, 22);            
     lh.writeUInt16LE(nameBuf.length, 26);
     lh.writeUInt16LE(0, 28);
     res.write(lh);

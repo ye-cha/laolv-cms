@@ -83,7 +83,7 @@ function runReportRaw(db, site, q, f, parts, nowSec) {
     if (!rec) return { notFound: true };
     const zlib = require('zlib');
     let eventsArr = [];
-    try { eventsArr = JSON.parse(zlib.gunzipSync(rec.data).toString('utf8')); } catch (e) { /* 坏数据给空 */ }
+    try { eventsArr = JSON.parse(zlib.gunzipSync(rec.data).toString('utf8')); } catch (e) {  }
     out.recording = { id: rec.id, path: rec.path, ts: rec.ts, ua: rec.ua, events: eventsArr };
   }
 

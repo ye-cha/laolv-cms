@@ -1,17 +1,6 @@
-/* ══════════════════════════════════════════════════════════════════════════
-   vitedoc —— VitePress 文档站版式
-   规格真源：docs/主题-vitedoc-设计规格.md
-   对标：DeepSeek Harness 文档站（https://deepseek-harness.github.io/deepseek-harness/guide/quickstart）
-   VitePress 默认主题 + indigo 主色，GPL/MIT 开源，类名语义化可读。
 
-   ★ 证据：tmp/deepseek-harness/{quickstart,home,providers,quickstart-390,
-     quickstart-dark}.json（Playwright 1440×1000 全量量测计算样式）+ style.css 119KB。
-   ★ 所有数值都来自量测；偏离（中文 17px）在规格书里说明。
-   ★ 类名统一 .vd-*，前缀独立，不碰 .jb-/.lm-/.sk-/.td-。
-   ★ 页头页脚走 .sh-* 共用壳（铁律 9），本文件只覆盖量，不重写结构。
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/* ── 0. 设计 token（全部量自目标站 style.css 的 :root）────────────────── */
+
 :root {
   --vp-c-bg: #ffffff;
   --vp-c-bg-alt: #f6f6f7;
@@ -20,7 +9,7 @@
   --vp-c-text-2: #67676c;
   --vp-c-text-3: #929295;
   --vp-c-divider: #e2e2e3;
-  --vp-c-brand: #3451b2;        /* --vp-c-indigo-1 实测 */
+  --vp-c-brand: #3451b2;        
   --vp-c-brand-2: #3a5ccc;
   --vp-c-brand-3: #5672cd;
   --vp-c-brand-soft: rgba(100, 108, 255, .14);
@@ -34,12 +23,12 @@
   --vp-mono: ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
-/* ── 1. 全局 ───────────────────────────────────────────────────────────── */
+
 body.layout-vitedoc {
   margin: 0;
   font-family: var(--vp-font);
-  font-size: 17px;              /* 偏离：原版 16px；中文方块字 1080p 下 16 偏小 */
-  line-height: 1.75;            /* 目标站 28/16 = 1.75 */
+  font-size: 17px;              
+  line-height: 1.75;            
   color: var(--vp-c-text-1);
   background: var(--vp-c-bg);
   -webkit-text-size-adjust: 100%;
@@ -52,10 +41,8 @@ body.layout-vitedoc kbd,
 body.layout-vitedoc samp { text-autospace: no-autospace; }
 [hidden] { display: none !important; }
 
-/* ── 2. 顶栏（共用壳 .sh-hd，改成 VitePress 的 64px 白底）────────────── */
-/* ★ 2026-11-30 老吕指定「左栏独立通到顶部、logo 在左栏」：
-   顶栏从 sidebar 右缘开始，只覆盖正文列；logo/站名由左栏自己渲染。
-   ★ 只在主题内覆盖，shared/shell.js 与 shared/shell.css 一个字都不能改。 */
+
+
 body.layout-vitedoc .sh-hd {
   position: fixed; top: 0; left: var(--vp-sidebar-w);
   width: calc(100% - var(--vp-sidebar-w));
@@ -71,7 +58,7 @@ body.layout-vitedoc .sh-hd-in {
   padding: 0 32px;
   gap: 24px;
 }
-/* 共用壳的 logo 隐藏，左栏的 .vd-brand 接管；子导航 slots.left 保留 */
+
 body.layout-vitedoc .sh-hd-l .sh-brand { display: none; }
 body.layout-vitedoc .sh-brand {
   color: var(--vp-c-text-1); font-size: 16px; font-weight: 700;
@@ -83,22 +70,15 @@ body.layout-vitedoc .sh-hd .sh-ch a.on { color: var(--vp-c-brand); border-bottom
 body.layout-vitedoc .sh-hd .sh-ch a:hover { color: var(--vp-c-brand); }
 body.layout-vitedoc .sh-hd-nav { background: transparent; border-top: 0; }
 
-/* ── 3. 三栏骨架 ────────────────────────────────────────────────────────
-   验算（1440 视口，量自 quickstart.json）：
-   sidebar 272 + doc 1168 = 1440 ✓
-   doc padding 32×2 → 内容 1104；其中正文 688 + gap + aside 224
-   ──────────────────────────────────────────────────────────────────────── */
+
 body.layout-vitedoc .vd-shell {
   display: grid;
   grid-template-columns: var(--vp-sidebar-w) minmax(0, 1fr);
-  max-width: none;              /* 灰栏贴视口左缘；正文列内部再居中 */
+  max-width: none;              
   margin: 0;
-  /* ★ 不给 grid 加 padding-top：左栏要 sticky 在 top:0 通顶。
-     顶栏空间改由 .vd-doc 自己的 padding-top 留（见下）。 */
+  
 }
-/* ★ 左栏：独立、通顶、满栏灰底，但**不能盖页脚**。
-   2026-11-30 老吕第二次反馈：fixed 会一直悬到视口底，滚到页脚时把它左侧挡住。
-   改 sticky + top:0：首屏仍从最顶部开始；滚到 .vd-shell 末尾时自动让出页脚。 */
+
 .vd-sidebar {
   position: sticky; top: 0;
   width: var(--vp-sidebar-w);
@@ -107,7 +87,7 @@ body.layout-vitedoc .vd-shell {
   box-sizing: border-box;
   background: var(--vp-c-bg-alt);
   border-right: 1px solid var(--vp-c-divider);
-  z-index: 40;                  /* 低于顶栏 60，但顶栏从 272px 起，不重叠 */
+  z-index: 40;                  
   overflow-y: auto;
   scrollbar-width: none; -ms-overflow-style: none;
 }
@@ -128,10 +108,10 @@ body.layout-vitedoc .vd-shell {
   color: var(--vp-c-brand); font-weight: 700; background: var(--vp-c-brand-soft);
 }
 
-/* 中间正文列：再分「文档 + 右侧大纲」 */
+
 .vd-doc {
   position: relative; min-width: 0;
-  padding: 112px 32px 72px;     /* 顶栏 64 + 原正文间距 48；底部留白防止页码贴页脚 */
+  padding: 112px 32px 72px;     
   box-sizing: border-box;
 }
 .vd-doc-inner {
@@ -149,7 +129,7 @@ body.layout-vitedoc .vd-shell {
 .vd-aside a { display: block; padding: 3px 0 3px 12px; color: var(--vp-c-text-3); text-decoration: none; border-left: 1px solid var(--vp-c-divider); }
 .vd-aside a:hover { color: var(--vp-c-brand); border-left-color: var(--vp-c-brand); }
 
-/* ── 4. 文档正文（VitePress .vp-doc）───────────────────────────────────── */
+
 .vd-page h1 {
   margin: 0 0 24px;
   font-size: 32px; font-weight: 700; line-height: 1.25;
@@ -188,7 +168,7 @@ body.layout-vitedoc .vd-shell {
 }
 .vd-page hr { border: 0; border-top: 1px solid var(--vp-c-divider); margin: 48px 0; }
 
-/* 首页文档卡片列表：VitePress 的「文章条目」= 一行标题 + 摘要 */
+
 .vd-list { margin: 0 0 32px; }
 .vd-item {
   display: block; padding: 18px 0;
@@ -200,10 +180,8 @@ body.layout-vitedoc .vd-shell {
 .vd-item p { margin: 0; font-size: 15px; color: var(--vp-c-text-2); line-height: 1.7; }
 .vd-item .vd-meta { font-size: 13px; color: var(--vp-c-text-3); }
 
-/* 上/下页（VitePress pager） */
-/* ★ 分页是「一串按钮」，不是简白那套上一页/下一页两列 grid。
-   之前这里写死 `grid-template-columns:1fr 1fr`，页码被拉成 336px 宽的大方块、
-   两颗一行，完全不像分页器。改成 flex 一排，宽度由内容决定。 */
+
+
 .vd-pager {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--vp-c-divider);
@@ -212,29 +190,29 @@ body.layout-vitedoc .vd-shell {
 .vd-pager a:hover { border-color: var(--vp-c-brand); }
 .vd-pager .next { text-align: right; }
 
-/* ── 5. 中和简白遗留的外层（vd-drawer 窄屏用，桌面隐藏）───────────────── */
+
 .vd-drawer { display: none; }
 body.layout-vitedoc .wrap, body.layout-vitedoc .main {
   max-width: none; margin: 0; padding: 0; float: none;
 }
 
-/* ── 6. 窄屏（≤960：收左栏；≤768：收右大纲）──────────────────────────── */
+
 @media (max-width: 960px) {
   body.layout-vitedoc .vd-shell { grid-template-columns: minmax(0, 1fr); }
   .vd-sidebar { display: none; }
-  .vd-doc { padding: 96px 24px 48px; } /* 顶栏 64 + 原间距 32 */
+  .vd-doc { padding: 96px 24px 48px; } 
   .vd-doc-inner { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .vd-aside { display: none; }
   .vd-drawer { display: block; }
 }
 @media (max-width: 640px) {
   body.layout-vitedoc .sh-hd-in { padding: 0 16px; }
-  .vd-doc { padding: 88px 16px 40px; } /* 顶栏 64 + 原间距 24 */
+  .vd-doc { padding: 88px 16px 40px; } 
   .vd-page h1 { font-size: 28px; }
   .vd-page h2 { font-size: 21px; }
 }
 
-/* ── 7. 暗色（量自 quickstart-dark.json）───────────────────────────────── */
+
 body.layout-vitedoc.sk-dark,
 body.layout-vitedoc.vd-dark {
   --vp-c-bg: #1b1b1f;
@@ -249,7 +227,7 @@ body.layout-vitedoc.vd-dark {
   --vp-c-brand-soft: rgba(100, 108, 255, .16);
 }
 
-/* 本页目录项（服务端生成的锚点） */
+
 .vd-aside .vd-toc-l {
   display: block; padding: 3px 0 3px 12px;
   border-left: 1px solid var(--vp-c-divider);
@@ -259,13 +237,10 @@ body.layout-vitedoc.vd-dark {
 .vd-aside .vd-toc-l.sub { padding-left: 24px; }
 .vd-aside .vd-toc-l:hover { color: var(--vp-c-brand); border-left-color: var(--vp-c-brand); }
 
-/* 正文图片必须限宽：文章里有 600px 裸 <img>，窄屏会顶出 616px 横向滚动。
-   ★ 裸 img 不带类名，必须按 .vd-page img 兜住。 */
+
 .vd-page img { max-width: 100%; height: auto; }
 
-/* ════════════════════════════════════════════════════════════════════════
-   8. 左栏 logo（2026-11-30 老吕指定）
-   ════════════════════════════════════════════════════════════════════════ */
+
 body.layout-vitedoc .vd-sidebar .vd-brand {
   display: flex; align-items: center; gap: 10px;
   padding: 0 8px 18px; margin: 0 0 16px;
@@ -285,18 +260,13 @@ body.layout-vitedoc .vd-sidebar .vd-brand:hover { color: var(--vp-c-brand); back
   color: var(--vp-c-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-/* ════════════════════════════════════════════════════════════════════════
-   9. 归档 / 分类 / 标签 / 搜索页
-   ★ 这些 DOM 类在 views.js 里早就有，但 theme.css 之前一条都没定义
-     （简白 CSS 被重写成 VitePress 时漏掉）→ 浏览器裸样式。这里按 VitePress
-     文档风格补齐：分隔线、紧凑条目、灰底徽章、16px 搜索框。
-   ════════════════════════════════════════════════════════════════════════ */
+
 .vd-ph { margin: 0 0 28px; padding-bottom: 16px; border-bottom: 1px solid var(--vp-c-divider); }
 .vd-ph-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .vd-ph-row .vd-ph { flex: 1 1 auto; }
 .vd-ph-sub { display: block; margin-top: 6px; font-size: 14px; color: var(--vp-c-text-3); }
 
-/* 排序切换：VitePress 的 tab 形态 */
+
 .vd-sort { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--vp-c-divider); border-radius: 8px; overflow: hidden; }
 .vd-sort-i {
   padding: 6px 12px; font-size: 13px; line-height: 1.6;
@@ -305,7 +275,7 @@ body.layout-vitedoc .vd-sidebar .vd-brand:hover { color: var(--vp-c-brand); back
 .vd-sort-i:hover { color: var(--vp-c-brand); }
 .vd-sort-i[aria-current="true"] { background: var(--vp-c-bg-alt); color: var(--vp-c-brand); font-weight: 700; }
 
-/* 标签 / 分类云：两列以上的紧凑卡片，不是大小字号乱跳的"云" */
+
 .vd-cloud { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
 .vd-cloud a {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -321,7 +291,7 @@ body.layout-vitedoc .vd-sidebar .vd-brand:hover { color: var(--vp-c-brand); back
   font-size: 12px; font-weight: 400;
 }
 
-/* 归档：年份标题 + 日期/标题两列行 */
+
 .vd-year { margin: 0 0 32px; }
 body.layout-vitedoc .vd-year-h { display: flex; align-items: baseline; gap: 12px; margin: 0 0 8px; }
 body.layout-vitedoc .vd-year-h h2 {
@@ -338,7 +308,7 @@ body.layout-vitedoc .vd-year-h h2 {
 .vd-arow-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vd-arow:hover .vd-arow-t { color: var(--vp-c-brand); }
 
-/* 搜索框：16px 是中文输入下限，不能为了"好看"缩到 14 */
+
 .vd-se { display: flex; gap: 12px; margin: 0 0 28px; }
 .vd-se-field { position: relative; flex: 1 1 auto; min-width: 0; }
 .vd-se-field input {
@@ -367,14 +337,14 @@ body.layout-vitedoc .vd-year-h h2 {
 .vd-se-tags { margin-top: 24px; }
 .vd-se-tips a { color: var(--vp-c-brand); }
 
-/* 空态 */
+
 .vd-empty {
   padding: 32px 16px; text-align: center;
   border: 1px dashed var(--vp-c-divider); border-radius: 8px;
   background: var(--vp-c-bg-alt); color: var(--vp-c-text-3); font-size: 15px;
 }
 
-/* 分页器统一胶囊：上一页/下一页/页码/省略号同一套尺寸，不撑满宽。 */
+
 .vd-pager .vd-pg {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 36px; height: 36px; box-sizing: border-box; padding: 0 10px;
@@ -390,7 +360,7 @@ body.layout-vitedoc .vd-year-h h2 {
 .vd-pager .vd-pg.is-off { color: var(--vp-c-text-2); border-color: transparent; }
 .vd-pager .vd-pg.vd-pg-gap { border-color: transparent; background: transparent; color: var(--vp-c-text-2); }
 
-/* 右栏「最新文章」（列表页替代假的「本页目录」） */
+
 .vd-aside .vd-latest-i {
   display: block; padding: 7px 0 7px 12px;
   border-left: 1px solid var(--vp-c-divider);
@@ -408,7 +378,7 @@ body.layout-vitedoc .vd-year-h h2 {
 .vd-aside .vd-latest-i:hover { border-left-color: var(--vp-c-brand); }
 .vd-aside .vd-latest-i:hover .vd-latest-t { color: var(--vp-c-brand); }
 
-/* 独立页 / 友链用的裸卡片，统一成文档条目 */
+
 body.layout-vitedoc .vd-card { padding: 14px 0; border-bottom: 1px solid var(--vp-c-divider); }
 body.layout-vitedoc .vd-card-t {
   margin: 0 0 4px; padding: 0; border: 0;
@@ -416,11 +386,7 @@ body.layout-vitedoc .vd-card-t {
 }
 .vd-card-x { margin: 0; font-size: 14px; color: var(--vp-c-text-2); }
 
-/* ════════════════════════════════════════════════════════════════════════
-   10. 页脚灰系（2026-11-30 老吕指定）
-   ★ 共用壳 .sh-ft 默认是深蓝底 + 白字。这里在主题内整体换灰系，
-     白字全部换成深灰——只改本主题，不影响其他六站。
-   ════════════════════════════════════════════════════════════════════════ */
+
 body.layout-vitedoc .sh-ft {
   margin-top: 0; background: var(--vp-c-bg-alt);
   border-top: 1px solid var(--vp-c-divider); color: var(--vp-c-text-2);
@@ -441,23 +407,18 @@ body.layout-vitedoc .sh-ft-bot { border-top-color: var(--vp-c-divider); }
 body.layout-vitedoc .sh-ft-links a:hover,
 body.layout-vitedoc .sh-ft-ch a:hover { color: var(--vp-c-brand); border-bottom-color: var(--vp-c-brand); }
 
-/* 窄屏：左栏收起时顶栏回到全宽 */
+
 @media (max-width: 960px) {
   body.layout-vitedoc .sh-hd { left: 0; width: 100%; }
 }
 
-/* ════════════════════════════════════════════════════════════════════════
-   11. 两个必须修的连带问题（2026-11-30 实测截图发现）
-   ════════════════════════════════════════════════════════════════════════ */
-/* 防御性显式列定位：左栏现在是 sticky（在 grid 流里，本就占第一列）。
-   ★ 历史坑：曾用 fixed 时它脱离 grid 流，正文被塞进第一列 272px 且被灰栏盖住，
-   整页正文消失——截图才发现，量数字看不出。保留此条，退回 fixed 时不会重演。 */
+
+
 body.layout-vitedoc .vd-doc { grid-column: 2; }
 @media (max-width: 960px) {
-  body.layout-vitedoc .vd-doc { grid-column: 1; } /* 收左栏后只剩一列 */
+  body.layout-vitedoc .vd-doc { grid-column: 1; } 
 }
-/* logo 从顶栏移走后，.sh-hd-l 只剩本站子导航：原来靠 brand 的 16px gap
-   分开的链接会挤成一串，这里补上间距和 VitePress 的导航字色。 */
+
 body.layout-vitedoc .sh-hd-l .sh-site-nav { display: flex; align-items: center; gap: 18px; }
 body.layout-vitedoc .sh-hd-l .sh-site-nav a {
   color: var(--vp-c-text-2); font-size: 14px; text-decoration: none; white-space: nowrap;
@@ -465,21 +426,12 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a {
 body.layout-vitedoc .sh-hd-l .sh-site-nav a:hover,
 body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
 
-/* ════════════════════════════════════════════════════════════════════════
-   12. 灰系下的两处文字对比回归（闸门实测报出）
-   ════════════════════════════════════════════════════════════════════════ */
-/* logo 副标：--vp-c-text-3 (#929295) 压 #f6f6f7 只有 2.87:1，改 text-2 */
-.vd-brand-txt small { color: var(--vp-c-text-2); }
-/* 配色器已由 blogsrv/lib/layout.js 的 noPalette 在本版式彻底关掉（DOM 都不生成），
-   见「老吕：多色设置不要默认就有」。灰页脚上不需要再给它覆盖字色。 */
 
-/* ════════════════════════════════════════════════════════════════════════
-   13. 评论区（2026-11-30 老吕反馈）
-   ★ 评论组件 lib/comments.js 只输出 .cm-* DOM，**样式由各主题自己写**
-     （laolv/jianbai/liumo 各有各的，共用壳里没有）。vitedoc 之前整段漏写，
-     浏览器默认样式：13.3px 字、168px 窄输入框、灰色原生按钮、蜜罐字段可见。
-     这里按 VitePress 的 token 补齐，不改 shared、不改 comments.js。
-   ════════════════════════════════════════════════════════════════════════ */
+
+.vd-brand-txt small { color: var(--vp-c-text-2); }
+
+
+
 .vd-cm {
   margin-top: 56px; padding-top: 28px;
   border-top: 1px solid var(--vp-c-divider);
@@ -504,7 +456,7 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
 }
 .vd-cm .cm-login a { color: var(--vp-c-brand); }
 
-/* 评论条目：头像 + 正文一条分隔线，不是卡片 */
+
 .vd-cm .cm-item { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--vp-c-divider); }
 .vd-cm .cm-main { flex: 1 1 auto; min-width: 0; }
 .vd-cm .cm-av {
@@ -546,7 +498,7 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
 .vd-cm .cm-act.on { color: var(--vp-c-brand); font-weight: 700; }
 .vd-cm .cm-act i { font-style: normal; font-variant-numeric: tabular-nums; }
 
-/* 评论自己的分页：和文章分页一套胶囊，不能是裸 span */
+
 .vd-cm .cm-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 20px 0 24px; }
 .vd-cm .cm-pager a, .vd-cm .cm-pager span {
   display: inline-flex; align-items: center; justify-content: center;
@@ -561,7 +513,7 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
 }
 .vd-cm .cm-pager .gap { border-color: transparent; background: transparent; }
 
-/* 表单：白底 + 1px 边框 + 8 圆角；输入框 16px 是中文/iOS 缩放下限 */
+
 .vd-cm .cm-form { margin-top: 20px; }
 .vd-cm .cm-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
 .vd-cm .cm-form textarea {
@@ -603,7 +555,7 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
 .vd-cm .cm-seg-write { margin-top: 20px; }
 .vd-cm .cm-seg-write > summary { margin-bottom: 12px; font-size: 14px; color: var(--vp-c-brand); cursor: pointer; }
 
-/* ★ 蜜罐：width 之外必须连 padding/border 一起清 0，否则被撑宽（留墨栽过） */
+
 .vd-cm .cm-hp {
   position: absolute !important;
   left: -9999px !important; top: auto;
@@ -612,9 +564,7 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
   overflow: hidden; opacity: 0; pointer-events: none;
 }
 
-/* ════════════════════════════════════════════════════════════════════════
-   14. 文章页子区块（同一轮顺手补齐：评论区旁边几块也是裸样式）
-   ════════════════════════════════════════════════════════════════════════ */
+
 .vd-dot { margin: 0 6px; color: var(--vp-c-text-2); }
 .vd-cover-meta, .vd-post-meta { margin-top: 8px; font-size: 13px; line-height: 1.7; color: var(--vp-c-text-2); }
 .vd-cover-meta time, .vd-post-meta time { font-variant-numeric: tabular-nums; }
@@ -652,8 +602,7 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
 .vd-author-bio { margin-top: 12px; }
 
 .vd-pn { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 32px 0; }
-/* ★ 必须写成 .vd-page .vd-pn-i：`.vd-page a` 有 text-decoration:underline，
-   只写 .vd-pn-i(0,1,0) 会被它(0,1,1)盖掉，链接依旧下划线。 */
+
 .vd-page .vd-pn-i {
   display: block; min-width: 0; padding: 14px 16px;
   border: 1px solid var(--vp-c-divider); border-radius: 8px;
@@ -673,13 +622,6 @@ body.layout-vitedoc .sh-hd-l .sh-site-nav a.on { color: var(--vp-c-brand); }
   .vd-author { padding: 16px; }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   用户中心（2026-11-30）
-   用户中心**不走主题 views.js**（DOM 由 lib/uc.js 生成、七站共用），
-   所以 `.uc-*` 必须每个主题各写一份；漏写 = 浏览器默认样式（页面照样 200）。
-   形态跟本版式一致：1120 收窄、白卡 + 1px 分隔线、靛蓝只做当前项与按钮。
-   指纹 `--vd-uc-w`：tools/check-uc.js 靠它认版式（没有 `.vd-*` 根类名可用）。
-   ══════════════════════════════════════════════════════════════════════════ */
 :root { --vd-uc-w: 1120px; --vd-uc-line: var(--vp-c-divider); }
 
 .uc-wrap{max-width:var(--vd-uc-w);margin:0 auto;padding:40px 24px 56px;

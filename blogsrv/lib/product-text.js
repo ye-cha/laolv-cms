@@ -1,23 +1,5 @@
 'use strict';
-/* ============================================================================
-   商品「文字化」版式渲染（c-txt-*）· 2026-12-03
-   ----------------------------------------------------------------------------
-   ★ 为什么要有这一层：后月商品的详情原本是**长图**（一张张 790px 宽的
-     desc*.webp，文字全烧在像素里）。长图的问题不是难看，是：
-       · 搜不到（搜索引擎读不到一个字）
-       · 复制不了（客户想抄一句参数都不行）
-       · 手机上要放大再放大
-       · 读屏软件与 AI 读出的是空白
-     文字化之后这些全部解决，图退回到它该有的位置 —— 证明，而不是载体。
 
-   ★★ 数据真源：`lib/product-data/<slug>.json`，一款一个文件。
-     为什么不写在数据库：这些是**随版本走的文案**（不是客户在后台填的内容），
-     放在 lib 里跟代码一起发布，改文案 = 改文件 = 过闸门 = 发布，链路清楚。
-     客户自己在后台改的（价格、库存、封面）仍然在库里，两者不打架。
-
-   ★ 没有 JSON 的商品 → 返回 '' → 调用方回落到原来的 md.render。
-     23 款做完之前，没做的那些页面一个字节都不会变。
-   ========================================================================== */
 
 const fs = require('fs');
 const path = require('path');
@@ -27,7 +9,7 @@ const esc = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-/** 读一款的数据；没有返回 null */
+
 function data(slug) {
   const s = String(slug || '').trim();
   if (!/^[a-z0-9-]{2,60}$/.test(s)) return null;
@@ -42,18 +24,14 @@ function data(slug) {
   }
 }
 
-/** 有哪些款做了 */
+
 function ready() {
   let list = [];
   try { list = fs.readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => f.replace(/\.json$/, '')); } catch (e) { return []; }
   return list.filter(s => data(s));
 }
 
-/* ── 图 ──────────────────────────────────────────────────────────────────
-   ★ 每张图必须带 cap（图注）与 alt。图上写的是什么就写什么，不解释、不引申。
-     图注错 = 造谣（本项目铁律），所以数据文件里的 cap 由人写，渲染层不加工。
-   ★ width/height 必填：浏览器按比例预留空间，图没到时页面不跳（CLS=0）。
-     ---------------------------------------------------------------------- */
+
 function fig(f, base) {
   if (!f || !f.src) return '';
   const w = Number(f.w) || 1200;
@@ -69,7 +47,7 @@ function fig(f, base) {
         </figure>`;
 }
 
-/** 两图并排（同一组，图注各写各的） */
+
 function figs(arr, base) {
   const list = (arr || []).filter(x => x && x.src).slice(0, 2);
   if (!list.length) return '';
@@ -79,7 +57,7 @@ function figs(arr, base) {
         </div>`;
 }
 
-/* ── 一节 ─────────────────────────────────────────────────────────────── */
+
 function section(sec, base) {
   if (!sec) return '';
   const paras = (sec.paras || []).filter(Boolean).map(t => `<p>${t}</p>`).join('\n        ');
@@ -110,25 +88,19 @@ function section(sec, base) {
       </section>`;
 }
 
-/* ── 整块 ─────────────────────────────────────────────────────────────── */
-/**
- * @param {string} slug 商品 slug
- * @param {{base?:string}} [opt] base = 图片前缀（默认 /prod/<slug>/）
- * @returns {string} HTML；没有数据返回 ''
- */
+
+
 function render(slug, opt) {
   const d = data(slug);
   if (!d) return '';
-  /* ★ src 以 / 或 http 开头的视为绝对路径，不再拼 base
-     （企业站自己的封面图在 /uploads/ 下，没必要为它复制一份） */
+  
   const base = (opt && opt.base) !== undefined ? opt.base : ('/prod/' + slug + '/');
   const facts = Array.isArray(d.facts) && d.facts.length
     ? `<div class="c-txt-facts">${d.facts.map(([v, k]) =>
       `<div class="c-txt-fact"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>` : '';
 
   const toc = d.sections.filter(s => s && s.id)
-    /* ★ 锚点必须是 `#id`。写成 `/#id` 会跳到首页再滚 —— 点目录整个人离开这一页，
-       而且不报错、不白屏，只是"点了目录跑到别处去了"（2026-12-03 闸门抓到）。 */
+    
     .map(s => `<a href="#${esc(s.id)}">${esc(s.toc || s.title || '')}</a>`).join('\n      ');
 
   const secs = d.sections.map(s => section(s, base)).join('\n\n      ');
@@ -174,7 +146,7 @@ function render(slug, opt) {
 </div>`;
 }
 
-/* 目录高亮脚本（十几行，不引库） */
+
 function script() {
   return `<script>
 (function(){

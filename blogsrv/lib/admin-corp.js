@@ -1,13 +1,5 @@
 'use strict';
-/* ============================================================================
-   企业站功能包 · 后台
-   ----------------------------------------------------------------------------
-   ★ 与其它后台页一样：返回 `{ title, active, body, currentPath }`，
-     外壳（侧栏/顶栏/通知条）由 lib/admin.js 的 shell() 出。
-   ★ 不写自己的 CSS 类，全部用后台既有积木（acard / ahead / afilter / abtn / atag）。
 
-   页签：产品 / 案例 / 留言 / 首页区块 / 表单 / 企业信息
-   ========================================================================== */
 
 const D = require('./db');
 const C = require('./corp');
@@ -17,24 +9,15 @@ const { esc } = require('./md');
 
 const o = (k, d) => String(D.opt('corp.' + k, '') || d || '');
 
-/* ★ 原来这里有一张 TABS 表 + 一行横向页签（tabBar），2026-12-02 删掉：
-   十个页签平铺在一条滚动条里，客户找不到东西；而且它和侧栏菜单是两套导航，
-   同一件事两个入口，早晚不一致。现在导航只有一处 —— `lib/modules.js` 的 corp.menu
-   （菜单真源）+ 本文件底部的 `PAGES`（页面真源），两者由闸门对账。 */
 
-/**
- * 主题页签（2026-12-02）。
- * ★ 老吕在外观页栽过一次：「不管选哪个都显示当前」。这里一开始就不走那条路：
- *   非当前的主题**文案直接写「选用这个主题」**，不用 CSS 藏。
- *   卡片本身是 <form>，点按钮即提交（没有 JS 也能用）。
- */
+
+
 function themeTab(ctx) {
   const CT = require('./corp-theme');
   const cur = CT.current();
   const cards = CT.THEMES.map(t => {
     const on = t.key === cur;
-    /* 三个色块：让"这一套长什么样"在点进去之前就有个概念。
-       宽度/高度写在这里而不是新增 CSS 类 —— 后台只有这一处用到。 */
+    
     const chips = (t.swatch || []).map(c =>
       `<i style="display:block;width:46px;height:24px;border-radius:4px;background:${esc(c)};box-shadow:inset 0 0 0 1px rgba(0,0,0,.10)"></i>`).join('');
     return `<section class="acard">
@@ -94,17 +77,7 @@ function themeTab(ctx) {
 </section>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   后台首页 = 概览（2026-12-02）
-   ----------------------------------------------------------------------------
-   ★ 为什么要有这一页
-     侧栏二级菜单在手机上会被 `@media (max-width:…){.am-sub{display:none}}` 收起，
-     如果只靠侧栏，客户在手机上就没有任何入口进二级页。
-     概览页把**全部功能按四组列成入口**，手机上也能一路点进去。
-   ★ 概览不放"图表"。客户一天进来两次做的事只有三件：
-     看有没有新留言 → 看还有几篇草稿 → 点进要改的那一页。
-     所以这里是「待办 + 三个数字 + 入口」。
-   ══════════════════════════════════════════════════════════════════════════ */
+
 function overviewTab(ctx) {
   const unread = C.unreadCount();
   const nums = {
@@ -122,7 +95,7 @@ function overviewTab(ctx) {
     <b style="font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums">${n}</b>
     <span class="amuted">${label}</span></a>`;
 
-  /* 入口矩阵：与侧栏同一套分类，手机上也走得到 */
+  
   const LINK = (href, label, hint) => `<a href="${href}" style="display:block;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
     <b style="display:block;font-size:15px">${label}</b>
     <span class="amuted" style="font-size:13px;line-height:1.6;display:block;margin-top:3px">${hint}</span></a>`;
@@ -181,19 +154,11 @@ function overviewTab(ctx) {
 </section>`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   ★★★ 页面表 = 后台"有哪些页"的**唯一真源**（2026-12-02 重规划）
-   ----------------------------------------------------------------------------
-   闸门 `tools/check-corp-admin.js` 直接 require 这张表，与 `lib/modules.js` 里
-   corp 菜单的 sub 逐项对账：菜单里有的页面必须在这里，这里有的必须在菜单里。
-   两边任何一边加了东西而另一边没跟，闸门立刻红 —— 这比人工看菜单可靠。
-   ══════════════════════════════════════════════════════════════════════════ */
+
 const PAGES = [
   { key: '', title: '概览', lead: '前台每个栏目都在左边有同名的入口。改完保存，前台立刻生效。', render: overviewTab },
 
-  /* ★ lead 要写清"这一页和前台的哪一屏是同一件事"（2026-12-02）
-     前台导航的「合作」「茶品」都是首页锚点，落到的是首页的区块；
-     而条目本身在案例页 / 茶品页。不写清这一句，客户会去案例页找"合作"那行字。 */
+  
   { key: 'products', title: '茶品', lead: '一款茶一条。首页「当季茶品」那一屏和产品页都从这里取；那一屏的标题与说明在「首页」页改。', render: ctx => listTab(ctx, 'product', '茶品') },
   { key: 'cases', title: '案例', lead: '客户是谁、用了什么、结果如何。首页「合作」那一屏挑前几条展示；那一屏的标题与说明在「首页」页改。', render: ctx => listTab(ctx, 'case', '案例') },
   { key: 'docs', title: '专页', lead: '品牌故事、什么是健康茶、资质这类长文。专页不在导航里，靠文章内的链接或首屏按钮进入。', render: docsTab },
@@ -207,9 +172,7 @@ const PAGES = [
   { key: 'messages', title: '留言', lead: '前台联系表单提交的咨询都会进这里。标「已联系」只是给自己看的，不会通知对方。', render: messagesTab },
   { key: 'forms', title: '表单', lead: '前台用哪个表单收咨询、字段有哪些、提交后说什么。', render: formsTab },
 
-  /* ── 商店（2026-12-03 · B5/B6）────────────────────────────────────────
-     ★ 放在「消息」与「设置」之间：它是"把东西卖出去"的一环，
-       逻辑上接在"有人来问"后面。 */
+  
   { key: 'shop', title: '商店设置', lead: '开不开在线商店、运费怎么算、满多少免运费。', render: shopTab },
   { key: 'stock', title: '库存', lead: '每款茶的库存与货号。库存填 0 前台显示「缺货」；不填就是不限库存。', render: stockTab },
   { key: 'orders', title: '订单', lead: '下单、付款、发货、退款。付款状态是系统按支付回调自动改的，发货要你手动点。', render: ordersTab },
@@ -221,12 +184,12 @@ const PAGES = [
   { key: 'seo', title: '搜索与分享', lead: '搜索引擎和微信转发时显示什么。留空会自动用公司名 + 定位。', render: ctx => settingsTab(ctx, ['seo']) },
 ];
 
-/* 专页 = 列表 + 页脚那句 */
+
 function docsTab(ctx) {
   return listTab(ctx, 'doc', '专页') + settingsTab(ctx, ['doc']);
 }
 
-/* 招聘与资料：两段各自独立搜索/分页，所以各带一个参数前缀 */
+
 function moreTab(ctx) {
   return listTab(ctx, 'job', '岗位', { pfx: 'job' })
     + settingsTab(ctx, ['job'])
@@ -236,16 +199,14 @@ function moreTab(ctx) {
 function page(ctx, sub) {
   const q = ctx.url.searchParams;
 
-  /* ★ 旧地址兼容（2026-12-02）：`?tab=xxx` 是重规划前的唯一入口，
-     客户的书签、我们发过的截图链接都还是这个样子。老地址一律跳新路径，
-     不做"两套并存"—— 并存就等于两套真源，早晚不一致。 */
+  
   const tab = String(q.get('tab') || '');
   const TAB2PATH = {
     products: '/admin/corp/products', cases: '/admin/corp/cases', docs: '/admin/corp/docs',
     jobs: '/admin/corp/more', downloads: '/admin/corp/more',
     messages: '/admin/corp/messages', forms: '/admin/corp/forms', theme: '/admin/corp/theme',
     home: '/admin/corp/home',
-    /* settings / profile 两个老名字 → 基本信息（其余组在 contact / seo 两个新页） */
+    
     settings: '/admin/corp/settings', profile: '/admin/corp/settings',
   };
   if (!sub && tab && TAB2PATH[tab]) {
@@ -256,13 +217,13 @@ function page(ctx, sub) {
   }
 
   const key = sub || '';
-  /* 认不出的子路径回概览，不要 404 —— 客户手改地址栏很常见 */
+  
   const p = PAGES.find(x => x.key === key) || PAGES[0];
 
   return {
     title: p.title,
     active: 'corp',
-    /* ★ 侧栏高亮靠这个：必须等于真实 pathname（见 admin.js 的 sub 渲染） */
+    
     currentPath: '/admin/corp' + (key ? '/' + key : ''),
     body: `<div class="ahead">
   <h1 class="ah1">企业站 · ${esc(p.title)}</h1>
@@ -272,24 +233,8 @@ ${p.render(ctx)}`,
   };
 }
 
-/* ── 内容列表（产品 / 案例 / 招聘 / 下载 / 专页共用）───────────────────────
- *
- * 老吕：「用户要在后台添加网站内容，要方便快速，做成博客系统一样的。」
- *
- * 客户在这个页面上要做的事，只有五件：
- *   ① 看有哪些、大概什么状态；② 搜一条出来；③ 加一条；④ 改一条；⑤ 下架/删掉一条。
- * 所以每一行都直接给这几个动作，不要让他点进编辑器才能改状态。
- *
- * ★ 草稿必须能看见（原来永远只列 published）：
- *   存了草稿却在列表里找不到 = 客户以为没存上，于是重复建。
- * ★ 删除先移回收站（status=trash），彻底删是第二个动作 —— 误点一次不丢内容。
- */
-/* ★ 内容类型 → 后台地址（2026-12-02 重规划）
-   原来全靠 `/admin/corp?tab=xxx` 一个地址带 query。改成一个类型一个真实路径：
-   ① 地址栏能看出自己在哪；② 侧栏子项靠 pathname 高亮，用 query 的话一项都不亮；
-   ③ 客户把链接发给同事，同事打开就是同一页。
-   ★ 招聘与资料合并在一页（`more`）—— 大多数企业只用其中一个，单开两个菜单项太占地方，
-     但两个列表仍各自独立（各自搜索、各自分页）。 */
+
+
 const PATH_OF = {
   product: '/admin/corp/products',
   case: '/admin/corp/cases',
@@ -300,11 +245,7 @@ const PATH_OF = {
 
 function listTab(ctx, type, label, opt) {
   const q = ctx.url.searchParams;
-  /* ★★ 参数前缀必须**读和写用同一个**（2026-12-02 修）
-     招聘与资料合在一页，两段各用 `job_` / `dl_` 前缀区分。
-     一开始只给"写链接"加了前缀、读取还是裸 `kw`/`page` —— 于是 more 页的
-     搜索框提交 `job_kw=xx`，服务端去读 `kw`，读到空，**搜索永远返回全部**，
-     而且分页链接 `job_page=2` 也进不去。这类 bug 不报错，只是"点了没反应"。 */
+  
   const pfx = (opt && opt.pfx) || '';
   const pkey = pfx ? pfx + '_' : '';
   const g = k => String(q.get(pkey + k) || '');
@@ -320,7 +261,7 @@ function listTab(ctx, type, label, opt) {
   const cnt = d.counts || { publish: 0, draft: 0 };
   const p = R.prefix(ctx.lang || 'zh');
 
-  /* 一处拼 URL，列表页、分页、行内回跳全用它 —— 三个地方各拼一次必然走样 */
+  
   const url = (o) => {
     const sp = new URLSearchParams();
     const pick = { kw, st: status !== 'all' ? status : '', page: pageN > 1 ? String(pageN) : '' };
@@ -393,7 +334,7 @@ function listTab(ctx, type, label, opt) {
     ${kw ? `<a class="abtn ghost" href="${url({ kw: '', page: '' })}">清除</a>` : ''}
   </form>`;
 
-  /* 锚点：more 页两个列表同页，靠 id 才能定位到"资料"那一段 */
+  
   const headId = ` id="${pfx || type}-list"`;
   return `<section class="acard"${headId}>
   <div class="acard-h">
@@ -432,7 +373,7 @@ ${type === 'product' ? `<section class="acard">
 </section>` : ''}`;
 }
 
-/* ── 留言收件箱 ────────────────────────────────────────────────────────── */
+
 function messagesTab(ctx) {
   const q = ctx.url.searchParams;
   const pageN = Math.max(1, Number(q.get('page')) || 1);
@@ -504,15 +445,7 @@ function messagesTab(ctx) {
 </section>`;
 }
 
-/* ── 首页：区块顺序 + 每块的文字（2026-12-02 合并）───────────────────────
- *
- * 原来这是两页：「首页区块」管顺序和开关，「网站设置 → 首页内容」管 45 个字段。
- * 客户改首屏那句话，要先知道"文字在设置里、顺序在区块里"——没人知道。
- *
- * 现在一页：每块一张卡，卡头是「叫什么 / 在前台哪一屏 / 调整按钮」，
- * 卡里是这块的全部文字（默认折叠，点「改这段文字」展开）。
- * 折叠用原生 <details>，不依赖 JS —— 后台在弱网/老浏览器上也得能用。
- */
+
 const BLOCK_COPY = {
   hero: ['hero_img', 'hero_pic', 'hero_pic_slug', 'hero_tag_l', 'hero_tag_b', 'hero_tag_r',
     'hero_title', 'hero_title_plain', 'hero_desc',
@@ -527,9 +460,7 @@ const BLOCK_COPY = {
   cta: ['cta_title', 'cta_desc', 'form_hint'],
 };
 
-/* ★ 「在前台的哪一屏」只有一份真源：lib/corp.js 的 BLOCK_KINDS[k].where（2026-12-02）
-   这里原来又抄了一份 BLOCK_WHERE —— 两份描述同一件事，改了一处另一处就成了错的。
-   现在直接用 C.BLOCK_KINDS[b.k].where。 */
+
 
 function homeTab(ctx) {
   const F = require('./corp-fields');
@@ -610,25 +541,8 @@ ${missing.length ? `<section class="acard">
 </section>`;
 }
 
-/* ── 导航与栏目 ──────────────────────────────────────────────────────────
- * ★ 只改名字和开关，不能增删栏目 —— 这一点必须写在页面上，不能让客户以为坏了。
- *   原因：导航那七项对应主题里**写死的锚点与路由**（/product/、/#why、/job/…），
- *   允许随便加一项就等于允许加一个 404。改成"自由栏目"要先做栏目表，
- *   那是下一步的事，现在先把话说明白。
- */
-/**
- * 导航与栏目（2026-12-03 · B4 重写）
- *
- * ★ 原来这一页只有一句话："七项固定，加不了新栏目，要加得先给栏目建表"。
- *   现在建表了（nav_items），所以这一页从"只读说明"变成"能增删排序"。
- *
- * ★★ 三条设计取舍：
- *   ① 库里没有导航时**显示主题默认那七项**（灰字标"主题默认"），
- *      客户第一次进来看到的是"现在的样子"，不是一张空表。
- *   ② 保存时才把默认项落成库里的行 —— 客户不点保存，前台一行代码都不变。
- *   ③ 链接只接受本站已知路由/锚点/内容页，外链要显式勾选。
- *      填错一个 href 就是死链，客户不会知道；所以校验在前，报错要具体。
- */
+
+
 function navTab(ctx) {
   const NAV = require('./nav');
   const q = (ctx && ctx.url && ctx.url.searchParams) || new URLSearchParams();
@@ -636,7 +550,7 @@ function navTab(ctx) {
   const err = String(q.get('err') || '');
   const items = NAV.list('corp:main');
   const o2 = require('./corp-views').api(ctx).o;
-  /* 库里有 → 用它；没有 → 用主题默认（与 defHead 的默认完全一致） */
+  
   const rows = items.length ? items : [
     { id: 0, k: 'product', label: String(o2('label_product', '茶品')), href: '/product/', on: 1, external: 0, _def: 1 },
     { id: 0, k: 'why', label: '源头', href: '/#why', on: 1, external: 0, _def: 1 },
@@ -713,20 +627,15 @@ ${items.length ? `<section class="acard">
 ${settingsTab(ctx, ['nav'])}`;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   商店四页（2026-12-03 · B5/B6）
-   --------------------------------------------------------------------------
-   ★ 这四页的排版原则：**一屏能看完 + 危险动作要二次确认**。
-     订单页最怕"手滑点了退款"，库存页最怕"手滑清了库存"。
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/** 商店设置 */
+
+
 function shopTab(ctx) {
   const ADB = require('./admin-db');
   const on = String(ADB.getOption('shop.on') || '0') === '1';
   const k = n => String(ADB.getOption('shop.' + n) || '');
 
-  /* 只有在"没开"时才显示引导；开着的站不啰嗦 */
+  
   return `<section class="acard">
   <div class="acard-h"><h2>在线商店</h2>
     <span class="atag ${on ? 'publish' : 'draft'}">${on ? '已开启' : '未开启'}</span></div>
@@ -755,7 +664,7 @@ function shopTab(ctx) {
 </section>`;
 }
 
-/** 库存 */
+
 function stockTab(ctx) {
   const C2 = require('./corp');
   const S = require('./shop');
@@ -797,7 +706,7 @@ function stockTab(ctx) {
 </section>`;
 }
 
-/** 订单 */
+
 function ordersTab(ctx) {
   const S = require('./shop');
   const q = (ctx && ctx.url && ctx.url.searchParams) || new URLSearchParams();
@@ -856,9 +765,9 @@ function ordersTab(ctx) {
 </section>`;
 }
 
-/** 优惠券 */
+
 function couponsTab(ctx) {
-  /* ★ 本文件在 lib/ 下：同级模块写 ./shop-coupon，不是 ./lib/…（2026-12-03 踩） */
+  
   const SC = require('./shop-coupon');
   const S = require('./shop');
   SC.ensureSchema();
@@ -923,7 +832,7 @@ function couponsTab(ctx) {
 </section>`;
 }
 
-/** 支付方式 */
+
 function payTab(ctx) {
   const PAY = require('./pay');
   const list = PAY.allStatus();
@@ -966,7 +875,7 @@ function payTab(ctx) {
   <div class="acols">${cards}</div>`;
 }
 
-/* ── 表单设置 ──────────────────────────────────────────────────────────── */
+
 function formsTab(ctx) {
   const forms = C.forms();
   const saved = String(ctx.url.searchParams.get('saved') || '');
@@ -992,9 +901,6 @@ function formsTab(ctx) {
       <div class="afield tight">
         <label>字段（一行一个，格式：<code>字段名: 标签: 类型=选项1|选项2</code>）</label>
         <textarea name="fields" rows="${Math.max(4, f.fields.length + 1)}">${f.fields.map(x => {
-          /* ★ 选项必须一起显示出来（2026-12-02）：
-             原来只回显 `k: 标签: 类型`，把 opts 丢了 —— 客户点一次保存，
-             网页上所有下拉选项就被洗成空的，而且他看不出是自己"删"的。 */
           const t = x.type || 'text';
           const opt = Array.isArray(x.opts) && x.opts.length ? '=' + x.opts.join('|') : '';
           return `${x.k}: ${x.label}: ${t}${opt}${x.required ? ' *' : ''}`;
@@ -1015,21 +921,7 @@ function formsTab(ctx) {
 </section>`).join('');
 }
 
-/* ── 网站设置（按字段注册表生成）──────────────────────────────────────────
- *
- * 老吕：「用户要在后台添加网站内容，要方便快速，做成博客系统一样的，
- *        非常容易管理，所有内容都可以设置。」
- *
- * 所以这一页不是手写的二十个 input，而是**按 lib/corp-fields.js 生成**：
- * 字段表里加一行，这里就多一个框，server.js 的保存白名单也自动认。
- *
- * ★ 2026-12-02 重规划：原来六组 79 项全部挤在一个页面（`?tab=settings`），
- *   客户要在一屏里找"电话在哪"。现在按组拆到三个页面：
- *     基本信息 = basic ｜ 联系方式与地图 = contact + loc ｜ 搜索与分享 = seo
- *   文案组（home）不进这里，它在「首页」页按区块展开（见 homeTab）。
- *
- * @param {string[]} groupKeys 要渲染哪几组（顺序即卡片顺序）
- */
+
 function settingsTab(ctx, groupKeys) {
   const F = require('./corp-fields');
   const q = ctx.url.searchParams;
@@ -1049,10 +941,7 @@ function settingsTab(ctx, groupKeys) {
       return sep + fieldRow(f);
     }).join('');
 
-    /* ★ 只有一个字段的组，卡片标题用字段名（2026-12-02）
-       「招聘页」「专页」这类组是拆出来的单字段组，如果拿组名当标题，
-       页面上会出现两张都叫「专页」的卡（一张是列表、一张是说明），客户分不清。
-       单字段时标题直接写这项叫什么，没有歧义。 */
+    
     const solo = g.fields.length === 1 ? g.fields[0] : null;
     const cardTitle = solo ? solo.label : g.name;
     const cardDesc = solo ? (solo.hint || '') : (g.desc || '');
@@ -1080,17 +969,14 @@ function settingsTab(ctx, groupKeys) {
   return head + cards;
 }
 
-/** 一个输入框。按字段类型出不同控件；image 带上传按钮。 */
+
 function fieldRow(f) {
   const id = 'f_' + f.k;
   const v = o(f.k, '');
   const hint = f.hint ? `<p class="amuted afhint">${f.hint}</p>` : '';
 
   if (f.t === 'switch') {
-    /* ★ 必须先放一个同名 hidden value=""(2026-12-02)：
-       复选框不勾选时浏览器**根本不提交这个字段**，服务端收到的表单里没有它，
-       于是"关掉"永远存不进去 —— 界面上看着关了，刷新一下又开着。
-       hidden 在前、checkbox 在后，勾选时后者覆盖前者（readForm 后者胜）。 */
+    
     return `<div class="afield tight afield-wide">
   <input type="hidden" name="${esc(f.k)}" value="">
   <label class="aswitch"><input id="${id}" type="checkbox" name="${esc(f.k)}" value="1"${v === '1' ? ' checked' : ''}>

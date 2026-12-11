@@ -1,23 +1,5 @@
 'use strict';
-/* ============================================================================
-   购物车与结账（2026-12-03 · B5）
-   ----------------------------------------------------------------------------
-   ★★ 为什么购物车/结账**不走主题**：
-     五个企业站主题各写一遍结账页，必然五个样子、五套 bug，
-     而且客户换了主题要重新验一次支付流程 —— 那是灾难。
-     结账是"收钱的页面"，它应该只有一个样子：清楚、少干扰、不容易填错。
 
-   ★★★ 不用前端渲染、不用 localStorage 存购物车：
-     · 购物车存 **cookie（签名过的）**：关掉 JS 也能用，换设备就没了（可接受）
-     · 结账是**纯 SSR 表单 + POST 303 回跳**：没有 JS 也能下单
-     · 为什么不用 localStorage：客户在手机上加了购物车，换成电脑打开就没了，
-       而"我明明加了"是投诉率最高的一类。
-
-   ★ cookie 格式：`c=<cid>:<qty>,<cid>:<qty>|<签名>`
-     签名用 HMAC，防止客户手改成 0.01 元 ——
-     ★ 但**价格绝不从 cookie 读**：cookie 只存"买什么、买几件"，
-       价格一律回库现查。签名只是防止数量被改成负数刷单。
-   ========================================================================== */
 
 const crypto = require('crypto');
 const ADB = () => require('./admin-db');
@@ -31,15 +13,13 @@ const COOKIE = 'lvcart';
 const MAXQTY = 999;
 
 function secret() {
-  /* 用库里已经存在的密钥（有就复用），没有就用一个稳定的 ——
-     ★ 不能每次启动随机生成：那样重启后所有购物车都验签失败，
-       客户会看到"购物车空了"，以为我们丢了他的东西。 */
+  
   try {
     const v = ADB().getOption('shop.cart_secret');
     if (v && String(v).length >= 16) return String(v);
-  } catch (e) { /* 库还没建 */ }
+  } catch (e) {  }
   const s = crypto.randomBytes(16).toString('hex');
-  try { ADB().setOption('shop.cart_secret', s); } catch (e) { /* 写不进去就用临时的 */ }
+  try { ADB().setOption('shop.cart_secret', s); } catch (e) {  }
   return s;
 }
 
@@ -47,7 +27,7 @@ function sign(body) {
   return crypto.createHmac('sha256', secret()).update(body).digest('hex').slice(0, 16);
 }
 
-/** 解析 cart cookie → [{content_id, qty}] */
+
 function parse(raw) {
   const s = String(raw || '');
   if (!s) return [];
@@ -55,7 +35,7 @@ function parse(raw) {
   if (i < 0) return [];
   const body = s.slice(0, i);
   const mac = s.slice(i + 1);
-  if (sign(body) !== mac) return [];              // 被改过 → 当空车（不报错，不吓客户）
+  if (sign(body) !== mac) return [];              
   const out = [];
   for (const part of body.split(',')) {
     const [cid, q] = part.split(':');
@@ -76,12 +56,12 @@ function serialize(items) {
 
 function setCookie(res, items) {
   const v = serialize(items);
-  const maxAge = 60 * 60 * 24 * 30;               // 30 天
+  const maxAge = 60 * 60 * 24 * 30;               
   res.setHeader('Set-Cookie', COOKIE + '=' + encodeURIComponent(v)
     + '; Path=/; Max-Age=' + maxAge + '; SameSite=Lax' + (process.env.NODE_ENV === 'production' ? '; Secure' : ''));
 }
 
-/* ── 取商品真实信息（价格回库查，绝不从 cookie 读）────────────────────── */
+
 
 function loadItems(items) {
   const d = ADB().open();
@@ -91,7 +71,7 @@ function loadItems(items) {
     try {
       row = d.prepare("SELECT id,title,slug,status,type FROM contents WHERE id=? AND type='product' AND deleted_at IS NULL").get(it.content_id);
     } catch (e) { row = null; }
-    if (!row || row.status !== 'publish') continue;   // 下架的商品不进结算
+    if (!row || row.status !== 'publish') continue;   
 
     let price = 0, sku = '', cover = '';
     try {
@@ -100,28 +80,27 @@ function loadItems(items) {
       price = S.yuanToFen(vals.price || 0);
       sku = vals.sku || '';
       cover = vals.cover || '';
-    } catch (e) { /* 没有字段就读 0 */ }
+    } catch (e) {  }
 
     const st = S.stockOf(row.id);
     out.push({
       content_id: row.id, title: row.title, slug: row.slug, price, sku, cover,
       qty: it.qty, subtotal: price * it.qty,
-      avail: st.configured ? st.avail : null,      // null = 不限库存
+      avail: st.configured ? st.avail : null,      
       off: st.configured && st.avail <= 0,
     });
   }
   return out;
 }
 
-/* ── 页面 ─────────────────────────────────────────────────────────────── */
+
 
 function money(fen) {
   return '¥' + (Number(fen) / 100).toFixed(2);
 }
 
 function page(body, title, extraHead) {
-  /* ★ 结账页自己一套极简样式（内联，不依赖主题）：
-     主题的 CSS 里有大量装饰，收钱的页面越简单越好。 */
+  
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -164,7 +143,7 @@ ${extraHead || ''}
 </html>`;
 }
 
-/** 购物车页 */
+
 function cartPage(ctx, items) {
   const rows = loadItems(items);
   if (!rows.length) {
@@ -206,14 +185,14 @@ function cartPage(ctx, items) {
 <p class="muted">运费与优惠在下一步算。</p>`, '购物车');
 }
 
-/** 结账页 */
+
 function checkoutPage(ctx, items, err, opt) {
   const o = opt || {};
   const rows = loadItems(items);
   const goods = rows.reduce((s, x) => s + x.subtotal, 0);
   const ship = goods >= Number(ADB().getOption('shop.free_ship_over') || 19900) ? 0
     : Number(ADB().getOption('shop.ship_fee') || 0);
-  /* 优惠（2026-12-03 · B7）：码对了才减，减多少由服务端算 */
+  
   const disc = Math.min(goods, Math.max(0, Number(o.discount) || 0));
   const total = goods + ship - disc;
 
@@ -256,7 +235,7 @@ ${err ? `<div class="err">${esc(err)}</div>` : ''}
 </form>`, '结算');
 }
 
-/** 下单成功页（尚未支付） */
+
 function orderPage(order, payHtml) {
   const st = S.STATUS[order.status] || { label: order.status };
   return page(`<h1>订单已提交</h1>

@@ -1,29 +1,13 @@
-/* ══════════════════════════════════════════════════════════════════════════
-   留墨（liumo）—— 学茶网主题
-   规格真源：docs/主题-留墨-设计规格.md
-   对标：https://blog.skk.moe/（100% 复制，包括外观菜单）
 
-   ★★★ 本文件所有数值都能在规格书里找到出处（Playwright 实测 skk.moe）。
-      改任何数字前先去查规格书；规格书里没有的，说明是新增设计 —— 那要先问老吕。
-   ★ 类名统一 `.lm-*`，不碰 `.bk-*`（teabook）/`.docs-*`（teadoc）/laolv 的类。
-     七个站是七套独立程序；三套主题之间也不许互相依赖。
-   ★ 页头页脚走 `.sh-*` 壳（铁律 9：只有一份实现），本文件只改它的量，不重写结构。
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/* ── 0. 设计 token ───────────────────────────────────────────────────────
-   前缀 `--lm-` 避开本站已有的 `--bg/--fg/--accent`（tokens.css）。
-   值来自 skk.moe 的 2958fa40159934fd.css（完整 79 个变量），逐字照抄。
-   ──────────────────────────────────────────────────────────────────────── */
 :root {
-  /* 字体栈：ui-monospace 打头，mono 末尾带中文字体（否则中文掉到 Courier 衬线） */
+  
   --lm-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto,
     "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans CJK SC",
     "Noto Sans SC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Helvetica Neue",
     "Microsoft YaHei", Helvetica, Arial, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  /* ★ 末尾的等宽 CJK 是给**代码里的中文注释**用的。
-     只写 "PingFang SC" 不行 —— 苹方不是等宽，中文注释会和上下行错位。
-     顺序：先等宽 CJK，再退到普通中文字体。 */
+  
   --lm-font-mono: ui-monospace, "JetBrains Mono", SFMono-Regular, "SF Mono", Menlo,
     Monaco, "Cascadia Mono", Consolas, "Liberation Mono", "DejaVu Sans Mono",
     "Noto Sans Mono", "Roboto Mono", "Ubuntu Mono", "Andale Mono", "Courier New",
@@ -31,7 +15,7 @@
     "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei",
     "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
 
-  /* 浅色（默认）。米白底 + 近黑字，是"宣纸与墨"的关系，不是纯白纯黑 */
+  
   --lm-bg: #fbfaf8;
   --lm-surface: #ffffff;
   --lm-surface2: #f2f1ee;
@@ -57,7 +41,7 @@
   --lm-backdrop: rgba(10, 10, 12, .6);
   --lm-backdrop-blur: blur(4px);
 
-  /* 骨架（规格 §1） */
+  
   --lm-wrap: 1120px;
   --lm-pad-x: 24px;
   --lm-pad-y: 32px;
@@ -67,8 +51,6 @@
   --lm-hd: 57px;
 }
 
-/* 深色：显式 .dark 与"跟随系统"两路都要有。
-   ★ 顺序很重要：`.light` 必须能在系统深色时扳回浅色 —— 见 §0.1 的三态选择器。 */
 html.dark {
   --lm-bg: #101012;
   --lm-surface: #171719;
@@ -94,9 +76,6 @@ html.dark {
   --lm-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 4px 10px rgba(0, 0, 0, .4);
 }
 
-/* 跟随系统：只有在**没有** .light 时才吃系统的深色。
-   写成 `:root:not(.light)` 而不是 `:root`，否则用户手动选"浅色"会被系统深色盖掉
-   —— 这是三态切换最常写错的一句。 */
 @media (prefers-color-scheme: dark) {
   html:not(.light):not(.dark) {
     --lm-bg: #101012;
@@ -124,33 +103,13 @@ html.dark {
   }
 }
 
-/* ── 0.1 基础重置（规格 §3.1，逐条照抄它的基础层）─────────────────────── */
-/* ★★ 全局 border-box（skk 基础层第一句就是它）。
-   漏了这一句的后果很具体：`.lm-wrap` 的 max-width 会作用在**内容区**上，
-   1120 + padding 48 = **1168**（实测报出来的数），而容器里的 752+56+264 = 1072
-   正好差 48 —— 右侧平白多出一条空白。
-   这是"量出来的数字对不上，但每一处单独看都对"的典型：错在 box 模型，不在任何一条尺寸。 */
 *, :before, :after { box-sizing: border-box; }
 
-/* ★★ 这一句漏掉过一次，代价是移动端整站右移 8px：
-   浏览器给 body 的**默认 margin 是 8px**，不重置的话 390 视口里
-   `.lm-wrap` 只有 374 宽（实测），主列 342 而不是 358 ——
-   而每一处单独的尺寸（padding 16、max-width 1120）都是对的，
-   所以只靠"逐个检查属性"永远发现不了，必须**量最终宽度**。
-   skk 的基础层第一句就是 `body,h1,h2,html,li,ol,ul{margin:0;padding:0}` ——
-   抄基础层要抄全，少一句就是这种"看不出哪错"的偏移。 */
 body, h1, h2, h3, h4, h5, h6, p, ul, ol, li, dl, dt, dd, figure, blockquote, pre, table, fieldset {
   margin: 0;
   padding: 0;
 }
 
-/* ★★★ 中西文自动间距（2026-11-27，按 chinese-frontend skill）。
-   `text-autospace: normal` 让浏览器在汉字与拉丁字母/数字之间**自动**插入 1/4 em 空隙，
-   不需要在文案里手打空格（手打空格会污染 DOM：复制带空格、搜索匹配不到、
-   AI 抓取多出空白）。
-   ★ 默认值是 `no-autospace`，**必须显式写**才生效。
-   ★ 不支持的浏览器（Chrome 系仍在实现）退化成现在这样，**不会更差** —— 所以是纯增益。
-   ★ 代码块要豁免：代码里的空格有语义，自动加空隙会把对齐搞乱。 */
 :root { text-autospace: normal; }
 pre, code, kbd, samp, textarea, input[type=password], .lm-meta time, .lm-arow time {
   text-autospace: no-autospace;
@@ -168,14 +127,11 @@ body {
   font-family: var(--lm-font-sans);
   font-size: 14px;
   font-weight: 400;
-  /* ★ 1.5 → 1.65：这是 skk 的值，但它是给英文的。
-     14px 在中文里属"小字"档，行高要 1.6–1.7；1.5 会让所有继承它的文本偏挤。
-     ★ 只动继承基线，具体组件都有显式值，所以视觉变化集中在"没写行高"的地方。 */
+  
   line-height: 1.65;
   margin: 0;
 }
 
-/* 铁律 10：不许有可见滚动条，但必须还能滚。三写齐全，内部容器同样算。 */
 html, body, .lm-wrap, .lm-aside, .lm-drawer, pre, .lm-tbl-wrap {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -185,11 +141,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar,
 .lm-drawer::-webkit-scrollbar, pre::-webkit-scrollbar,
 .lm-tbl-wrap::-webkit-scrollbar { display: none; }
 
-/* 本站 blocks.css 给 a 加了颜色；liumo 里链接**继承正文色**，只有真链接才上色。
-   ★ 为什么要这样：skk.moe 的标题是链接但看起来是正文色 —— 靠 hover 变主色。
-     这与本站"可点击必须在静止态看得出来"（用户级记忆）**冲突**，
-     解决办法见 §5：标题静止态给 --lm-fg + hover 换主色 + 下划线，
-     而列表条目整体是"整卡即链接"，靠 ::after 箭头 + hover 边框表达可点。 */
 .lm-main a { color: inherit; text-decoration: none; }
 
 strong { color: var(--lm-fg); font-weight: 600; }
@@ -198,16 +149,13 @@ hr { border: 0; border-top: 1px solid var(--lm-line); height: 0; margin: 32px 0;
 mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 0 1px; }
 ::selection { background: var(--lm-accent-soft); }
 
-/* ── 1. 页头：覆盖 .sh-* 壳的量（不重写结构，铁律 9）────────────────────
-   实测 skk：header 57px / inner 1120 / padding 0 24 / gap 6 / 品牌 16·600 / nav 13·500·padding 6 10·radius 6
-   ──────────────────────────────────────────────────────────────────────── */
 .sh-hd {
   background: var(--lm-bg);
   border-bottom: 1px solid var(--lm-line);
   position: sticky;
   top: 0;
   z-index: 20;
-  /* 频道条已由 site.show_channels=0 关掉，这里兜底：万一有人开了配置也不该撑高页头 */
+  
   height: auto;
 }
 .sh-hd-in {
@@ -221,7 +169,6 @@ mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 
 }
 .sh-hd-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
 
-/* 品牌：纯文字，16/600（skin.mark='none' 已让它不渲染图标） */
 .sh-brand { display: inline-flex; align-items: center; gap: 8px; }
 .sh-name {
   font-size: 16px;
@@ -231,7 +178,6 @@ mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 
   white-space: nowrap;
 }
 
-/* 站内导航（site.nav 生成的 .sh-site-nav）—— skk 的 nav 就是它 */
 .sh-site-nav { display: flex; align-items: center; gap: 2px; margin-left: 2px; }
 .sh-site-nav-i {
   font-size: 13px;
@@ -247,14 +193,10 @@ mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 
 .sh-site-nav-i:hover { color: var(--lm-fg); background: var(--lm-surface2); }
 .sh-site-nav-i.on { color: var(--lm-fg); }
 
-/* 页头搜索框：skk 页头没有搜索框（搜索是导航里的一项，点进去是独立页）。
-   ★ 隐藏而不是删配置 —— 后台随时能关，且手机抽屉里的搜索还在。 */
 .sh-hd .sh-search { display: none; }
 
 .sh-acts { margin-left: auto; display: flex; align-items: center; gap: 2px; }
 
-/* 登录/我 入口：skk 没有登录，但本站必须有（铁律 1）。
-   做成和导航项同样的药丸，视觉上不突兀。 */
 .sh-login {
   font-size: 13px;
   font-weight: 500;
@@ -266,14 +208,8 @@ mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 
 }
 .sh-login:hover { color: var(--lm-fg); background: var(--lm-surface2); }
 
-/* 手机三横（.sh-wap / CH.wapMenu 生成）：桌面隐藏，≤900 显示 */
 .sh-wap { display: none; }
 
-/* ★★★ 语言切换的地球图标（2026-11-28 老吕：「语言图标白的，就看不清」）
-   `shell.css:237` 把 `.sh-lang > summary` 写死成 `color: #fff`（那是给深色页头的），
-   留墨的页头是米白底 → **白图标压在浅底上**，几乎不可见。
-   同一处的 hover 背景也是 `rgba(255,255,255,.2)`，在浅底上等于没有反馈。
-   这里全部改成留墨的色板值。 */
 .sh-lang > summary {
   color: var(--lm-muted);
   border-radius: 6px;
@@ -283,7 +219,7 @@ mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 
 }
 .sh-lang > summary:hover { background: var(--lm-surface2); color: var(--lm-fg); }
 .sh-lang[open] > summary { background: var(--lm-surface2); color: var(--lm-fg); }
-/* 下拉面板也按留墨的面板规格（与外观菜单同一套：白底 + 1px line + 8px 圆角 + 同一阴影） */
+
 .sh-lang-menu {
   border: 1px solid var(--lm-line);
   border-radius: 8px;
@@ -305,9 +241,6 @@ mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 
 .sh-lang-menu a:hover { background: var(--lm-surface2); color: var(--lm-fg); }
 .sh-lang-menu a[aria-current="true"], .sh-lang-menu a.on { color: var(--lm-accent); }
 
-/* ── 2. 外观菜单（规格 §7）──────────────────────────────────────────────
-   三个图标同时存在于 DOM，只显示当前那个 —— 不需要 JS 切图标。
-   ──────────────────────────────────────────────────────────────────────── */
 .lm-app {
   position: relative;
   display: inline-flex;
@@ -328,13 +261,11 @@ mark { background: var(--lm-mark); border-radius: 2px; color: inherit; padding: 
 .lm-app-btn:hover { background: var(--lm-surface2); color: var(--lm-fg); }
 .lm-app-btn[aria-expanded="true"] { background: var(--lm-surface2); color: var(--lm-fg); }
 
-/* ★★ 三态图标：只显示当前状态那个。选择器与 skk 完全一致（规格 §7） */
 [data-lm-icon] { display: none; }
 html.dark [data-lm-icon="dark"],
 html.light [data-lm-icon="light"],
 html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 
-/* 弹出菜单（skk 实测：148×100 · padding 4 · radius 8 · 1px line · 阴影） */
 .lm-app-menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -350,8 +281,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 }
 .lm-app-menu[data-open] { display: block; }
 
-/* 菜单项（skk 实测：138×30 · pad 0 10px · fs 13px · radius 6px · color fg2）
-   ★ 结构照 skk：左图标 + 文字 + 右对勾。三个图标同时存在，靠 .dark/.light 显示对应那个。 */
 .lm-app-i {
   display: flex;
   align-items: center;
@@ -374,22 +303,16 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-app-i:hover { background: var(--lm-surface2); color: var(--lm-fg); }
 .lm-app-i[aria-checked="true"] { color: var(--lm-fg); }
 
-/* 左图标 14×14（实测），不是 16 —— 大了会把 30px 的行高撑开 */
 .lm-app-i svg { width: 14px; height: 14px; flex: 0 0 14px; }
 
-/* 右侧对勾：选中才显示（skk 的做法，不是小圆点）。
-   ★ 用 `::after` + 内联 SVG 画不了，所以 views/layout 里真的输出一个 <svg class="lm-app-check">，
-     这里只控制显隐。 */
 .lm-app-check { margin-left: auto; opacity: 0; }
 .lm-app-i[aria-checked="true"] .lm-app-check { opacity: 1; }
 
-/* 三态图标：按钮里三个图标只显示当前那个 */
 [data-lm-icon] { display: none; }
 html.dark [data-lm-icon="dark"],
 html.light [data-lm-icon="light"],
 html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 
-/* ── 3. 骨架（规格 §1：1120 容器 · 752 + 56 + 264）────────────────────── */
 .lm-wrap {
   max-width: var(--lm-wrap);
   margin: 0 auto;
@@ -412,7 +335,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   min-width: 0;
 }
 
-/* 首页的 h1 视觉隐藏（规格 §5：skk 实测 1×1px） */
 .lm-sr {
   position: absolute;
   width: 1px;
@@ -425,11 +347,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   border: 0;
 }
 
-/* ── 4. 首页条目（规格 §5）─────────────────────────────────────────────
-   实测：w=752 · flex · gap 28 · border-bottom 1px
-        第 1 条 padding 0 0 24 · 其余 24 0
-        文字块 424 · h2 18/600/1.4/-0.18 · p 13/1.7/--muted · 封面 300×169
-   ──────────────────────────────────────────────────────────────────────── */
 .lm-list { display: block; }
 .lm-item {
   display: flex;
@@ -441,20 +358,15 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 }
 .lm-item:first-child { padding-top: 0; }
 
-/* ★ 整卡可点（用户级记忆：可点击必须在静止态看得出来）。
-   skk 原站只有标题是链接、靠 hover 变蓝 —— 老吕明确禁止"只靠 hover 表达可点"。
-   折中：保持 skk 的排版，但给卡片一个持续存在的信号（标题色 + hover 边框变深 + 标题下划线）。
-   ★ 不加重箭头、不加边框卡片 —— 那会破坏 100% 对齐。 */
 .lm-item-t { color: var(--lm-fg); }
 
 .lm-item-txt { flex: 1 1 auto; min-width: 0; }
 
-/* 元信息行：分类 · 日期 · 约 N 千字 */
 .lm-meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  /* ★ 12 → 13：这一行里有**分类名**（汉字），12px 是 CN001 的临界档 */
+  
   font-size: 13px;
   line-height: 1.5;
   color: var(--lm-muted);
@@ -463,14 +375,13 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-meta a { color: var(--lm-muted); }
 .lm-meta a:hover { color: var(--lm-accent); }
 .lm-meta .lm-dot { color: var(--lm-faint); }
-/* ★ 时间用等宽（实测 skk 的 time 是 ui-monospace）：日期对齐得像表格 */
+
 .lm-meta time {
   font-family: var(--lm-font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.02em;
 }
 
-/* 标题 */
 .lm-item-h {
   margin: 8px 0 0;
   font-size: 18px;
@@ -480,18 +391,9 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   color: var(--lm-fg);
 }
 .lm-item-h a { color: inherit; text-decoration: none; }
-/* hover 才上主色 + 下划线：静止态靠"卡内唯一深色大字号"已经足够可辨，
-   不需要再画下划线（skk 原站如此，老吕要"一样"）。 */
+
 .lm-item-h a:hover { color: var(--lm-accent); }
 
-/* 摘要：13px / 1.7 / muted / margin-top 10 〔*6 行**截断
-   ★ 2026-11-27：老吕「首页每篇博文的介绍文字应该更多一些」。
-     原来 5 行（= skk 的 110px），但学茶网的摘要只有 121 字左右，
-     在 424px 宽里排 4 行就没了 —— 比 skk 还少一行，看起来"每条都空一块"。
-     改成 6 行 + 视图层补足到 190 字（`summaryOf()` 从正文兜底抽），
-     条目高度会略微变高（最多 132px），但和封面 169px 仍有 37px 余量，不会顶开。
-   ★ 13px 是中文辅助文字的下限（`chinese-frontend` CN001）：
-     汉字偏旁在 12px 以下会糊成一团，所以这里不能再往下压。 */
 .lm-item-p {
   margin: 10px 0 0;
   font-size: 13px;
@@ -503,7 +405,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   overflow: hidden;
 }
 
-/* 封面：容器 300×169，图 298×167，**无圆角**（规格 §5 的识别特征） */
 .lm-thumb {
   flex: 0 0 300px;
   width: 300px;
@@ -523,15 +424,8 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 }
 .lm-thumb:hover img { opacity: .86; }
 
-/* 没有封面的条目：文字占满（skk 首条若无图就是 752 宽） */
 .lm-item.no-thumb .lm-item-txt { flex: 1 1 100%; }
 
-/* ── 5. 分页 ────────────────────────────────────────────────────────────
-   skk 实测：30×30 · padding 0 8px · **radius 7px** · **font-size 12px** ·
-             非当前项 **bg #ffffff** + border line + color fg2 ·
-             当前项 **bg fg(#17181a) + color bg + border fg**
-   ★ 上一版写成 radius 6 / fs 13 / 透明底，三项都不同。
-   ──────────────────────────────────────────────────────────────────────── */
 .lm-pager {
   display: flex;
   align-items: center;
@@ -561,7 +455,7 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   border-color: var(--lm-fg);
   color: var(--lm-bg);
 }
-/* 省略号：不画框 */
+
 .lm-pager .lm-pg-gap {
   border: 0;
   background: none;
@@ -570,7 +464,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   padding: 0;
 }
 
-/* ── 6. 文章页（规格 §6：正文 16px 是全站唯一的放大）──────────────────── */
 .lm-post { min-width: 0; }
 .lm-post-hd { margin-bottom: 24px; }
 
@@ -597,18 +490,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-post-meta a { color: var(--lm-muted); }
 .lm-post-meta a:hover { color: var(--lm-accent); }
 
-/* ═══ 正文：中文口径 18px / 1.75 ═══════════════════════════════════════
-   ★★★ 这里**故意偏离 skk.moe**（它是 16px / 1.5），理由来自 chinese-frontend：
-     · **行高 1.5 是英文标准**。英文一行有上伸部（b d h k l）和下伸部（g j p q y），
-       天然形成起伏；汉字全部落在同一方块内，整行是等高的墨带。
-       同样 1.5，英文正常，中文是"一堵灰墙"。
-     · **行宽按字算**：752px ÷ 16px = **47 个汉字/行**，超过 45 字读到行尾会丢行。
-       改成 18px 后 752 ÷ 18 ≈ **41.8 字**，落在 30–40 的邻域内。
-     · **18px 属"大字正文"档**（中文桌机正文 17–18 明显比 16 舒服）。
-   ★ 为什么改字号而不是收窄容器：收窄会在 752 的列里留 72px 右侧空隙，
-     整页看起来是"没对齐"；改字号不动骨架，视觉更整。
-   ★ 视觉上确实比 skk 松一点 —— 这是**给中文读者的**，不是抄错。
-     规格书 §17 记了这个偏离。 */
 .lm-body {
   font-size: 18px;
   line-height: 1.75;
@@ -616,7 +497,7 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   overflow-wrap: break-word;
 }
 .lm-body > *:first-child { margin-top: 0; }
-/* 段间距 ≥ 行距 × 0.8：18 × 1.75 = 31.5px 行距 → 段距至少 25px，取 28 */
+
 .lm-body p { margin: 0 0 28px; }
 .lm-body h2 {
   margin: 24px 0 12px;
@@ -641,12 +522,10 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-body ul, .lm-body ol { margin: 0 0 24px; padding-left: 1.5em; }
 .lm-body ul { list-style: disc; }
 .lm-body ol { list-style: decimal; }
-/* ★ li 原来写死 16px / 1.5，与正文（18 / 1.75）不一致 ——
-   一份列表里两种行高，读起来会"突然变挤"。改成继承正文。 */
+
 .lm-body li { margin: 0 0 8px; font-size: inherit; line-height: inherit; }
 .lm-body li::marker { color: var(--lm-faint); }
 
-/* 引用：padding 12 16 · border-left 8 · bg surface2（粗左边是它的标志） */
 .lm-body blockquote {
   margin: 0 0 24px;
   padding: 12px 16px;
@@ -656,8 +535,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 }
 .lm-body blockquote p:last-child { margin-bottom: 0; }
 
-/* 代码块：外层 radius 8 · padding 0；内层 padding 14 16 · fs 13×0.9
-   ★ 两层是故意的：以后加"标题栏/复制按钮"时能贴住顶边而不必负 margin。 */
 .lm-body pre {
   margin: 0 0 24px;
   padding: 0;
@@ -670,8 +547,7 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-body pre > code {
   display: block;
   padding: 14px 16px;
-  /* ★ 11.7px（13×0.9）是 skk 的值，但它那里几乎没有中文注释。
-     代码里的中文注释在 11.7px 下偏旁会糊 → 直接 13px（CN001 的下限）。 */
+  
   font-size: 13px;
   font-family: var(--lm-font-mono);
   text-autospace: no-autospace;
@@ -682,7 +558,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 }
 .lm-body pre > code::-webkit-scrollbar { display: none; }
 
-/* 行内代码：padding .05em .35em · radius 3.6px · fs .9em */
 .lm-body :not(pre) > code {
   padding: .05em .35em;
   border-radius: 3.6px;
@@ -697,7 +572,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-body figure { margin: 0 0 24px; }
 .lm-body figcaption { margin-top: 8px; font-size: 13px; color: var(--lm-muted); text-align: center; }
 
-/* 表格：外框 1px，单元格分隔线更淡 */
 .lm-body table {
   width: 100%;
   border-collapse: collapse;
@@ -715,7 +589,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-body a { color: var(--lm-accent); text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--lm-accent-soft); }
 .lm-body a:hover { text-decoration-color: currentColor; }
 
-/* 文章标签：12px · bg surface2 · radius 5 · padding 0 8 */
 .lm-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 32px; }
 .lm-tag {
   display: inline-flex;
@@ -730,11 +603,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 }
 .lm-tag:hover { color: var(--lm-accent); background: var(--lm-accent-soft); }
 
-/* ═══ 作者卡（文章末尾，2026-11-28）═════════════════════════════════════
-   照 skk 的「本文作者 / 发布于 / 更新于」三段式。
-   ★ 视觉上比正文轻：上方一条细分隔线、头像 32px、文字 13px。
-     它是"责任声明"不是"内容"，不该和正文抢注意力。
-   ────────────────────────────────────────────────────────────────────── */
 .lm-author {
   margin-top: 36px;
   padding-top: 20px;
@@ -761,10 +629,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-author-when time { font-family: var(--lm-font-mono); font-variant-numeric: tabular-nums; }
 .lm-author-bio { margin: 10px 0 0; font-size: 13px; line-height: 1.7; color: var(--lm-muted); }
 
-/* ═══ 上一篇 / 下一篇（2026-11-28）══════════════════════════════════════
-   两栏，各占一半；只有一侧时那一侧撑满（`:only-child`）。
-   ★ 不用卡片框：靠箭头 + hover 变主色表达可点，与整站一致。
-   ────────────────────────────────────────────────────────────────────── */
 .lm-pn {
   margin-top: 24px;
   display: grid;
@@ -797,54 +661,26 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   .lm-pn-next { text-align: left; }
 }
 
-/* ── 7. 侧栏（规格 §6.2）────────────────────────────────────────────── */
 .lm-sb { display: grid; gap: 28px 32px; align-content: start; }
 .lm-sb-box { min-width: 0; }
 .lm-sb-t {
   margin: 0 0 10px;
-  /* ★ 12 → 13：印的是「最近文章 / 分类」，汉字 13px 起 */
+  
   font-size: 13px;
   font-weight: 600;
-  /* ★ .04em → .02em：中文规格 0–0.02em 封顶。这个标签在中文站里印的是
-     「最近文章 / 分类」，是汉字不是全大写英文，加宽字距会散成一个个独立的字。 */
+  
   letter-spacing: .02em;
   color: var(--lm-faint);
   text-transform: uppercase;
 }
-/* ═══ 博主卡 ════════════════════════════════════════════════════════════
-   ★★★ 2026-11-28 第三次修正。老吕：「个人信息卡还是不行，
-   目标站的这个是**整个博客系统最出彩的地方**」。他说得对，我漏了最核心的一件事：
 
-       它是**一张白卡片**，浮在米白（#fbfaf8）的页面背景上。
-
-   实测（tmp/skk/aside-full.json）：
-
-     card   264×244 · padding **18px** · bg **#ffffff** · border **1px #e8e6e2**
-            · radius **10px** · shadow none
-     孩子   ① 头像行 226×44（flex gap 12）
-            ② 统计 226×58 · margin-top **14** · padding-top **14** · **border-top 1px**
-            ③ RSS  226×34 · margin-top **14**
-
-   为什么这一条最要紧：
-     · 米白底（--lm-bg #fbfaf8）与纯白（--lm-surface #fff）只差 3 个色阶，
-       单看颜色几乎分不出，但**加上 1px 边框和 10px 圆角**之后，
-       整块立刻"浮起来" —— 这是全站唯一一张卡片，所以它才是主角。
-     · 我前两版都做成"裸的一段内容"（无背景无边框无圆角无 padding），
-       信息全对、观感全错。**"盒子"本身就是设计**。
-
-   三个容易漏的细节：
-     · 名字和统计数字有 `letter-spacing: -0.16px`（汉字不加，这是给数字/拉丁的紧排）
-     · 统计区**上方有 1px 分隔线**，把"身份"和"数据"分成两段
-     · 统计区 padding-top 14 与 margin-top 14 是**两个不同的 14**
-       （margin 在边框外面，padding 在边框里面）—— 只写一个，间距会少 14px
-   ────────────────────────────────────────────────────────────────────── */
 .lm-sb-card {
   background: var(--lm-surface);
   border: 1px solid var(--lm-line);
   border-radius: 10px;
   padding: 18px;
 }
-/* 侧栏整体：第一块是卡片，第二块（最近文章/分类）跟着滚动 */
+
 .lm-sb-who {
   display: flex;
   align-items: flex-start;
@@ -869,9 +705,7 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   font-size: 16px;
   font-weight: 600;
   line-height: 1.45;
-  /* ★ -0.16px：skk 给名字和数字都加了紧排。16px × -0.01em ≈ -0.16px。
-     汉字本身不加字距是对的，但这里的"吕"是单个字，影响很小；
-     真正的意义是和统计数字保持同一套紧排口径。 */
+  
   letter-spacing: -.16px;
   color: var(--lm-fg);
 }
@@ -880,17 +714,13 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--lm-muted);
-  /* ★ 必须单行：skk 的签名是**一行**（150×19）。
-     我的文案「热爱分享，用文字记录生活与技术。」在 170px 里会折成两行，
-     头像行就从 44 变 61，卡片总高从 244 变 219 —— **整块高度就错了**。
-     单行 + 省略号，鼠标悬停看完整（title 里有全文）。 */
+  
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* 站点地址行（卡片最后一块）：左文字右箭头，1px 上边框 */
 .lm-sb-site {
   display: flex;
   align-items: center;
@@ -911,9 +741,6 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 .lm-sb-site-i { display: flex; align-items: center; width: 14px; height: 14px; }
 .lm-sb-site-i svg { width: 14px; height: 14px; display: block; }
 
-/* 统计：4 列等宽，每列"数字在上、标签在下"（像仪表盘）
-   ★ margin-top 14 在边框外、padding-top 14 在边框内 —— **两个 14 都要**，
-     只写一个间距会少 14px（实测卡片总高 244 才装得下）。 */
 .lm-sb-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -924,8 +751,7 @@ html:not(.light):not(.dark) [data-lm-icon="auto"] { display: block; }
 }
 .lm-sb-stat {
   display: block;
-  /* ★ padding 1px 上下：skk 实测每格 43px = 数字 23 + 单位 18 + 2。
-     我原来写 4px 0 → 49px，四格并排会比其他块高出一截。 */
+  
   padding: 1px 0;
   border-radius: 6px;
   text-decoration: none;
@@ -938,7 +764,7 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   font-size: 16px;
   font-weight: 600;
   line-height: 1.45;
-  /* 与名字同一套紧排（skk 实测 -0.16px） */
+  
   letter-spacing: -.16px;
   color: var(--lm-fg);
   font-variant-numeric: tabular-nums;
@@ -957,27 +783,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   text-overflow: ellipsis;
 }
 
-/* ═══ 订阅 RSS 按钮 ══════════════════════════════════════════════════════
-   ★★★ 2026-11-28 老吕：「RSS 图标字看不清」。查出来是三个问题叠在一起：
-
-   ① 深底深字：我写过 `.lm-aside a { color: inherit; }`（特异性 0,1,1），
-      比 `.lm-sb-btn`（0,1,0）高，把按钮的白色字压掉了，继承成 --lm-fg；
-      而背景也是 --lm-fg，于是文字和背景同色（实测都是 rgb(23,24,26)），整块隐形。
-      修法不是 !important，是提高特异性。
-
-   ② 样式整段丢失：上一轮替换博主卡那段 CSS 时，替换区间正好把 `.lm-sb-btn` 包进去了。
-      grep 验证过：文件里 0 处。页面上的按钮只剩浏览器默认样式。
-
-   ③ 【本条最隐蔽】注释里写了带斜杠星号的"注释字样"来解释上面两件事，
-      结果那对符号提前闭合了外层注释，剩下的文字变成 CSS 代码 → 语法错误
-      → 紧跟在后面的主规则被浏览器整条丢弃。
-      现象：hover 和 svg 两条规则在，`display:flex` 那条不见了，按钮塌成 69×19。
-      ⇒ 教训：CSS 注释里永远不要出现注释定界符本身，用书名号或引号代替。
-
-   skk 实测：226×34（满宽）· 13px/500 · 白字 + 主色蓝底 #2f6fed ·
-             radius 7 · gap 4 + 14×14 的 RSS 图标。
-   它用主色蓝而不是近黑：这是侧栏唯一的行动按钮，用主色才能在灰字堆里被找到。
-   ────────────────────────────────────────────────────────────────────── */
 .lm-aside .lm-sb-btn,
 .lm-drawer .lm-sb-btn {
   display: flex;
@@ -1000,16 +805,13 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
 }
 .lm-aside .lm-sb-btn:hover,
 .lm-drawer .lm-sb-btn:hover { opacity: .88; color: var(--lm-on-accent); }
-/* svg 必须继承按钮文字色（currentColor），别处给 svg 单独上色时也不会跑掉 */
+
 .lm-aside .lm-sb-btn svg,
 .lm-drawer .lm-sb-btn svg {
   width: 14px; height: 14px; flex: 0 0 14px;
   stroke: currentColor;
 }
 
-/* 侧栏第二块（最近文章 + 分类）：跟着滚动停住，与 skk 一致
-   ★ top 72 = 页头 57 + 15，正好在页头下沿留一条缝。
-   ★ 只在桌面生效（手机上 aside 整个被抽屉替代，sticky 没意义）。 */
 .lm-sb-follow {
   display: grid;
   gap: 28px;
@@ -1019,11 +821,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   .lm-sb-follow { position: sticky; top: 72px; }
 }
 
-/* 最近文章 / 分类列表
-   ★★ `.lm-main a{color:inherit}` 管不到侧栏（侧栏在 `.lm-aside` 里）→
-     侧栏的 `<a>` 拿的是**浏览器默认链接蓝 rgb(0,0,238)**。
-     颜色审计抓到的就是它。这里给 `.lm-aside a` 一条兜底，
-     具体类名再各自覆盖 —— 漏一层就是"页面上突兀的一块纯蓝"。 */
 .lm-aside a { color: inherit; text-decoration: none; }
 .lm-sb-list { display: grid; gap: 10px; }
 .lm-sb-i { display: block; text-decoration: none; color: var(--lm-fg2); }
@@ -1034,48 +831,17 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
 .lm-sb-i:hover .lm-sb-i-t { color: var(--lm-accent); }
 .lm-sb-i-d { font-size: 12px; color: var(--lm-faint); font-family: var(--lm-font-mono); margin-top: 2px; }
 
-/* 分类：名称 + 计数（右对齐的等宽数字） */
 .lm-sb-cat { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; font-size: 13px; color: var(--lm-fg2); text-decoration: none; }
 .lm-sb-cat:hover { color: var(--lm-accent); }
 .lm-sb-cat b { font-weight: 400; color: var(--lm-faint); font-family: var(--lm-font-mono); font-size: 12px; }
 
-/* ── 8. 归档 / 标签 / 搜索（同一套紧凑列表）──────────────────────────── */
-.lm-ph { margin: 0 0 24px; }                    /* page head */
+.lm-ph { margin: 0 0 24px; }                    
 .lm-ph h1 { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.4; letter-spacing: -.02em; color: var(--lm-fg); }
 .lm-ph p { margin: 6px 0 0; font-size: 13px; color: var(--lm-muted); }
 
-/* ★ 归档页头用小一号（2026-11-28）：skk 的归档页头是 **22px**
-   （它那里是 `<h2>归档</h2>` + 「104 篇文章 · 2018 – 2026」），
-   而标签/分类页头是 28px。归档页下马上就是年份 h2（也是 22px），
-   页头再用 28px 会和年份打架、层级错乱 —— 所以两处都 22。
-   副题 14px（我的全局是 13px 小字档，skk 归档副题是 14）。 */
 .lm-ph-sm h1 { font-size: 22px; line-height: 1.3; }
 .lm-ph-sm p { font-size: 14px; margin-top: 4px; color: var(--lm-fg2); }
 
-/* ═══ 归档：年份竖排左列 + 文章行右列 ═══════════════════════════════════
-   ★★★ 2026-11-28 第二轮修正。老吕第二次说「归档页还是不对」，我第一版
-   又判断错了形态 —— 以为"年份当标题在上、行在下"。
-
-   实际 skk 的 section 是 **grid 两列**（tmp/skk/archive-tree.json）：
-
-     section  grid: 84px 647.8px · gap 0 20px · padding 32px 0
-     ├ div(年份列) 84 宽：h2「2026」22/600 + div「5 篇」12 muted（上下 gap 8）
-     └ div(行容器) 648 宽：多个 a
-
-     a  grid: 42px 431.8px 142px · gap 0 16px · padding 8px 0
-     ├ time   42×18 · 12 muted
-     ├ span   标题 14 · fg2
-     └ span   缩略图容器 142×80 · **border 1px line · radius 6 · bg surface2**
-        └ img 140×78
-
-   要点（三条都是我第一版做错的）：
-     ① **年份在左侧一列**，与右侧文章行**并排**，不是上下；
-        所以一屏能同时看到年份和它下面那几年的所有条目。
-     ② **缩略图有描边框 + 6px 圆角 + 浅底**（不是 0 圆角裸图）。
-        那个框是"图片占位"的视觉语言，缺了就像一张散图飘在行里。
-     ③ section 有 **padding 32px 0** —— 年份段之间有 32px 的呼吸，
-        不是靠 margin 堆出来的。
-   ────────────────────────────────────────────────────────────────────── */
 .lm-year {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);
@@ -1083,7 +849,7 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   padding: 32px 0;
   margin: 0;
 }
-/* 年份列：年份上、篇数下（gap 8px） */
+
 .lm-year-h {
   display: block;
   margin: 0;
@@ -1092,7 +858,7 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
 }
 .lm-year-h h2 {
   margin: 0;
-  /* 系统字体，不是 mono —— 年份是标题，不是数字列 */
+  
   font-family: inherit;
   font-size: 22px;
   font-weight: 600;
@@ -1107,10 +873,8 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   color: var(--lm-muted);
 }
 
-/* 行容器（右列） */
 .lm-rows { min-width: 0; }
 
-/* 行：42 / 1fr / 142 三列 */
 .lm-arow {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) 142px;
@@ -1135,7 +899,7 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   color: var(--lm-fg2);
   overflow-wrap: break-word;
 }
-/* 缩略图：**142×80 的框**（1px line + 6px 圆角 + 浅底），图 140×78 撑满 */
+
 .lm-arow-thumb {
   display: block;
   width: 142px;
@@ -1152,10 +916,9 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   object-fit: cover;
   border-radius: 0;
 }
-/* 无缩略图：收掉第三列，否则右侧留 142px 空洞 */
+
 .lm-arow.no-thumb { grid-template-columns: 42px minmax(0, 1fr); }
 
-/* 归档页头：h2 22/600 可见（h1 视觉隐藏），副题 13 muted mt 4 */
 .lm-arch-ph { padding: 0 0 14px; }
 .lm-arch-ph h2 {
   margin: 0;
@@ -1171,7 +934,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   color: var(--lm-muted);
 }
 
-/* 窄屏：年份列收成上方一行（84px 列在 390 视口里把行挤压得只剩 250px） */
 @media (max-width: 700px) {
   .lm-year { grid-template-columns: 1fr; gap: 8px; padding: 24px 0; }
   .lm-year-h { display: flex; align-items: baseline; gap: 8px; }
@@ -1181,11 +943,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   .lm-arow.no-thumb { grid-template-columns: 42px minmax(0, 1fr); }
 }
 
-/* 标签/分类索引 —— skk 实测是**白底卡片**，不是浅底 chip：
-     每项 101×30 · padding 0 10px · **radius 7px** · **bg #ffffff** ·
-     border 1px line · font-size 13px · 名称 + 计数（计数 muted）
-   ★ 上一版用 surface2 浅底、radius 6、无边框 —— 纸感全丢了，
-     在 #fbfaf8 底上几乎看不出是"可点的块"。 */
 .lm-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
 .lm-cloud a {
   display: inline-flex; align-items: center; gap: 7px;
@@ -1206,22 +963,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   font-variant-numeric: tabular-nums;
 }
 
-/* ═══ 排序切换（分段控件）══════════════════════════════════════════════
-   老吕：「TAG 默认按数量，但可以切换按名称，这个小功能不错，正式加入我们 TAG 功能。
-          有 TAG 的地方都要有这个切换按钮。这个主题的样式参考目标站。」
-
-   skk 实测（tmp/skk/tags-sort.json）：
-     组容器  123×30 · flex · gap 2px · padding 2px · 白底 · radius 7 · 1px line
-     按钮    58×24 · font-size **12.5px** · radius 5 · padding 0 10px
-     选中    color fg(#17181a) · bg surface2(#f2f1ee)
-     未选    color muted · bg 透明
-
-   ★ 形态选择：用 `<a href="?sort=name">` 而不是 `<button>`。
-     · skk 是 button + aria-pressed（客户端切换）
-     · 本站铁律：**内容必须服务端渲染，无 JS 也要能用** —— 用链接，
-       服务端读 query 排序，禁用 JS 也能切、URL 还能分享给朋友
-     · 当前态用 `aria-current="true"`（链接的语义），不是 aria-pressed
-   ────────────────────────────────────────────────────────────────────── */
 .lm-sort {
   display: inline-flex;
   align-items: center;
@@ -1239,8 +980,7 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   height: 24px;
   padding: 0 10px;
   border-radius: 5px;
-  /* 12.5px 是 skk 的值。中文 12.5 略低于 13 的下限，但这两个标签只有 3 个字、
-       且是"可点控件"不是正文，观感上 skk 这个尺寸是对的，跟。 */
+  
   font-size: 12.5px;
   line-height: 1;
   color: var(--lm-muted);
@@ -1255,7 +995,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   background: var(--lm-surface2);
 }
 
-/* 带排序条的页头：标题在左、切换在右（skk 是 flex + space-between + 底部 14px 留白） */
 .lm-ph-head {
   display: flex;
   align-items: flex-end;
@@ -1265,30 +1004,14 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   margin-bottom: 16px;
 }
 .lm-ph-head .lm-ph { margin: 0; }
-/* 窄屏：切换条换到标题下面，别挤压标题 */
+
 @media (max-width: 560px) {
   .lm-ph-head { flex-direction: column; align-items: stretch; gap: 10px; }
   .lm-ph-head .lm-sort { align-self: flex-start; }
 }
 
-/* 搜索结果：复用 .lm-item，但缩略图更小 */
 .lm-empty { padding: 48px 0; text-align: center; color: var(--lm-muted); font-size: 14px; }
 
-/* ── 9. 页脚 ─────────────────────────────────────────────────────────────
-   ★★★ 2026-11-27 重做。原来只覆盖了 `.sh-ft { background }` 和 `-bot` 的几行，
-      漏掉了 `.sh-ft-in` 上那句 `color: rgba(255,255,255,.82)` ——
-      于是页脚链接是**纯白字压在 #fbfaf8 浅底上**，等于看不见。
-      颜色审计一跑就露出来了：`rgb(255,255,255)` ×7 全在页脚。
-
-   skk 的页脚实测：高 60px、一行、居中、上下 1px line、没有品牌块、没有多列。
-   本站的 `footer.style=minimal` 正好是这个形态，所以这里只改配色与排布。
-
-   ★ 覆盖清单（shell.css 里所有带白色的地方，逐条压掉）：
-     .sh-ft-in 的 color / .sh-ft-links a 的白字+白下划线 /
-     .sh-ft-ch 的白字与白半透明线 / .sh-ft-bot a 的白字 /
-     .sh-ft-name 的白字 / .sh-ft-col h5 的白字
-   ★ 一条都不许漏：漏一条就是"页面上有一段看不见的字"。
-   ──────────────────────────────────────────────────────────────────────── */
 .sh-ft {
   margin-top: 0;
   padding: 0;
@@ -1299,7 +1022,7 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
 .sh-ft-in {
   max-width: var(--lm-wrap);
   margin: 0 auto;
-  /* 24px 上下：skk 页脚 60px 高 = 18 + 内容 23 + 19，这里取整到 20/20 */
+  
   padding: 20px var(--lm-pad-x);
   font-size: 13px;
   line-height: 1.65;
@@ -1307,8 +1030,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
 }
 .sh-ft-min .sh-ft-in { padding: 20px var(--lm-pad-x); }
 
-/* 页脚链接：fg2 色，无下划线，hover 才上主色。
-   ★ 与 skk 一致 —— 它的页脚链接就是继承正文色，不做下划线。 */
 .sh-ft-links {
   margin: 0;
   gap: 8px 18px;
@@ -1323,17 +1044,13 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
 }
 .sh-ft-links a:hover { color: var(--lm-accent); border-bottom: 0; }
 
-/* 品牌/副题/栏标题（默认页脚才有，留墨不用，但别的调用方可能传 —— 一并压成浅色系） */
 .sh-ft-name { color: var(--lm-fg); font-size: 14px; }
 .sh-ft-sub { color: var(--lm-faint); }
 .sh-ft-intro { color: var(--lm-muted); max-width: 30em; }
 .sh-ft-col h5 { color: var(--lm-fg2); }
 
-/* 「其他频道」那一块：本站不要（学茶网是独立站，理由同顶栏 site.show_channels）。
-   ★ 用 CSS 隐藏而不是删 opt：万一以后有站要留着，配置一开就回来。 */
 .sh-ft-ch { display: none; }
 
-/* 版权行：一行居中 60px，与 skk 实测一致 */
 .sh-ft-bot {
   margin: 0;
   padding: 0;
@@ -1346,10 +1063,7 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   font-size: 13px;
   color: var(--lm-muted);
 }
-/* ★ 这一行是颜色审计剩下的最后一处违规：shell.css 给 `.sh-ft-bot` 加了
-   `border-top: 1px solid rgba(255,255,255,.18)`（深色页脚的分隔线）。
-   浅色页脚上它是一条**几乎看不见的白线**，但仍然是"不属于色板"的颜色 ——
-   而且它确实存在（审计数的是计算值，不是肉眼）。清成 0。 */
+
 .sh-ft-min .sh-ft-bot { margin-top: 12px; padding-top: 0; border-top: 0; }
 .sh-ft-bot a {
   color: var(--lm-muted);
@@ -1359,29 +1073,19 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
 .sh-ft-bot a:hover { color: var(--lm-accent); border-bottom: 0; }
 .sh-ft-note { color: var(--lm-faint); margin-left: 0; font-size: 12px; }
 
-/* 配色切换器：liumo 下 layout.js 已经不传它（noPalette），
-   这里再兜一层 —— 万一配置改回来了，也不让它破坏配色体系。 */
 .pl-pick { display: none !important; }
 
-/* ── 10. 响应式（规格 §8）───────────────────────────────────────────── */
-/* ≤1180：容器留白收紧，主列跟着收 */
 @media (max-width: 1180px) {
   :root { --lm-pad-x: 20px; }
 }
 
-/* ≤1080：侧栏收起（skk 在窄屏把 aside 变抽屉）；主列吃满容器 */
 @media (max-width: 1080px) {
   .lm-wrap { gap: 0; }
   .lm-main { width: 100%; flex: 1 1 auto; }
   .lm-aside { display: none; }
-  /* 收起侧栏时把它的内容搬到抽屉里 —— 由 views.js 同时输出两份 DOM，
-     桌面显示 aside、手机显示 drawer。
-     ★ 显隐规则写在文件末尾（§16），这里不写 —— 曾经 §11 的默认值
-       `display:none` 排在媒体查询之后，把 `display:block` 反向盖掉，
-       结果手机上 `aside` 没了、抽屉也没出来，侧栏内容整个消失。 */
+  
 }
 
-/* ≤900：页头导航收进三横菜单（与本站其它主题同一断点） */
 @media (max-width: 900px) {
   :root { --lm-pad-x: 16px; --lm-pad-y: 24px; }
   .sh-site-nav { display: none; }
@@ -1391,7 +1095,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   .sh-name { font-size: 15px; }
 }
 
-/* ≤700：移动端条目隐藏封面（规格 §8：358px 里再塞图就把标题挤没了） */
 @media (max-width: 700px) {
   .lm-item { gap: 0; }
   .lm-thumb { display: none; }
@@ -1405,14 +1108,12 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   .lm-arow img { display: none; }
 }
 
-/* ── 11. 抽屉（移动端侧栏内容）—— 样式在这里，显隐见 §16 ──────────── */
 .lm-drawer {
   margin-top: 32px;
   padding-top: 24px;
   border-top: 1px solid var(--lm-line);
 }
 
-/* ── 12. 打印：去掉页头页脚与侧栏，只留正文 ────────────────────────── */
 @media print {
   .sh-hd, .sh-ft, .lm-aside, .lm-pager, .lm-tags, .lm-app { display: none !important; }
   .lm-wrap { display: block; padding: 0; max-width: none; }
@@ -1420,16 +1121,6 @@ a.lm-sb-stat:hover { background: var(--lm-surface2); }
   body { background: #fff; color: #000; }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   13. 中和 layout.js 的外层包裹
-   ----------------------------------------------------------------------------
-   `page()` 的结构写死在共用文件里：`<div class="wrap"><main class="main">body</main></div>`。
-   留墨的骨架在 body 内部自己输出（`.lm-wrap > .lm-main + .lm-aside`），
-   所以这两层只该当"透明包裹"，不能带宽度和 padding ——
-   否则会出现 1600 容器里套 1120 容器、双重 padding。
-   ★ 用 `body .wrap` 提高特异性：theme.css 在 tokens/blocks/shell 之后加载，
-     但 `.wrap` 在 laolv 的 theme.css 里也可能有定义，多一层 `body` 更稳。
-   ────────────────────────────────────────────────────────────────────────── */
 body .wrap {
   max-width: none;
   width: auto;
@@ -1445,17 +1136,6 @@ body .main {
   display: block;
 }
 
-/* ═══ 14. 搜索页（按 skk 逐项对齐，2026-11-28）═════════════════════════
-   skk 实测：input 686×46 · 15px · padding 0 16px 0 40px · bg #fff ·
-             border **1px 主色** · radius **9** · shadow **0 0 0 3px 主色10%**
-             button 58×46 · 13/500 · bg **#17181a** · color #fbfaf8 · radius 9
-             form flex · gap 8 · margin-top 16
-   ★ 输入框是**主色边框 + 主色光晕**（不是灰边框）—— 这是整页的视觉焦点。
-     我原来是灰边框 + 6 圆角 + 12 内边距 + 38 高，分量差一整档。
-   ★ 高度 46：大号输入框，光标和字都有余地。38 高在中文里显局促。
-   ★ 按钮用近黑而不是主色蓝：搜索是"提交动作"，用最重的黑；
-     订阅是"行动号召"，用主色蓝。两者语义不同，不能都上蓝。
-   ────────────────────────────────────────────────────────────────────── */
 .lm-se {
   display: flex;
   gap: 8px;
@@ -1471,7 +1151,7 @@ body .main {
   width: 100%;
   height: 46px;
   box-sizing: border-box;
-  /* 左侧 40px：给搜索图标让位（图标 16 宽 + 左 16 = 32，留 8 余量） */
+  
   padding: 0 16px 0 40px;
   font-size: 15px;
   font-family: inherit;
@@ -1484,12 +1164,12 @@ body .main {
   transition: border-color .15s, box-shadow .15s;
 }
 .lm-se input::placeholder { color: var(--lm-faint); }
-/* 聚焦（以及 autofocus 的初始态）才上主色边框 + 光晕 —— 否则整页太吵 */
+
 .lm-se input:focus {
   border-color: var(--lm-accent);
   box-shadow: 0 0 0 3px var(--lm-accent-soft);
 }
-/* 图标：绝对定位在输入框左内边距里 */
+
 .lm-se-ic {
   position: absolute;
   left: 16px;
@@ -1521,18 +1201,10 @@ body .main {
 }
 .lm-se button:hover { opacity: .88; }
 
-/* ★★★ 移动端把输入框提到 16px（2026-11-28）。
-   skk 用 **15px**，桌面完全没问题。但 **iOS Safari 对 <16px 的输入框会在聚焦时
-   自动放大整个页面**，而且用户缩不回去 —— 这是中文站最高频的 bug
-   （`chinese-frontend` CN013 判 FAIL）。
-   ⇒ 桌面守 15（对齐目标站），移动端 16（守 iOS 底线）。
-     这类"对齐与可用性冲突"一律：**对齐桌面、守住移动端**，并在规格书 §20 记录。
-   ★ 16px 在 390 视口里反而更好读，不是妥协。 */
 @media (max-width: 900px) {
   .lm-se input { font-size: 16px; }
 }
 
-/* 说明区：两段 13px 正文 + 内联链接（常驻下划线，静止态就看得出能点） */
 .lm-se-tips { margin-top: 20px; }
 .lm-se-tips p { margin: 0 0 8px; font-size: 13px; line-height: 1.7; color: var(--lm-muted); }
 .lm-se-tips a {
@@ -1543,26 +1215,9 @@ body .main {
 }
 .lm-se-tips a:hover { text-decoration-color: currentColor; }
 
-/* 标签云区 */
 .lm-se-tags { margin-top: 24px; }
 .lm-se-sub { margin: 0 0 10px; font-size: 13px; line-height: 1.6; color: var(--lm-muted); }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   15. 评论区（对齐 skk 的设计语言）
-   ----------------------------------------------------------------------------
-   ★★★ 先说清一件事：**skk 自己没有评论设计**。
-      它挂的是 Disqus（DisqusJS 基础模式），实测页面里是
-      `section#comments` + `Powered by Disqus & DisqusJS`，而且它自己在页面里提示
-      「你可能无法访问 Disqus，已启用评论基础模式」。
-      所以"一一对齐"能做的是：**容器与分隔照它的实测值，条目用整站同一套视觉语言**
-      （细线分隔、12px muted 元信息、无卡片框、无重阴影）。
-
-   skk 容器实测：margin-top **32** · padding-top **32** · border-top **1px line**
-   （我上一版写 40/24，两项都不对）
-
-   ★ 结构仍是本站 `lib/comments` 生成的 `.cm-*`：评论涉及登录态、投票、分页、
-     防重复提交，重写等于重踩一遍坑。这里只**换皮**，不改结构。
-   ────────────────────────────────────────────────────────────────────────── */
 .lm-cm {
   margin-top: 32px;
   padding-top: 32px;
@@ -1570,8 +1225,6 @@ body .main {
 }
 .lm-cm .comments-area { margin-top: 0; padding-top: 0; border-top: 0; }
 
-/* 标题：12px 大写小标签（与侧栏 `.lm-sb-t` 同一级），不是 17px 大标题 ——
-   评论区在文章末尾，不该比正文标题更抢眼 */
 .lm-cm .cm-title {
   margin: 0 0 16px;
   font-size: 14px;
@@ -1580,12 +1233,10 @@ body .main {
 }
 .lm-cm .cm-count { font-size: 13px; font-weight: 400; color: var(--lm-faint); font-variant-numeric: tabular-nums; }
 
-/* 评论条目：无卡片、无圆角、只用一条细线分隔（skk/Disqus 基础模式就是这样） */
 .lm-cm .cm-item { display: flex; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--lm-line); }
 .lm-cm .cm-item:first-of-type { margin-top: 0; }
 .lm-cm .cm-item.cm-top { margin-top: 0; }
 
-/* 头像：32px 圆（列表页头像是 36，评论区小一号更适合"辅助信息"的层级） */
 .lm-cm .cm-av {
   flex: 0 0 auto;
   width: 32px; height: 32px;
@@ -1596,7 +1247,6 @@ body .main {
   font-size: 13px; font-weight: 600;
 }
 
-/* 元信息行：12px mono 时间（与列表条目同一口径） */
 .lm-cm .cm-who {
   display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
   margin-bottom: 4px;
@@ -1607,10 +1257,8 @@ body .main {
 .lm-cm .cm-who b { font-size: 13px; font-weight: 600; color: var(--lm-fg); }
 .lm-cm .cm-who time { font-family: var(--lm-font-mono); font-variant-numeric: tabular-nums; }
 
-/* 正文：13px / 1.7，比文章正文（16px）小一档 —— 这是"评论不是正文"的层级表达 */
 .lm-cm .cm-text { font-size: 13px; line-height: 1.7; color: var(--lm-fg2); overflow-wrap: break-word; }
 
-/* 引用块：细左线 + 浅底，与文章 blockquote 同一语言但更轻（不抢主体） */
 .lm-cm .cm-quote {
   margin: 0 0 6px;
   padding: 6px 10px;
@@ -1621,7 +1269,6 @@ body .main {
   color: var(--lm-muted);
 }
 
-/* 动作条：12px muted，hover 才变主色。不做胶囊底色 —— 那是 laolv 的语言 */
 .lm-cm .cm-acts { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-top: 6px; }
 .lm-cm .cm-act {
   display: inline-flex; align-items: center; gap: 3px;
@@ -1629,7 +1276,7 @@ body .main {
   border: 0; border-radius: 5px;
   background: none;
   color: var(--lm-muted);
-  /* ★ 12 → 13：印的是「回复 / 点赞」，汉字 13px 起 */
+  
   font: inherit; font-size: 13px; line-height: 1.5;
   cursor: pointer;
   transition: background .15s, color .15s;
@@ -1638,7 +1285,6 @@ body .main {
 .lm-cm .cm-act.on { color: var(--lm-accent); font-weight: 600; }
 .lm-cm .cm-act i { font-style: normal; font-variant-numeric: tabular-nums; }
 
-/* 表单：输入框白底 + 1px line + 6px 圆角（与 .lm-search 同一套） */
 .lm-cm .cm-form { margin-top: 16px; }
 .lm-cm .cm-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
 .lm-cm .cm-form textarea {
@@ -1649,7 +1295,7 @@ body .main {
   background: var(--lm-surface);
   color: var(--lm-fg);
   font-family: inherit;
-  /* 16px 起：低于这个值 iOS 聚焦会放大整页 */
+  
   font-size: 16px;
   line-height: 1.5;
   outline: none;
@@ -1667,7 +1313,6 @@ body .main {
   font: inherit; font-size: 16px;
 }
 
-/* 提交按钮：实心（bg fg + color bg），与页脚/搜索按钮同一套 */
 .lm-cm .cm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 10px; }
 .lm-cm .cm-hint { font-size: 13px; color: var(--lm-faint); margin-right: auto; }
 .lm-cm .cm-btn {
@@ -1680,11 +1325,6 @@ body .main {
 }
 .lm-cm .cm-btn:hover { opacity: .88; }
 
-/* 蜜罐：必须真的看不见（这一条在 teabook 上栽过，评论区最上面一个空框） */
-/* ★★ 蜜罐：`padding` 和 `border` 也必须清 0。
-   只写 `width:1px` 时，`.cm-form input` 的 `padding: 9px 12px` 会把它撑成
-   **26px 宽**（12+1+12+1）—— 闸门实测抓到的就是 26。
-   它虽然已经移出屏幕，但"尺寸不对"说明这条规则没有真正压过下面那条。 */
 .lm-cm .cm-hp {
   position: absolute !important;
   left: -9999px !important;
@@ -1697,19 +1337,15 @@ body .main {
   opacity: 0;
   pointer-events: none;
 }
-/* 投票表单不参与布局 */
+
 .lm-cm .cm-vote { display: contents; }
 
-/* 未登录提示 / 空状态 */
 .lm-cm .cm-login, .lm-cm .cm-empty { font-size: 13px; color: var(--lm-muted); }
 .lm-cm .cm-login a { color: var(--lm-accent); }
 
-/* 徽章 / 楼层 / 提及 */
 .lm-cm .cm-mod {
   display: inline-flex; align-items: center;
-  /* ★ 11px → 12px：这个徽章里印的是中文「楼主 / 管理」，汉字在 11px 下
-     偏旁不可辨（chinese-frontend CN001 的 FAIL 档）。英文标签 11px 尚可，
-     含汉字就必须 12px 起。 */
+  
   height: 17px; padding: 0 5px;
   border-radius: 4px; background: var(--lm-fg); color: var(--lm-bg);
   font-size: 12px; font-weight: 700; letter-spacing: .02em; line-height: 1;
@@ -1718,7 +1354,7 @@ body .main {
   display: inline-flex; align-items: center;
   height: 19px; padding: 0 6px;
   border-radius: 999px; background: var(--lm-surface2);
-  /* 12px：这个胶囊里是浏览器名，可能是中文（如「微信内置」） */
+  
   font-size: 12px; color: var(--lm-muted);
 }
 .lm-cm .cm-os { font-size: 12px; color: var(--lm-faint); }
@@ -1732,59 +1368,23 @@ body .main {
 .lm-cm .cm-to em { font-style: normal; color: var(--lm-fg2); }
 .lm-cm .cm-mention { color: var(--lm-accent); font-weight: 600; }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   16. 抽屉显隐（唯一真相，必须在文件末尾）
-   ----------------------------------------------------------------------------
-   ★ 为什么单独放最后：`.lm-drawer` 的默认值和媒体查询分居两节时，
-     文件末尾的那条 `display:none` 会赢（同特异性、靠后生效）——
-     于是 1080 以下的 `display:block` 被反向盖掉，手机上侧栏内容整个消失。
-     这类"两个都写了、位置决定谁赢"的错，只能靠**放一处**避免。
-   ────────────────────────────────────────────────────────────────────────── */
 .lm-drawer { display: none; }
 @media (max-width: 1080px) {
   .lm-drawer { display: block; }
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   用户中心（/user 及其 9 个子页，2026-11-28）
-   ----------------------------------------------------------------------------
-   老吕：「主题都应该有自己风格的用户中心，前面那款也要对齐。」
-
-   ★★★ 为什么必须新写这一整段：
-     `.uc-*` 那 40 多个类**原来只写在 laolv/theme.css** 里。换到留墨后
-     那个文件根本不加载 → 用户中心**整页裸奔**。实测（登录态真实页面）：
-       .uc-wrap   display 从 grid 变 block、宽 1440 顶到视口边、padding 0
-       .uc-av     9×18（没有尺寸，首字当行内文字）
-       .uc-nav-i  color 是浏览器默认链接蓝 rgb(0, 0, 238)
-       .uc-stat / .uc-blk  无边框无背景，四块内容糊在一起
-     这类"换主题就裸奔"的问题**页面不报错**，只有量计算值才看得见。
-
-   ★★ 留墨的语言（与全站一致，不是把 laolv 的卡片改个色）：
-     · **不用卡片**：靠留白 + 1px 细线分区。laolv 那边是 box + 阴影，
-       照抄过来会让留墨变成"另一个 laolv"。
-     · 统计是 **4 格数字**（数字 16/600 在上、单位 12 muted 在下），
-       与侧栏博主卡 `.lm-sb-stat` **同一口径** —— 这是留墨的识别特征，改不得。
-     · 按钮**实心反白**（bg fg + color bg），与搜索按钮 `.lm-se button` 同一套。
-     · 元信息 13px、列表正文 13px / 1.7（"工具页不是文章页，整体小一档"）。
-     · 容器 1120 / 主列 752 —— 与全站骨架一致，不是 1600。
-
-   ★ 断点用 **900**（与留墨全局一致），不是 laolv 的 860。
-   ══════════════════════════════════════════════════════════════════════════ */
-
 .uc-wrap {
   max-width: var(--lm-wrap);
   margin: 0 auto;
-  /* 上 32：页头两行（--hd-all）之后要有呼吸；下 56：别让页脚贴着最后一行 */
+  
   padding: 32px var(--lm-pad-x) 56px;
   display: grid;
-  /* 200：9 个中文导航项，最长的「通知（未读）」在 13px 下 6 字 ≈ 78px，
-     200 减去 padding 与左侧色条还剩 170 —— 够，且比 264 更像工具页 */
+  
   grid-template-columns: 200px minmax(0, 1fr);
   gap: 40px;
   align-items: start;
 }
 
-/* ── 左栏：无外框，靠间距分段 ─────────────────────────────────────────── */
 .uc-side {
   position: sticky;
   top: calc(var(--hd-all, 95px) + 16px);
@@ -1794,7 +1394,6 @@ body .main {
   min-width: 0;
 }
 
-/* 身份块：头像 44（与博主卡同尺寸）+ 名字 16/600 + 角色 12 muted */
 .uc-card-who {
   display: flex;
   align-items: center;
@@ -1808,7 +1407,7 @@ body .main {
   border-radius: 50%;
   object-fit: cover;
 }
-/* 无头像时用昵称首字 + 散列色相（同一人每次颜色一致，不依赖外部服务） */
+
 .uc-av-t {
   display: inline-flex;
   align-items: center;
@@ -1831,7 +1430,7 @@ body .main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 角色：不是高饱和胶囊（laolv 那样），而是 surface2 浅底 + muted 字 —— 留墨的语调 */
+
 .uc-role {
   align-self: flex-start;
   padding: 0 6px;
@@ -1843,8 +1442,6 @@ body .main {
   line-height: 1.7;
 }
 
-/* 导航：竖排、无外框；当前项靠 2px 左侧色条 + 主色 + 加粗
-   ★ 四项信号（色条 / 色 / 字重）任缺一个都还是"看不出在哪"。 */
 .uc-nav {
   display: flex;
   flex-direction: column;
@@ -1868,7 +1465,7 @@ body .main {
   border-left-color: var(--lm-accent);
   font-weight: 600;
 }
-/* 未读徽章：主色小圆数字。不用红——留墨全站只有 accent 一个强调色 */
+
 .uc-nb {
   margin-left: auto;
   font-style: normal;
@@ -1901,14 +1498,13 @@ body .main {
   transition: color .15s;
 }
 .uc-back:hover { color: var(--lm-accent); }
-/* 退出：静止态就带下划线（老吕硬规范：可点必须在静止态看得出来） */
+
 .uc-side-foot a:last-child {
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-color: var(--lm-line2);
 }
 
-/* ── 右栏：主列 752（不是 820 —— 跟留墨正文列同宽）──────────────────── */
 .uc-main { min-width: 0; max-width: 752px; }
 .uc-h1 {
   margin: 0 0 20px;
@@ -1931,7 +1527,6 @@ body .main {
 .uc-mail { margin: 0 0 3px; font-size: 14px; line-height: 1.6; color: var(--lm-fg2); }
 .uc-meta { margin: 0; font-size: 13px; line-height: 1.6; color: var(--lm-muted); }
 
-/* 提示条：浅底 + 同色细边，不用高饱和色块 */
 .uc-flash {
   margin: 0 0 18px;
   padding: 10px 13px;
@@ -1945,8 +1540,6 @@ body .main {
 .uc-flash.ok  { background: #f2f8f4; border-color: #cfe6d8; color: #1c6b3a; }
 .uc-flash.err { background: #fdf3f2; border-color: #f0d2cd; color: #9c2c22; }
 
-/* 统计：4 格数字，与侧栏博主卡同一口径
-   ★ 上方 1px 线 + padding-top 14：把"身份"和"数据"分成两段（博主卡也是这样） */
 .uc-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
@@ -1977,7 +1570,6 @@ body .main {
 }
 a.uc-stat:hover b { color: var(--lm-accent); }
 
-/* 内容块：无卡片，只有顶部一条细线（与评论区 .lm-cm 的处理一样） */
 .uc-blk {
   margin: 28px 0 0;
   padding: 24px 0 0;
@@ -1991,7 +1583,6 @@ a.uc-stat:hover b { color: var(--lm-accent); }
   color: var(--lm-muted);
 }
 
-/* ── 表单：白底 + 1px line + 6 圆角 + 16px（iOS 不放大）────────────── */
 .uc-form {
   display: flex;
   flex-direction: column;
@@ -2028,7 +1619,6 @@ a.uc-stat:hover b { color: var(--lm-accent); }
 .uc-form textarea { resize: vertical; min-height: 92px; }
 .uc-act { margin-top: 6px; }
 
-/* 按钮：实心反白（与搜索按钮同款），次要用描边 */
 .uc-btn {
   align-self: flex-start;
   height: 36px;
@@ -2055,7 +1645,6 @@ a.uc-stat:hover b { color: var(--lm-accent); }
 }
 .uc-btn.ghost:hover { border-color: var(--lm-line2); color: var(--lm-fg); opacity: 1; }
 
-/* ── 列表（收藏 / 通知 / 我的评论 / 私信共用）──────────────────────── */
 .uc-list { list-style: none; margin: 0; padding: 0; }
 .uc-item {
   padding: 14px 0;
@@ -2096,7 +1685,7 @@ a.uc-stat:hover b { color: var(--lm-accent); }
 }
 .uc-item-m.top { margin-bottom: 5px; }
 .uc-item-m.top b { font-size: 13px; font-weight: 600; color: var(--lm-fg2); }
-/* 未读：左侧竖条 + 极浅底（不用整块高亮） */
+
 .uc-item.unread {
   margin: 0 -12px;
   padding: 14px 12px;
@@ -2134,7 +1723,6 @@ a.uc-stat:hover b { color: var(--lm-accent); }
   color: var(--lm-muted);
 }
 
-/* ── 笔记 ─────────────────────────────────────────────────────────── */
 .uc-group { margin-bottom: 28px; }
 .uc-group-h {
   margin: 0 0 10px;
@@ -2147,9 +1735,7 @@ a.uc-stat:hover b { color: var(--lm-accent); }
 .uc-group-h a { color: var(--lm-fg); text-decoration: none; }
 .uc-group-h a:hover { color: var(--lm-accent); }
 .uc-mark { margin: 0 0 14px; }
-/* 划线：颜色由 inline --mc 给（用户选的颜色）
-   ★ 不用 color-mix()：老 Safari/部分国产内核不支持，会整条失效变成无色块。
-     改成"填原色 + inset 白影压淡"，效果等价且到处都能跑。 */
+
 .uc-quote {
   margin: 0 0 6px;
   padding: 7px 11px;
@@ -2169,10 +1755,6 @@ a.uc-stat:hover b { color: var(--lm-accent); }
 }
 .uc-ann p { margin: 0 0 3px; font-size: 13px; line-height: 1.75; color: var(--lm-fg2); }
 
-/* 通知来源标签（2026-11-28）：合并博客与论坛两套通知后必须标明来源，
-   否则两条"有人回复了你"分不清是文章评论还是帖子回复。
-   ★ 不用彩色胶囊：留墨全站只有 accent 一个强调色，
-     博客用 accent-soft、论坛用 surface2 —— 靠底色深浅区分，不新增颜色。 */
 .uc-src {
   display: inline-flex;
   align-items: center;
@@ -2186,7 +1768,6 @@ a.uc-stat:hover b { color: var(--lm-accent); }
 }
 .uc-src-bbs { background: var(--lm-surface2); color: var(--lm-muted); }
 
-/* ── 通知条与状态胶囊 ──────────────────────────────────────────────── */
 .uc-notif-bar {
   display: flex;
   align-items: center;
@@ -2195,7 +1776,7 @@ a.uc-stat:hover b { color: var(--lm-accent); }
   margin-bottom: 12px;
 }
 .uc-notif-bar .uc-hint { margin: 0; }
-/* 状态：12px（里面是「已通过/待审核/垃圾」汉字，低于 12 偏旁会糊） */
+
 .uc-st {
   padding: 0 6px;
   border-radius: 4px;
@@ -2208,7 +1789,6 @@ a.uc-stat:hover b { color: var(--lm-accent); }
 .uc-st.spam     { background: var(--lm-surface2); color: var(--lm-muted); }
 .uc-st.seg      { background: var(--lm-accent-soft); color: var(--lm-accent); }
 
-/* ── 窄屏（≤900，与留墨全局一致）：左栏收到上方，导航横排可滚 ───────── */
 @media (max-width: 900px) {
   .uc-wrap {
     grid-template-columns: minmax(0, 1fr);
@@ -2220,7 +1800,7 @@ a.uc-stat:hover b { color: var(--lm-accent); }
   .uc-nav {
     flex-direction: row;
     overflow-x: auto;
-    /* 无可见滚动条但还能滚（三写齐全） */
+    
     scrollbar-width: none;
     -ms-overflow-style: none;
     border-bottom: 1px solid var(--lm-line);

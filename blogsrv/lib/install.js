@@ -11,14 +11,14 @@ function needed() {
     const mods = A.getOption('admin.modules');
     if (name || mods) return false;
   } catch (e) {
-    return true;      // options 表都读不了 = 全新库
+    return true;      
   }
 
   try {
     const n = D.open().prepare("SELECT COUNT(*) c FROM contents WHERE status='publish'").get().c;
     return n === 0;
   } catch (e) {
-    return true;      // contents 表不存在 = 全新库
+    return true;      
   }
 }
 
@@ -27,13 +27,7 @@ function page(o) {
   const step = Number(opt.step) || 1;
   const f = opt.form || {};
 
-  /* ★★ 这里原来是 `I.ORDER.filter(k => !I.MODULES[k].always)` —— 返回的是**key 字符串数组**，
-     而 `chip(m)` 里用的是 `m.key` / `m.name` / `m.about.what`。
-     传字符串进去 → 三个字段全是 undefined → 渲染出 7 个**空白的复选框**
-     （连 `value=""` 都是空的），客户能勾，但提交上去全是空字符串，
-     等于"高级区的模块选择从来没生效过"。
-     ★ 这种错不报错、不白屏：页面上就有 7 个框，看着像"还在加载"。
-       实测（2026-12-03）才发现。改成传**模块对象**。 */
+  
   const mods = I.ORDER.filter(k => !I.MODULES[k].always).map(k => I.MODULES[k]);
   const picked = new Set(f.modules || ['blog']);
 
@@ -63,14 +57,7 @@ function page(o) {
       需要的话在「设置」里填。
     </p>`;
   } else if (step === 2) {
-    /* ★★★ 第 2 步：三选一，不再给七个复选框（2026-12-03）
-       ------------------------------------------------------------------
-       老吕：「用户只有企业站，就只显示企业后台和用户等公用管理。」
-       原来这一步是 7 个复选框，客户第一次进来根本不知道"博客"和"企业站"
-       该勾哪个、能不能都勾、勾错了会不会坏。结果几乎所有人都全勾 ——
-       后台永远是满的，等于没做选择。
-       ⇒ 只问一个问题："你要做什么？" 三个明确选项，后果写在下面。
-         高级用户仍可在「模块管理」里精细增删（向导只决定初始状态）。 */
+    
     const PRESETS = [
       {
         k: 'blog',
@@ -94,7 +81,7 @@ function page(o) {
         icon: 'dash',
       },
     ];
-    /* 当前选中的形态：能从已提交的 modules 反推出来，翻页不丢 */
+    
     const cur = (f.modules || ['blog']).slice();
     const hasBlog = cur.includes('blog');
     const hasCorp = cur.includes('corp');
@@ -123,10 +110,7 @@ function page(o) {
       </p>
     </details>`;
   } else {
-    /* ★★ P0-12（2026-12-11）：这里不给任何默认密码。
-       开源站最经典的事故就是 admin/admin 装完不换，三个月后被人扫进去。
-       所以：**留空 = 系统生成一次性口令，只在下一屏显示一次，登录后必须改**；
-       想自己定也可以，但要过强度校验。 */
+    
     fields = `
     <label class="albl">账号<input type="text" name="username" value="${esc(f.username || '')}" required
       autocomplete="username" placeholder="2~50 位，不能含空格"></label>
@@ -144,8 +128,7 @@ function page(o) {
       <b>我们不提供默认密码</b> —— 用系统生成的一次性口令登录后，会要求你先改密码再进后台。
     </p>
     <script>
-    /* 随机生成按钮：只用 window.crypto，不用 Math.random ——
-       后者在同一毫秒内可预测，用它生成的"强密码"是假的安全感。 */
+    
     (function(){
       var b=document.getElementById('genpw'), i=document.getElementById('inpw');
       if(!b||!i) return;
@@ -205,9 +188,7 @@ function page(o) {
 </html>`;
 }
 
-/* ★ P0-12：装好之后的一屏 —— 一次性口令**只在这里出现一次**。
-   直接把用户 302 到登录页，那个口令就永远找不回来了，
-   客户只能再找我们重置（或者更糟：把上一次的默认口令当成人人都知道的密码继续用）。 */
+
 function donePage(o) {
   const a = o || {};
   const pw = String(a.password || '');

@@ -1,21 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * 从老站（laolv.org / MySQL ye_users）导入账号到账号中心。
- *
- * 设计取舍：
- *   老站密码是 bcrypt（$2y$10$…），Node 内置 crypto 不支持。
- *   这里**原样保留**哈希并把 pw_algo 标成 bcrypt，等用户登录时由 lib/pass.js
- *   调系统 PHP 验一次，验过立刻升级成 scrypt。用户完全无感、不用改密码。
- *
- *   代价必须说清楚：如果老站连 PHP 运行时都删了，
- *   「迁移后一次都没登录过」的账号就验不了 —— 需要管理员重置密码。
- *
- * 用法：
- *   node tools/import-users.js users.tsv            # 预演（只报告，不写库）
- *   node tools/import-users.js users.tsv --apply    # 真写
- *   node tools/import-users.js users.tsv --apply --force   # 已存在的也覆盖密码哈希
- */
+
 
 const fs = require('fs');
 const path = require('path');
@@ -40,7 +25,7 @@ const lines = raw.split('\n').filter(l => l.trim() !== '');
 const head = lines[0].split('\t');
 const idx = name => head.indexOf(name);
 
-// 需要的列：老站的字段名
+
 const NEED = ['id', 'username', 'email', 'password', 'role', 'display_name', 'bio', 'avatar',
   'website', 'social', 'status', 'created_at', 'last_login_at'];
 const missing = NEED.filter(n => idx(n) < 0);
@@ -53,10 +38,10 @@ if (missing.length) {
 const db = openDb();
 const now = Math.floor(Date.now() / 1000);
 
-/** MySQL datetime → unix 秒；空值给 0 */
+
 function ts(s) {
   if (!s || s === 'NULL' || s.startsWith('0000')) return 0;
-  const t = Date.parse(String(s).replace(' ', 'T') + 'Z');   // MySQL DATETIME 按 UTC 存
+  const t = Date.parse(String(s).replace(' ', 'T') + 'Z');   
   return Number.isFinite(t) ? Math.floor(t / 1000) : 0;
 }
 
@@ -73,7 +58,7 @@ for (const line of lines.slice(1)) {
   if (!username || !pwHash) { stat.skipped++; continue; }
   stat.total++;
 
-  // 老站角色 admin | subscriber → 这里 admin | user
+  
   const role = get('role') === 'admin' ? 'admin' : 'user';
   const status = get('status') === 'disabled' ? 'disabled' : 'active';
   const nickname = get('display_name').trim().slice(0, 20) || username;
@@ -85,12 +70,12 @@ for (const line of lines.slice(1)) {
   const created = ts(get('created_at')) || now;
   const lastLogin = ts(get('last_login_at'));
 
-  // 是否已存在：按 legacy_id → 用户名 → 邮箱 依次找
+  
   let exist = legacyId ? db.prepare('SELECT * FROM users WHERE legacy_id=?').get(legacyId) : null;
   if (!exist) exist = db.prepare('SELECT * FROM users WHERE lower(username)=lower(?)').get(username);
   if (!exist && email) exist = db.prepare("SELECT * FROM users WHERE email<>'' AND lower(email)=lower(?)").get(email);
 
-  // 老站用户已存在过 → 默认不动他的密码（他可能已经在新站改过密码了）
+  
   const algo = /^\$2[aby]\$/.test(pwHash) ? 'bcrypt' : 'scrypt';
 
   if (exist) {
@@ -100,7 +85,7 @@ for (const line of lines.slice(1)) {
         WHERE id=?`).run(pwHash, algo, legacyId, now, exist.id);
       stat.updated++;
     } else {
-      // 只补齐迁移元信息，绝不动密码
+      
       db.prepare(`UPDATE users SET legacy_id=?, legacy_src='laolv' WHERE id=? AND legacy_id=0`)
         .run(legacyId, exist.id);
       stat.skipped++;
@@ -117,8 +102,8 @@ for (const line of lines.slice(1)) {
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(username, email, pwHash, algo, nickname, bio, avatar, website, social,
       role, status,
-      // ★ approved=1：老用户不该因为"升级"被卡进审核队列，
-      //   他们本来就是合法用户，审核是新申请制才需要的
+      
+      
       1, created, '从老站 laolv.org 迁移',
       role === 'admin' ? 'vip' : 'free',
       created, now, lastLogin, legacyId, 'laolv');

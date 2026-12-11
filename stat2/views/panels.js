@@ -237,9 +237,7 @@ function overview(db, site, w, q, ctx) {
     emptyText: '没有' + label + '数据',
   });
 
-  /* 频道分布（2026-12-03）：laolv.org 各频道共用一个统计站点，
-     这里按 host 把它们分开列 —— 老吕要的"各频道域名统计精准"就落在这张表上。
-     只有一个域名时不显示（单站用户看到只有一行的"频道分布"会困惑）。 */
+  
   const ch = R.channelSplit(db, site, w);
   const channelCard = ch.multi ? card(
     __('频道分布') + ' <small>' + __('按域名') + '</small>',
@@ -315,7 +313,7 @@ function rankRows(rows, opt = {}) {
 
 function realtime(db, site, w, q) {
   q = q || {};
-  const win = parseInt(q.win, 10) || 5;   // 5 / 15 / 30 分钟窗口（对齐目标站）
+  const win = parseInt(q.win, 10) || 5;   
   const rt = R.realtime(db, site);
   const online = (rt.online || []).filter(o => (o.idleSec || 0) <= win * 60);
   rt.online = online;
@@ -432,9 +430,7 @@ function visits(db, site, w, q) {
     style="height:34px;padding:0 8px;border:1px solid var(--line);border-radius:7px;font:inherit">${
     options.map(([v, t]) => `<option value="${v}"${cur === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 
-  /* 入口域名下拉（2026-12-10 老吕：「分 www 和不带 www，要区分开」）。
-     ★ 只有一个域名时不显示 —— 跟「频道分布」的 multi 判据保持一致：
-       单站用户看到一个只有一个选项的下拉，只会以为是坏了。 */
+  
   const hostSel = (d.hosts || []).length > 1
     ? sel('fHost', [['', __('全部域名')]].concat(d.hosts.map(h => [h, h])), q.host || '')
     : '';
@@ -463,9 +459,7 @@ function visits(db, site, w, q) {
       { t: __('访问时间'), k: 'time', w: '112px' },
       { t: __('访客唯一标识码'), render: r => H.vidCell(r.vid), w: '215px' },
       { t: __('访客类型'), render: r => visitBadge(r.visits), w: '88px' },
-      /* 域名（2026-12-10 老吕）：会话表原来不存 host，这一列根本没得可显示，
-         www.houyue.com 与 houyue.com 的访问只能混在一起。现在存入口域名，
-         渲染风格跟「受访域名」页保持一致（可点开、带 title）。 */
+      
       { t: __('域名'), w: '150px', render: r => {
           if (!r.host) return '<span class="ms-td-na" title="' + esc(__('会话里没记到域名（旧数据或上报时没带页面地址）')) + '">—</span>';
           return `<a class="ms-link" href="https://${esc(r.host)}" target="_blank" rel="noopener noreferrer"
@@ -495,16 +489,7 @@ function visits(db, site, w, q) {
       const next = d.nextCursor || '';
       const hasMore = !!d.hasMore || (off + list.length) < total;
 
-      /* 翻页用游标（见 lib/report.js 的 visits）：下一页按钮带着「本页最后一条是谁」，
-       * 服务端从它后面接着取，不再 OFFSET 扫前面那几万行。
-       *
-       * ★ 页码（第几页）只是**显示**用，由前端传上来；查询本身不靠它。
-       *   游标分页没法跳页 —— 这对「访问明细」是能接受的（本来就是往下翻着看），
-       *   但后台其它表格要跳页，所以那边仍用 OFFSET，只是限制最大页数。
-       *
-       * ★ 越界（offset >= total）只在老链接（手拼 ?offset=200）上会出现，
-       *   那时给一句能看懂的话 + 一个能点的按钮，而不是一片空白
-       *   —— 老吕上次报的"点击没反应"就是进了一个永远空的页。 */
+      
       if (off > 0 && total > 0 && off >= total) {
         return `<div style="margin-top:12px">
           <p class="ms-note" style="margin:0 0 8px">${__('这个条件下只有 {n} 条，没有第 {p} 页。', { n: fmt(total), p: pg })}</p>
@@ -582,7 +567,7 @@ function trend(db, site, w, q) {
       name: '上期' + cur[1], color: '#98a2b3',
       values: rows.map(r => {
         const p = r._prev || {};
-        if (mi === 'bounceRate') return 0;   // 上期跳出率没单独算，留 0 不误导
+        if (mi === 'bounceRate') return 0;   
         return p[mi] || 0;
       }),
     });
@@ -1414,7 +1399,7 @@ function audSys(db, site, w, q) {
     dimBlock('屏幕分辨率', a.sr, '分辨率') + dimBlock('语言', a.lang, '语言') + '</div>';
 }
 function audGeo(db, site, w, q) {
-  const mode = q.geo || 'region';   // region=按省份 / city=按城市 / isp=按接入商
+  const mode = q.geo || 'region';   
   const dim = mode === 'city' ? 'geo_city' : mode === 'isp' ? 'geo_isp' : 'geo_region';
   const PG = pageOf(q), rows = R.dimMetrics(db, site, w, dim, { limit: PG.limit, offset: PG.offset });
   const TABS = [['region', __('省份')], ['city', __('按城市展开')], ['isp', __('按接入商展开')]];
@@ -1443,9 +1428,7 @@ function bots(db, site, w, q) {
   const b = R.bots(db, site, w);
   const rows = b.list.map(x => ({ ...x, urls: x.hits, ips: x.ips || 0 }));
   const tabs = W.metricTabs('botTabs', q.m || 'hits', [['hits', __('抓取次数')], ['urls', __('访问URL数')], ['ips', __('蜘蛛IP数')]]);
-  /* ★ 把「AI 引用」放在第一位（2026-12-03）：老吕真正想看的是「AI 有没有给我带人」，
-     而不是「GPTBot 抓了我多少次」。引用型爬虫（OAI-SearchBot / PerplexityBot）才带来访问，
-     训练型（GPTBot / Bytespider）抓走就没了。伪造的单独一栏并标出占比。 */
+  
   const fakePct = b.total ? Math.round(b.fakeTotal / b.total * 100) : 0;
   return h1(__('蜘蛛统计'), __('共 {n} 次抓取', { n: fmt(b.total) }) +
       (b.fakeTotal ? ` · ${__('其中伪造 {n} 次（{p}%）', { n: fmt(b.fakeTotal), p: fakePct })}` : '')) + kpis([
@@ -1496,7 +1479,7 @@ function bots(db, site, w, q) {
 
 function weekmonth(db, site, w, q) {
   const now = Math.floor(Date.now() / 1000);
-  const span = q.months === '24' ? 24 : 12;                 // 近 12 / 24 个月
+  const span = q.months === '24' ? 24 : 12;                 
   const all = R.monthReport(db, site, now, span);
   const tot = k => all.reduce((a, r) => a + r[k], 0) || 1;
   const firstIdx = all.findIndex(r => r.pv > 0 || r.sessions > 0);
@@ -1743,18 +1726,7 @@ function utmSetup(db, site) {
     '<p class="ms-note">线下海报、二维码同样适用：把带参数的短链印上去即可。</p>');
 }
 
-/**
- * 公开看板（P0-9，2026-12-11）
- * ---------------------------------------------------------------------------
- * 只读分享链接：把「数据」给外人看，但**不给后台**。
- *
- * ★ 为什么链接形如 `/admin?share=xxx` 而不是独立域名或独立页面：
- *   独立页面意味着第二套渲染路径，改了报表要改两处 —— 迟早不一致；
- *   这个链接走的是同一个 /admin，只是鉴权把角色降成 viewer，
- *   它天然不可能"看到后台上别的站点"，因为站点列表里只有这一个。
- * ★ 到期时间存的是**毫秒**，与鉴权处 `t.exp > Date.now()` 同口径。
- *   两边一个存秒一个存毫秒，是这类功能最经典的静默坑。
- */
+
 function shareCard(db, site, canWrite) {
   let rows = [];
   try {

@@ -1,25 +1,5 @@
 'use strict';
-/**
- * 学茶网 teabook 主题的视图层（2026-11-26）
- * ============================================================================
- * 老吕：「主题可以的。1，就是学茶网要保持独立性……」
- *
- * 这个文件与 `lib/views.js` 的关系，和 teadoc 那份完全一样：
- *   · `lib/views.js` 实现的是**基准主题 laolv** 的 DOM
- *   · 本文件覆盖同名的函数 → 两套主题物理隔离
- *   · 改这里不可能影响 laolv.org（它 require 不到这个文件）
- *
- * ★ 本文件是**自包含**的：自己 require 依赖，不向 lib/views.js 要闭包变量。
- * ★ 不复用 lib/views.js 的 helper（postItem / pager 等）——
- *   那些函数吐的是 laolv 的类名，拿过来就等于把 laolv 的 DOM 混进 teabook。
- *   这里自己写，宁可多几十行。
- *
- * 版式口径（详见 docs/频道-学茶网主题v2-茶书.md）：
- *   首页  = 书封 + 三种优势（hero 主角）+ 三台阶 + 全目录
- *   文章  = 三栏文档式，左栏跟随滚动、右栏固定，正文度量不动（15.8/1.98/43 字）
- *   索引  = 一卡一项（名字 + 篇数），不做文章墙
- *   列表  = 一行一篇（序号 + 标题 + 日期）
- */
+
 const D = require('../../lib/db');
 const L = require('../../lib/layout');
 const R = require('../../lib/route');
@@ -32,20 +12,16 @@ const { esc } = md;
 
 const P = lang => R.prefix(lang || 'zh');
 
-/* ── 文案键兜底：库里没有就用中文，绝不出现 undefined ── */
+
 function T_(lang, key, fallback) {
   const v = t(lang, key);
   return (v && v !== key) ? v : (fallback || '');
 }
 
-/* ── 小工具：数字不再出现 NaN ── */
+
 const N = x => (Number.isFinite(Number(x)) ? Number(x) : 0);
 
-/**
- * 日期的本地化写法
- * ★ 不用 `ui.month_fmt` 拼（en/fr/es/ru 里那串只有 `%s`，会拼出「1/2/3」看不出是月份），
- *   统一走 Intl。formatter 缓存起来，一页 27 条也只建一个。
- */
+
 const _dtf = new Map();
 function fmtDate(lang, s) {
   if (!s) return '';
@@ -57,7 +33,7 @@ function fmtDate(lang, s) {
     } catch (e) { _dtf.set(key, null); }
   }
   const f = _dtf.get(key);
-  if (f) { try { return f.format(d); } catch (e) { /* 落到下面 */ } }
+  if (f) { try { return f.format(d); } catch (e) {  } }
   return T.bj ? T.bj(s).slice(0, 10) : '';
 }
 
@@ -69,13 +45,13 @@ function fmtMonth(lang, y, m) {
   } catch (e) { return y + '-' + String(m).padStart(2, '0'); }
 }
 
-/** 读分钟数（中文按 350 字/分钟，够粗够稳） */
+
 function minutes(text) {
   const n = String(text || '').replace(/\s+/g, '').length;
   return Math.max(1, Math.round(n / 350));
 }
 
-/* 分页器：与正文同宽的极简版，只有「上一页 N / 下一页」和页码 */
+
 function pager(lang, base, page, pages) {
   if (!pages || pages <= 1) return '';
   const p = N(page);
@@ -93,29 +69,21 @@ function pager(lang, base, page, pages) {
   return `<nav class="bk-pg" aria-label="${esc(T_(lang, 'ui.pagination', '分页'))}">${items.join('')}</nav>`;
 }
 
-/** 空状态 */
+
 function empty(lang, title) {
   return `<div class="bk-empty"><p>${esc(title || T_(lang, 'list.empty', '这里还没有内容。'))}</p>
   <p><a href="${esc(P(lang) + '/')}">${esc(T_(lang, 'e404.back', '回首页'))}</a></p></div>`;
 }
 
-/** 页头小标题区（文档站: h1 + 一句副题 + 篇数） */
+
 function pageHead(title, sub) {
   return `<div class="bk-list-h-wrap"><h1 class="bk-list-h">${esc(title)}</h1>`
     + (sub ? `<p class="bk-list-sub">${esc(sub)}</p>` : '') + '</div>';
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   目录树（首页与文章页左栏共用，同一份 DOM 两个地方用）
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/**
- * @param {string} lang
- * @param {object} o
- *   o.limit   每个分类最多取几篇（首页取全部，文章页取全部但可收）
- *   o.curSlug 当前文章 slug，用来标 on
- *   o.curCat  当前文章的主分类 id
- */
+
+
 function treeHtml(lang, o) {
   const opt = o || {};
   const cats = D.categories(lang).filter(c => N(c.cnt) > 0);
@@ -138,21 +106,9 @@ function treeHtml(lang, o) {
   }).join('');
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   首页
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/**
- * 三种优势
- *
- * 数据三级回退，保证老库不改也能用：
- *   ① `home.cred_N_title/_desc/_url`（新键，可按语言分键 `_en` 等）
- *   ② `xuecha.feature_N_title/_desc`（现有数据，就是这个站现在首页那三条）
- *   ③ 空 —— 三条一条都没有时整块不渲染（不印占位文字）
- *
- * ★ 每条必须带一条**可点证据**：优势不能只是形容词。
- *   没有 url 就不渲染那个链接，但不编造。
- */
+
+
 function credits(lang) {
   const out = [];
   for (let i = 1; i <= 3; i++) {
@@ -174,7 +130,7 @@ function credits(lang) {
 }
 
 function home(ctx) {
-  const tv = null; // 自身即主题视图，不需要再向下转发
+  const tv = null; 
   const { lang } = ctx;
   const p = P(lang);
 
@@ -192,7 +148,7 @@ function home(ctx) {
   const totalPosts = cats.reduce((a, c) => a + N(c.cnt), 0);
   const langs = D.languages().length;
 
-  /* ── 书封（左） ── */
+  
   const acts = [
     b1t && b1u ? `<a class="btn btn-primary" href="${esc(b1u)}">${esc(b1t)}</a>` : '',
     b2t && b2u ? `<a class="btn btn-ghost" href="${esc(b2u)}">${esc(b2t)}</a>` : '',
@@ -212,7 +168,7 @@ function home(ctx) {
       ${tocMini}
     </div>`;
 
-  /* ── 三种优势（右，hero 的主角） ── */
+  
   const creds = credits(lang);
   const credHtml = creds.length
     ? `<ol class="bk-cred">${creds.map(c => `<li class="bk-cred-i">
@@ -225,7 +181,7 @@ function home(ctx) {
       </li>`).join('')}</ol>`
     : '';
 
-  /* ── 底部事实条：可核对的数字，不做装饰 ── */
+  
   const facts = [];
   if (totalPosts) facts.push(`${totalPosts} ${T_(lang, 'ui.posts_unit', '篇')}`);
   if (langs > 1) facts.push(`${langs} ${T_(lang, 'ui.langs_unit', '种语言')}`);
@@ -239,7 +195,7 @@ function home(ctx) {
     ${factsHtml}
   </section>`;
 
-  /* ── 怎么读：每章一张台阶卡 ── */
+  
   const steps = cats.map((c, i) => {
     const rows = D.topByMeta(c.id, lang, 3, { asc: true });
     return `<a class="bk-step" href="${esc(R.metaUrl(lang, 'category', D.metaSlug(c, lang)))}">
@@ -259,7 +215,7 @@ function home(ctx) {
   </section>`
     : '';
 
-  /* ── 全目录 + 关于 ── */
+  
   const tree = treeHtml(lang, { limit: 999 });
   const aboutTxt = String(D.optL('home.about_text', lang) || '').trim();
   const aboutQuote = String(D.optL('home.about_quote', lang) || '').trim();
@@ -295,25 +251,15 @@ function home(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   文章页
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/**
- * 正文处理：给 h2/h3 加锚点 id，并返回目录
- *
- * ★ 必须做，不做的话右栏目录点了不跳（href="#xxx" 找不到目标）。
- * ★ 锚点规则与 lib/views.js 完全一致 —— 两站之间复制文章链接时锚点仍然对得上。
- * ★ 兜底：整篇一个 h2/h3 都没有时，把"整段只有一个 strong 且 ≤40 字"的段落
- *   当小标题（学茶网有 4 篇是这样写的）。判定要严，宽松会把正文里随手加粗的词
- *   变成标题。这条规则 2026-11-27 在 laolv 侧定过，这里照搬。
- */
+
+
 function decorateBody(html) {
   const heads = [];
   const decorated = IMGDECO.decorate(html);
   const withIds = decorated.replace(/<(h2|h3)([^>]*)>([\s\S]*?)<\/\1>/g, (m0, tag, attrs, inner) => {
     const text = stripTags(inner);
-    if (!text) return m0;                       // 空标题不给锚点
+    if (!text) return m0;                       
     const id = anchorId(text, heads.length);
     heads.push({ id, text, lv: tag === 'h3' ? 3 : 2 });
     const clean = attrs.replace(/\s+id="[^"]*"/g, '');
@@ -336,7 +282,7 @@ function stripTags(s) {
     .replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").trim();
 }
 
-/** 从 markdown 源码抽 h2/h3（仅用于"有没有标题"的兜底判断，不用来出目录） */
+
 function headList(src) {
   const out = [];
   let inFence = false;
@@ -376,7 +322,7 @@ function single(ctx) {
   const catSlug = cats.length ? cats[0].urlSlug : '';
   const mainCat = cats.length ? cats[0] : null;
 
-  /* 本章里的第几篇（教学顺序，与 adjacentOf 同一口径） */
+  
   let posNo = 0, posTotal = 0;
   if (mainCat) {
     try {
@@ -387,7 +333,7 @@ function single(ctx) {
     } catch (e) { posNo = 0; posTotal = 0; }
   }
 
-  /* 面包屑：书 › 章 › 篇 */
+  
   const crumb = `<p class="bk-crumb">
       <a href="${esc(p + '/')}">${esc(T_(lang, 'nav.home', '首页'))}</a>
       ${mainCat ? `<span class="sep">›</span><a href="${esc(R.metaUrl(lang, 'category', catSlug))}">${esc(catName)}</a>` : ''}
@@ -408,7 +354,7 @@ function single(ctx) {
       ${metaBits.length ? `<p class="bk-art-meta">${metaBits.join('<span class="dot">·</span>')}</p>` : ''}
     </header>`;
 
-  /* 目录（右栏）：用 decorateBody 返回的 heads，id 与正文对得上 */
+  
   const tocHtml = heads.length
     ? `<div class="bk-panel">
         <h2 class="bk-panel-h">${esc(T_(lang, 'post.toc', '本篇目录'))}</h2>
@@ -417,7 +363,7 @@ function single(ctx) {
       </div>`
     : '';
 
-  /* 读到哪了 */
+  
   const posHtml = (mainCat && posTotal > 1)
     ? `<div class="bk-panel">
         <h2 class="bk-panel-h">${esc(T_(lang, 'post.where', '读到哪了'))}</h2>
@@ -435,7 +381,7 @@ function single(ctx) {
       </div>`
     : '';
 
-  /* 上/下一篇：按教学顺序 */
+  
   const adj = (() => { try { return D.adjacentOf(item.id, lang); } catch (e) { return { prev: null, next: null }; } })();
   const npHtml = (adj.prev || adj.next)
     ? `<nav class="bk-np" aria-label="${esc(T_(lang, 'post.pn', '上一篇 / 下一篇'))}">
@@ -453,9 +399,7 @@ function single(ctx) {
       `<a class="bk-tag" href="${esc(R.metaUrl(lang, 'tag', x.urlSlug))}">#${esc(x.name)}</a>`).join('')}</div>`
     : '';
 
-  /* 评论：用 lib/comments 的现成实现（结构与样式已调好，2026-12-27 那批 73 条规则）
-     ★ 不自己写一遍 —— 评论涉及登录态、投票、分页、防重复提交，重写等于重踩一遍坑。
-     外层用 teabook 的容器包住，只换外壳。 */
+  
   const comments = (() => {
     try {
       const paraN = (html.match(/<p[\s>]/g) || []).length;
@@ -469,11 +413,11 @@ function single(ctx) {
       return s ? `<div class="bk-cm">${s}</div>` : '';
     } catch (e) {
       console.error('[teabook] comments', e && e.message);
-      return '';        // 评论区出问题不能连累整篇文章
+      return '';        
     }
   })();
 
-  /* 收藏栏：登录后可收藏 / 划线笔记 / 段评（老吕要求阅读相关的一律保留） */
+  
   const reader = (() => {
     if (item.type === 'page') return '';
     const back = R.postUrl(lang, item.slug);
@@ -513,9 +457,7 @@ function single(ctx) {
     <aside class="bk-art-toc">${tocHtml}${posHtml}${aboutChapter}</aside>
   </div>`;
 
-  /* ★★ 阅读模式四件套必须保留（老吕 2026-11-26：「阅读模式这些还是要保留」）。
-     它由 lib/layout.js 的 readingTools() 统一产出（暗黑 / 字号三档 / 阅读模式 / 换色），
-     CSS 在 theme.css 里按 .ux-* 给样式。挂在文章页与独立页上，列表页不挂。 */
+  
   const withTools = body + L.readingTools(lang);
 
   return {
@@ -530,9 +472,7 @@ function single(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   索引页（标签 / 分类）：一卡一项
-   ══════════════════════════════════════════════════════════════════════════ */
+
 
 function metaIndex(ctx) {
   const { lang, type } = ctx;
@@ -553,7 +493,7 @@ function metaIndex(ctx) {
 
   if (!rows.length) return { body: `<div class="bk-list">${head}${empty(lang, t(lang, 'list.empty'))}</div>`, title };
 
-  /* 热度五档：全部相等时统一给中档（否则每项都最大，档位失去意义） */
+  
   const counts = rows.map(x => N(x.cnt));
   const maxC = Math.max(1, ...counts), minC = Math.min(...counts);
   const tier = (n) => {
@@ -575,9 +515,7 @@ function metaIndex(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   单标签 / 单分类 / 归档下的文章列表
-   ══════════════════════════════════════════════════════════════════════════ */
+
 
 function rowsHtml(lang, rows, startNo) {
   return rows.map((r, i) => {
@@ -616,9 +554,7 @@ function metaList(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   归档总览
-   ══════════════════════════════════════════════════════════════════════════ */
+
 
 function archivesOverview(ctx) {
   const { lang } = ctx;
@@ -633,8 +569,7 @@ function archivesOverview(ctx) {
   }
   const totalN = ms.reduce((a, x) => a + N(x.n), 0);
 
-  /* ★ 一句一行，不做月份网格卡：归档页的职责是"跳到某个月"，信息量小，
-     用重组件是"大盒子装小内容"（laolv 那边因此被老吕否过一次）。 */
+  
   const groups = [...byYear.entries()].map(([y, list]) => {
     const sorted = list.slice().sort((a, b) => b.m - a.m);
     const yearTotal = sorted.reduce((a, x) => a + N(x.n), 0);
@@ -675,9 +610,7 @@ function archivesList(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   搜索
-   ══════════════════════════════════════════════════════════════════════════ */
+
 
 function search(ctx) {
   const { lang, q, page } = ctx;
@@ -705,9 +638,7 @@ function search(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   独立页列表 / 链接页 / 404
-   ══════════════════════════════════════════════════════════════════════════ */
+
 
 function pagesList(ctx) {
   const { lang } = ctx;
@@ -733,7 +664,7 @@ function pagesList(ctx) {
 function linksPage(ctx) {
   const { lang } = ctx;
   const title = T_(lang, 'nav.links', '友情链接');
-  /* 链接数据：site.links = JSON [{name,url,desc}]，不配就是空页 */
+  
   let items = [];
   try {
     const raw = String(D.opt('site.links', '') || '').trim();
@@ -763,9 +694,7 @@ function notFound(ctx) {
   };
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   sitemap 的 HTML 版（给读者看的目录页）
-   ══════════════════════════════════════════════════════════════════════════ */
+
 
 function sitemapPage(ctx) {
   const { lang } = ctx;

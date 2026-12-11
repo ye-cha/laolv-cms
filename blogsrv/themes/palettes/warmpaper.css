@@ -1,17 +1,10 @@
-/* laolv style · 色系：暖纸 WarmPaper
-   ----------------------------------------------------------------------------
-   只覆盖色 token 与字体口味，不碰布局（版式见 themes/laolv/theme.css）。
-   取值来自老 octern 主题的亮色档（线上实测）：--bg #FBF8EE · --accent #AC4429
-   · --line #DFD4BA。标题切衬线，正文仍用黑体 —— 17px 的中文正文用衬线笔画会糊。
 
-   实测：--brand-ink #8F3520 在纸底 7.33:1；白字在 #AC4429 上 6.0:1。
-*/
 :root {
-  --bg:        #FBF8EE;   /* 暖米纸 */
+  --bg:        #FBF8EE;   
   --panel:     #FFFDF7;
-  --card:      #FFFDF7;   /* 卡片比底稍亮，浮起来 */
+  --card:      #FFFDF7;   
   --box:       #F6F1E4;
-  --ink:       #2E2619;   /* 深褐正文 */
+  --ink:       #2E2619;   
   --ink2:      #5A4E38;
   --ink3:      #6E6250;
   --ink4:      #A29880;
@@ -35,11 +28,11 @@
   --foot-bg:    var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #C65A3B 0%, #D98A6A 46%, #EFC3AC 100%);
 
-  --warm:      #AC4429;   /* 老主题里强调色本身就是赭红，不另开一档 */
+  --warm:      #AC4429;   
   --warm-dim:  #F3E2D2;
   --warm-line: #E2CBB4;
 
-  --r:         8px;       /* 暖纸的圆角比清简大一号 */
+  --r:         8px;       
   --r-lg:      10px;
 
   --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC",
@@ -48,7 +41,7 @@
 
 body { background: var(--bg); }
 
-/* 标题与品牌名切衬线；正文保持无衬线 */
+
 .page-head h1,
 .post h2,
 .article h1,
@@ -62,15 +55,15 @@ body { background: var(--bg); }
   letter-spacing: .01em;
 }
 
-/* 靠线分组而不是靠留白：分隔线比清简明显一点 */
+
 .posts { border-top-color: var(--line); }
 .post { border-bottom-color: var(--line); }
 
-/* 阴影带褐色调 —— 中性灰落在米色底上会发脏 */
+
 .side-panel { box-shadow: 0 1px 2px rgba(94, 76, 44, .05); }
 .lang-menu { box-shadow: 0 10px 28px rgba(94, 76, 44, .13); }
 
-/* 顶栏半透明压在米色底上，比实心块轻 */
+
 .hd { background: rgba(251, 248, 238, .94); }
 .hd .brand-word { color: var(--ink); }
 .hd .brand-lockup { filter: none; }
@@ -81,10 +74,8 @@ body { background: var(--bg); }
 .btn-login { background: var(--brand); color: #fff; }
 .side-panel, .side-sec { background: var(--panel); }
 
-/* ── 浅底顶栏要反过来：白色图标/白色频道字在米色上等于看不见 ──
-   ★ 这套色系是唯一"头部不是深色"的，所以基础版式里那些"蓝底白字"的取值
-     必须在这里整体翻面：图标反相、频道条用正文色、悬停用品牌浅底。 */
-.hd .brand-mark { filter: invert(1); }          /* 白色笔画 → 墨色 */
+
+.hd .brand-mark { filter: invert(1); }          
 .hd .mod-switch .ch-i { color: var(--ink2); opacity: .92; }
 .hd .mod-switch .ch-i:hover { background: var(--brand-dim); color: var(--brand-ink); opacity: 1; }
 .hd .mod-switch .ch-i.on { background: var(--brand-dim2); color: var(--brand-ink); opacity: 1; }

@@ -3,7 +3,7 @@
 const D = require('./db');
 const R = require('./route');
 const UD = require('./user-db');
-const TIME = require('./time');        // 库里 UTC → 显示北京时间（唯一真源）
+const TIME = require('./time');        
 const { t, langName } = require('./i18n');
 const { esc } = require('./md');
 
@@ -23,20 +23,7 @@ function fmtMin(s) { return s ? (TIME.minute(s) || String(s).slice(0, 16)) : '';
 
 const ucUrl = (lang, p) => R.prefix(lang) + p;
 
-/* ── 个人中心的菜单（2026-12-11 老吕）────────────────────────────────────
-   老吕：「所有的个人管理也在一个后台，也参考前面的原则（不装后台就没有管理），
-          启用 laolv.org/my 来进行管理。」
 
-   ★ `needs` = 这一项**属于哪个模块**。一项都不命中就不出（同后台菜单那套判据）。
-     为什么必须门控：四个壳（博客/论坛/统计/企业站）装的东西不一样 ——
-     纯论坛装没有"收藏文章"、纯统计装没有"我的帖子"。
-     不门控的话，每个壳里都有九项，其中四五项点进去是空页 ——
-     那正是老吕反复说的"看见入口、进去是空的，比不给更糟"。
-   ★ 判据用 `some` 不是 `every`：favorites 在博客和企业站都成立（都有内容），
-     任一装了就出。用 every 会让企业站用户看不到自己的收藏。
-   ★ needs 为空 = 恒出（总览、通知：这两件事任何壳都有）。
-   ★ href 一律写 `/user/...`：真正的地址前缀由 rebase() 按入口（/my 或 /user）
-     统一改写，不在这里写死两套 —— 写死两套就是复制一套菜单，必然分叉。 */
 const NAV = [
   { k: 'overview', href: '/user', key: 'uc.overview', needs: [] },
   { k: 'favorites', href: '/user/favorites', key: 'uc.fav_title', needs: ['blog', 'corp'] },
@@ -49,10 +36,7 @@ const NAV = [
   { k: 'sites', href: '/user/sites', key: 'uc.sites_title', needs: ['stat'] },
 ];
 
-/* 该不该给这个人看这一项（2026-12-11）。
-   ★ installed 读不到（库没建好 / 单测环境）时**全给**：
-     那时页面本身会走降级（ch 为空 → 「频道未开通」），
-     而把菜单藏光只会让人以为个人中心坏了。安全上不吃亏 —— 权限另有闸门。 */
+
 function navAllowed(n, installed) {
   const needs = (n && n.needs) || [];
   if (!needs.length) return true;
@@ -60,9 +44,7 @@ function navAllowed(n, installed) {
   return needs.some(k => installed.includes(k));
 }
 
-/* 按 sub 直接判（server.js 的闸门用，2026-12-11）。
-   ★ 与菜单用**同一份 NAV**，不另写一张表 —— 两张表迟早分叉，
-     现象是"菜单里看不到、手打地址却能进"，或反过来"菜单有、进去跳走"。 */
+
 function navAllowedByKey(sub, installed) {
   const k = sub === 'profile' ? 'overview' : String(sub || '');
   const row = NAV.find(n => n.k === k);
@@ -70,22 +52,11 @@ function navAllowedByKey(sub, installed) {
   return navAllowed(row, installed);
 }
 
-/* ── 地址前缀改写（2026-12-11）─────────────────────────────────────────
-   个人中心现在有**三个入口**：/my（正式）、/account（老）、/user（老）。
-   数据与权限完全同一份，只有地址要跟着入口走。
 
-   ★ 为什么用「统一改写」而不是把九个页面的几十个链接各写一遍：
-     那些 href 分散在 overview/favorites/notes/notifications/myComments/
-     messages/forum/history/sites 九个函数里，还有表单的 action。
-     一处一处改，改漏一个的表现是"在 /my 里点收藏，跳回 /user"——
-     不报错、不白屏，只是地址栏变了，最难发现的那种。
-   ★ 只动 `href` / `action` 属性里的 `/user`，不碰正文文字
-     （正文里出现 "/user" 三个字的地方不该被改）。
-   ★ 带语言前缀也认：/en/user/... → /en/my/... */
 function rebase(html, base) {
   const b = String(base || '/user');
   if (b === '/user') return html;
-  const seg = b.replace(/^\//, '');           // 'my'
+  const seg = b.replace(/^\//, '');           
   return String(html).replace(/(href|action)="([^"]*?)\/user(?=[/"'])/g,
     (m, attr, pre) => `${attr}="${pre}/${seg}`);
 }
@@ -129,9 +100,7 @@ function shell(o) {
     ${o.body}
   </div>
 </div>`;
-  /* ★ 唯一出口（2026-12-11）：整块 HTML 在这里一次改写地址前缀。
-     九个页面里的 href 与表单 action 都写的是 /user，
-     到了 /my 入口就得变成 /my —— 在出口统一做，不在每个页面各写一遍。 */
+  
   return rebase(html, base);
 }
 
@@ -297,37 +266,13 @@ function notes(ctx) {
 }
 
 
-/**
- * 通知（合并两套来源，2026-11-28）
- *
- * 老吕：「论坛有 2 个通知，是两套系统？合成一个。」
- *
- * ★★★ 之前确实是两套，用户要跑两个地方：
- *     博客 /user/notifications  ← content.db 的 notifications（文章评论回复 / @）
- *     论坛 /account/notifications ← bbs.db 的 notifications（帖子回复 / @）
- *   两边的未读数还各算各的，看哪边都不完整。
- *
- * 现在：**这一个页面就是唯一通知中心**，两套数据合并按时间倒序。
- *   · 博客的通知在本站，直接查（`UD.listNotifs`）
- *   · 论坛的通知走 `CHANNELS.forumUser()`（HTTP `/api/mod/user`，带 30s 缓存）
- *   · 每条带**来源标签**（「博客评论」/「论坛」），否则两种"回复了你"分不清
- *   · 时间统一用 `TIME.minute()`（库里是 UTC 秒 → 北京分钟，唯一真源）
- *
- * ★ 论坛通知不在本站标已读：
- *     条目链接直接指到论坛对应楼层（`/topic/12#p3`），论坛的通知页有
- *     "看一眼就清净"的逻辑会把它标掉。这里不做跨站写 ——
- *     多一条写通路就多一处会失败、会不同步的地方。
- *   ⇒「全部标记已读」按钮只处理**本站**的（它的表单 action 是 /user/notify-read）。
- *
- * ★ 论坛不可达（`ctx.ch.forum` 为 null）时不报错，只显示本站通知，
- *   并在副题里说明"论坛通知暂时取不到" —— 绝不因为一个频道挂了把整页弄坏。
- */
+
 function notifications(ctx) {
   const { lang, me } = ctx;
   const rows = UD.listNotifs(Number(me.id));
   const fr = (ctx.ch && ctx.ch.forum) || null;
 
-  /* 统一成一种形状，再一起排序 */
+  
   const items = [];
 
   rows.forEach(n => {
@@ -355,23 +300,20 @@ function notifications(ctx) {
         label: t(lang, 'uc.notif_src_bbs'),
         text: (n.title ? '「' + n.title + '」' : '') + String(n.excerpt || '').slice(0, 140),
         href: n.href || '',
-        /* ★ 论坛条目不能说「查看文章」—— 它跳到的是论坛的帖子楼层，
-           说"文章"会让用户以为还在博客里。 */
+        
         linkText: t(lang, 'uc.notif_view_bbs'),
       });
     });
   }
 
-  /* 时间倒序。时间戳是秒级，同秒很常见 → 必须给稳定的次级排序，
-     否则同一批数据每次渲染顺序会变（用户会觉得"列表在跳"）。
-     次级规则：博客在前（本站优先，点起来不跳站），再按 id 大→小。 */
+  
   items.sort((a, b) => (b.at - a.at)
     || (a.src === b.src ? 0 : (a.src === 'blog' ? -1 : 1)));
 
   const unreadAll = items.filter(x => !x.read).length;
   const unreadMine = rows.filter(r => !r.is_read).length;
 
-  /* 副题：说清"共几条、其中几条未读"；论坛取不到时补一句 */
+  
   let sub = t(lang, 'uc.notif_sub').replace('%d', String(unreadAll));
   if (!fr) sub += ' · ' + t(lang, 'uc.notif_bbs_off');
 

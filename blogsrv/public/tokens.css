@@ -1,116 +1,73 @@
-/* AUTO-GENERATED from shared/tokens.css (dac8fb6897de) — 不要直接改这个文件，改 shared/tokens.css 后跑 node shared/gen-css.js */
-/* ============================================================================
-   公用 token —— 七个站的唯一色板与尺度（真源）
-   ----------------------------------------------------------------------------
-   ★ 这是 shared/tokens.css，由 shared/gen-css.js 复制到各站 public/tokens.css。
-     **不要直接改各站的副本**，改这里再跑生成器。
 
-   ★★ 两套变量名并存，是故意的：
-     博客/统计/源码写 --ink2 / --brand-deep / --line2
-     论坛/博客集写 --ink-2 / --brand-d / --line-2
-     历史上两边各写一套，统一改名等于动 4000 行 CSS。这里用别名把它们对上：
-     **规范名是真值，别名一律 var(规范名)**。
-     所以色系（palettes/*.css）只覆盖规范名，两套写法就会一起变色 ——
-     这正是"九套色系只有博客生效"那个老问题的解法。
 
-   ★ 三条硬约束（每套色系都要满足，tools/palette-check.js 会复算）：
-     ① --brand-ink 在白底 ≥ 4.5:1（它是链接与正文强调的**文字**色）
-     ② --brand 只做装饰（头部底、左边框、图标、焦点环），不承载正文
-     ③ --head-bg 上的白字 ≥ 3:1；--foot-bg 上的白字 ≥ 4.5:1（页脚是小字）
-   ============================================================================ */
 
 :root {
-  /* ── 底色与文字 ── */
+  
   --bg:        #ffffff;
   --panel:     #ffffff;
   --paper:     #ffffff;
-  --box:       #f9f9f9;   /* 侧栏卡片底 */
+  --box:       #f9f9f9;   
   --card:      #f9f9f9;
   --ink:       #1f2328;
   --ink-2:     #4a5361;
-  --ink-3:     #626c7a;   /* 白底 5.6:1 / #f9f9f9 上 5.3:1 */
-  --ink-4:     #98a2b0;   /* 纯装饰，不承载信息 */
+  --ink-3:     #626c7a;   
+  --ink-4:     #98a2b0;   
 
-  /* ── 线 ── */
+  
   --line:      #dddddd;
   --line-dot:  #dddddd;
   --line-2:    #ececec;
   --line-3:    #f2f2f2;
   --box-line:  #dfdfdf;
 
-  /* ── 品牌（色系文件只覆盖这一段） ── */
+  
   --brand:      #3f81f0;
   --brand-deep: #2f6fdc;
-  --brand-ink:  #1f6ad4;   /* 白底 5.2:1 */
+  --brand-ink:  #1f6ad4;   
   --brand-ink2: #1a56b8;
   --brand-dim:  #eaf6fe;
   --brand-dim2: #d9eefd;
   --brand-soft: #f8fcfe;
   --brand-line: #cfe8fb;
 
-  /* 头部与页脚底色单独给变量：深色色系要让顶栏变墨色，但 --brand 仍负责链接。
-     ★ 2026-11-24 老吕两次反馈：「顶部蓝色背景是不是浅了一些，适当加深」
-       又「底部这个又有点头重脚轻，做成前面的蓝色加深」。
-       结论：顶栏用 --brand-deep（不是 --brand）、页脚用更深的 --brand-ink2，
-       上下形成"深 → 更深"的一对书挡，视线读完才落得稳。
-       为什么不在 .sh-hd 里写字面色：换成茶绿/墨色时顶栏要跟着变，只能走 token。 */
-  /* 顶栏就用 --brand 本尊（DeepSeek 那支蓝 #3f81f0）；
-     页脚用 --brand-ink2（#1a56b8，更深），上下仍是"深 → 更深"的一对书挡。
-     白字在 #3f81f0 上 3.74:1 ≥ 3（顶栏属大字号/UI 组件口径，见上面第 ③ 条）；
-     页脚小字在 #1a56b8 上 6.85:1 ≥ 4.5。 */
+  
+  
   --head-bg:   var(--brand);
   --foot-bg:   var(--brand-ink2);
   --cover-grad: linear-gradient(135deg, #3f81f0 0%, #63a0f4 46%, #8fbcf7 100%);
 
-  /* ── 暖色（标签米黄，与品牌色分家：换色系不动它） ── */
+  
   --warm:      #b8420f;
   --warm-dim:  #fff9e8;
   --warm-line: #e8dcc0;
 
-  /* ── 语义色：只表达状态 ── */
+  
   --ok:        #1a7f4b;
   --warn:      #a35b00;
   --danger:    #b4232a;
 
-  /* ── 圆角与顶栏高度 ── */
+  
   --r-sm:   3px;
   --r:      4px;
   --r-lg:   6px;
-  /* --hd = 页头**第一行**（品牌行）的高度；页面里算「内容从哪开始」请用 --hd-all */
+  
   --hd:     56px;
   --head-h: 56px;
-  /* 2026-11-24：页头拆成两行（品牌行 + 频道横带），多了 38px + 1px 分隔线。
-     ★ 凡是"贴在页头下面"的东西（吸顶侧栏、锚点跳转的落点）必须用 --hd-all，
-       用 --hd 会少算 39px，表现是侧栏被页头压住一截、点「功能」跳过去标题被吃掉。 */
+  
   --hd-nav: 38px;
   --hd-all: calc(var(--hd) + var(--hd-nav) + 1px);
 
-  /* ── 尺度 ──
-     ★★ 2026-11-24 老吕问「频道的页面宽度一致，这个都检查了？」
-       —— 查了，原来**不一致**。--wrap 在七个域名里出现了四种值：
-          blog/bbs/dir 1600 · code **1280** · stat 后台 **100%** · stat 落地页 **--wrap-home 1280**
-       后果：1920 视口下 code 的内容比别的站左右各窄 160px；1440 下窄 80px。
-       而且 --pad 的**响应式断点**也各写各的（1024 时 blog 27 / bbs 20 / stat 12），
-       于是频道条与正文的左右两条竖线在不同站错开 7~19px —— 这个最难看，
-       因为它在同一屏内就能看出来。
-
-       现在的规矩：
-         · --wrap / --pad 只在这里定义，各站**不许重定义**（唯一例外：统计后台
-           是全屏工具，它把 --wrap 覆盖成 100%，那是刻意设计，见 admin.css）
-         · 响应式断点也归这里 —— 以前断点散在五个 CSS 里，是分叉的根源
-         · 三档：≥1180 随视口 / ≤1180 收 20 / ≤640 收 16 */
+  
   --wrap:   1600px;
   --pad:    clamp(24px, 2.6vw, 44px);
   --gutter: clamp(20px, 1.7vw, 26px);
 
-  /* ── 字体 ──
-     汉字是等高墨块：正文 17px/1.78、行宽 40em、字重只有 400/700。
-     这三条写进 blocks.css，各站不许自己调。 */
+  
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
                "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* ── 别名（真值是上面的规范名；色系覆盖规范名即两套写法一起变） ── */
+  
   --ink2:   var(--ink-2);
   --ink3:   var(--ink-3);
   --ink4:   var(--ink-4);
@@ -119,65 +76,36 @@
   --brand-d: var(--brand-deep);
   --brand-l: var(--brand-dim);
 
-  /* ── 中英混排（chinese-frontend 规范） ──
-     ★ 不在正文里手打空格：手打空格会污染 DOM 文本（复制带空格、搜索匹配不到、
-       AI 抓取多出空白）。交给 text-autospace 由浏览器在汉字与拉丁之间插入间距。
-     支持情况（2026-11）：Firefox 145+ / Safari 27+ 已实现，Chrome 系在实现中。
-     默认值都是 no-autospace，**必须显式写**才生效；不支持的浏览器退化成现状，不会更差。 */
+  
   text-autospace: normal;
 }
 
-/* 代码里不能自动加间距：`a = 1` 被拆开就错了 */
+
 pre, code, kbd, samp, textarea { text-autospace: no-autospace; }
 
-/* ── 左右内边距的三档（全站统一，各站不许自己加 :root{--pad:…}）──
-   断点值与频道条/WAP 菜单的切换线对齐：1180 是桌面收侧栏、640 是手机单栏。 */
+
 @media (max-width: 1180px) { :root { --pad: 20px; } }
 @media (max-width: 640px)  { :root { --pad: 16px; } }
-/* 窄屏页头的频道带收进三横菜单（.sh-hd-nav 隐藏）→ 总高回到品牌行那一行。
-   ★ 不改这个变量的话，手机上吸顶侧栏会凭空让出 39px 空白。 */
+
 @media (max-width: 860px)  { :root { --hd-all: var(--hd); } }
 
-/* 中文正文一律左对齐。justify 在每个等宽的汉字之间拉伸，
-   最终会把全角标点挤出巨大空隙 —— 这是英文规则误用到中文的典型。 */
+
 body { text-align: start; }
 
-/* ============================================================================
-   滚动条：一律不显示，但**必须还能滚**
-   ----------------------------------------------------------------------------
-   老吕 2026-11-24：「需要上下拖动的页面，不允许出现拖动条，要可以上下拖动。」
 
-   ★ 只隐藏**外观**，不动行为。滚动本身仍然是完整的：
-     滚轮 / 触控板双指 / 手机滑动 / 键盘（↑ ↓ PageUp PageDown Home End 空格）/ 拖动选中自动滚 ——
-     一条都不受影响。隐藏的是那条 15~17px 宽的灰色轨道。
-   ★ 绝对不要用 overflow:hidden 来"实现"这个需求 —— 那是**把滚动关掉**，
-     长页面下半截从此打不开。这两件事差得很远，是最容易搞错的地方。
-
-   写法要两条并上（缺一条就有浏览器露出来）：
-     · scrollbar-width: none        —— Firefox
-     · ::-webkit-scrollbar{display:none} —— Chrome / Edge / Safari
-
-   ★ 代价（必须知道）：滚动条本身是一个"这页还能往下翻"的提示。
-     没有它，读者可能以为到底了。补偿手段是**内容本身给出信号**：
-     区块之间有留白与分隔线、页脚永远在最后露出。我们全站本来就是这样排的。
-
-   ★ 例外：**不让它作用于 `<textarea>` 与代码块**。
-     多行输入框和代码块需要"这里还有多少行"的可见提示，
-     而且是"框内滚动"不是"页面滚动"，不属于老吕说的场景。
-   ============================================================================ */
 html { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar,
 body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
-/* 站内可滚动容器（侧栏、后台内容区、抽屉、弹层）同样不显示轨道 */
+
 .scroll-y {
   overflow-y: auto; overflow-x: hidden;
   scrollbar-width: none; -ms-overflow-style: none;
-  overscroll-behavior: contain;   /* 滚到底不要带着整页一起滚 */
+  overscroll-behavior: contain;   
 }
 .scroll-y::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
-/* 输入框 / 代码块保留滚动条：它们要告诉人"还有没写完的内容" */
+
 textarea, pre, code, .keep-scrollbar {
   scrollbar-width: auto; -ms-overflow-style: auto;
 }

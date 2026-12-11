@@ -1,14 +1,5 @@
 'use strict';
-/* ============================================================================
-   支付适配器 · 微信内 JSAPI（wechat-jsapi）
-   ----------------------------------------------------------------------------
-   ★ 与扫码（native）的差别只有三处，但每一处都能让支付失败：
-     ① 下单接口不同：/v3/pay/transactions/jsapi
-     ② **必须带 payer.openid**（微信内打开才拿得到，要网页授权）
-     ③ 返回的不是 code_url 而是 prepay_id，还要再签一次给前端调 WeixinJSBridge
-   ★ 没有 openid 就下不了单 —— 所以 ready() 不能只查配置，
-     还要让调用方知道"这个渠道需要先拿到 openid"。这里用 scene 声明。
-   ========================================================================== */
+
 
 const base = require('./wechat-native');
 const crypto = require('crypto');
@@ -38,7 +29,7 @@ module.exports = {
   label: '微信支付 · 微信内',
   scene: 'wechat',
 
-  /* 字段与 native 完全一致（同一套商户号与证书），只多一个"网页授权域名"的说明 */
+  
   fields: base.fields.concat([
     { k: 'oauthHint', label: '网页授权域名', ph: '例如 your.site', hint: '要在公众号后台配置，否则拿不到 openid' },
   ]),
@@ -46,7 +37,7 @@ module.exports = {
   async create(session, cfg, order, opts) {
     const openid = String((opts && opts.openid) || '').trim();
     if (!openid) {
-      /* ★ 明确告诉调用方缺 openid，而不是抛一个看不懂的 PARAM_ERROR */
+      
       return { ok: false, err: '需要在微信内打开并完成网页授权（缺 openid）' };
     }
     const body = JSON.stringify({
@@ -82,7 +73,7 @@ module.exports = {
       return { ok: false, err: map[j.code] || ('微信返回：' + (j.message || j.code || resp.status)) };
     }
 
-    /* 第二次签名：给前端调 WeixinJSBridge 用 */
+    
     const prepay = j.prepay_id || '';
     const ts = String(Math.floor(Date.now() / 1000));
     const nc = crypto.randomBytes(16).toString('hex');

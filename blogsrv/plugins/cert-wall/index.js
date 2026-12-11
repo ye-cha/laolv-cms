@@ -1,5 +1,5 @@
 'use strict';
-/* 插件 · 资质证书：证书图片墙。"你们有 SC 吗"—— 一张图胜十句。 */
+
 const fs=require('fs'),path=require('path');
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const db=()=>require('../../lib/admin-db').open();

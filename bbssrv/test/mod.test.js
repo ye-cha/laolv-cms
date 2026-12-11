@@ -1,10 +1,5 @@
 'use strict';
-/**
- * M4 数据层回归：举报 / 禁言 / 审核 / 版主动作
- *
- * 跑法：node test/mod.test.js
- * 独立临时库，绝不碰 data/bbs.db —— BBS_DB 必须在 require 之前设好。
- */
+
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
@@ -22,7 +17,7 @@ function ok(name, cond, extra) {
 }
 const eq = (name, got, want) => ok(name, JSON.stringify(got) === JSON.stringify(want), { got, want });
 
-// 造一个干净的测试主题（库里 seed 出来的 7 条留给"列表类"用例）
+
 const now = () => Math.floor(Date.now() / 1000);
 const catId = db.prepare("SELECT id FROM categories WHERE slug='stat'").get().id;
 function mkTopic(o) {
@@ -37,8 +32,7 @@ function mkTopic(o) {
 }
 
 console.log('\n【1】schema 迁移');
-/* 版本号随迁移往前走：这里断言的是"至少到了 v2（M4 的审核+举报表在）"。
-   写成 === 2 的话，每加一次迁移都要回来改这一行 —— v3 加 excerpt 时就红了。 */
+
 const ver = db.prepare('PRAGMA user_version').get().user_version;
 eq('user_version ≥ 2', ver >= 2, true);
 eq('topics 有 excerpt 列（v3）', db.prepare('PRAGMA table_info(topics)').all().some(c => c.name === 'excerpt'), true);
@@ -46,7 +40,7 @@ ok('topics 有 approved 列', db.prepare('PRAGMA table_info(topics)').all().some
 ok('reports 表存在', !!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='reports'").get());
 ok('bans 表存在', !!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bans'").get());
 ok('唯一举报索引存在', !!db.prepare("SELECT name FROM sqlite_master WHERE type='index' AND name='uq_report'").get());
-// 老数据必须默认通过审核，否则升级完线上一个帖都看不见
+
 eq('已有主题全部 approved=1', db.prepare('SELECT COUNT(*) c FROM topics WHERE approved=0').get().c, 0);
 
 console.log('\n【2】审核判定');
@@ -54,12 +48,12 @@ eq('默认阈值 3', M.reviewFirst(), 3);
 ok('新用户要审', M.needReview('never-posted') === true);
 ok('老用户不用审（种子数据作者已有多个通过主题）',
   M.needReview('laolv') === false || db.prepare('SELECT COUNT(*) c FROM topics WHERE user_name=? AND approved=1').get('laolv').c < 3);
-// 已通过数到阈值就放行 —— 这里必须用"已通过"，不是"发过的"
+
 const nb = 'newbie-x';
 ok('刚注册要审', M.needReview(nb) === true);
 for (let i = 0; i < 3; i++) {
-  // ★ 必须用 approved=0 造"刚发出的帖"：mkTopic 默认 approved=1，
-  //   那样新建的帖自己就计入"已通过数"，第 3 帖会提前放行 —— 测试就测不到阈值了。
+  
+  
   const { tid } = mkTopic({ user: nb, title: '新人帖 ' + i, approved: 0 });
   ok(`第 ${i + 1} 帖待审`, M.needReview(nb) === true);
   M.approveTopic(tid);
@@ -76,7 +70,7 @@ ok('禁言生效', !!M.activeBan('banned-one'));
 eq('原因记下了', M.activeBan('banned-one').reason, '发广告');
 ok('大小写不敏感', !!M.activeBan('BANNED-ONE'));
 ok('别人不受影响', M.activeBan('someone-else') === null);
-// 过期不生效，但记录留着
+
 db.prepare('UPDATE bans SET until=? WHERE user_name=?').run(now() - 60, 'banned-one');
 ok('过期后不再拦截', M.activeBan('banned-one') === null);
 ok('过期记录仍在列表里（当历史）', M.banList().some(b => b.user_name === 'banned-one'));
@@ -100,12 +94,10 @@ const dup = M.addReport({ kind: 'post', targetId: pA2, reporter: 'r1', reason: '
 ok('同人同目标重复举报 → dup（不报错、不新增）', dup.ok && dup.dup === true, dup);
 eq('库里只有 1 条', db.prepare('SELECT COUNT(*) c FROM reports WHERE target_id=? AND target_kind=?').get(pA2, 'post').c, 1);
 ok('第二个人还能举报同一层', M.addReport({ kind: 'post', targetId: pA2, reporter: 'r2', reason: 'abuse' }).ok);
-// 主题级举报
+
 const rt = M.addReport({ kind: 'topic', targetId: tA, reporter: 'r3', reason: 'ad' });
 ok('举报主题成功', rt.ok);
-/* ★ P0-6 四态化（2026-12-11）：原来这里查 'open'，迁移后库里没有这个值了 ——
-   查询会拿到 0 行、row 变 undefined，然后崩在下一行读 topic_title。
-   默认队列（'pending'）才是"还没了结的单"，判据要跟着口径走。 */
+
 const row = M.reportList('pending').find(r => r.target_kind === 'post' && r.target_id === pA2);
 ok('列表带主题标题（不用前端再查一次）', row.topic_title === '被举报的主题', row.topic_title);
 ok('列表带楼层号与作者', row.post_floor === 2 && row.target_user === 'author-a', { f: row.post_floor, u: row.target_user });
@@ -123,7 +115,7 @@ const still = db.prepare("SELECT COUNT(*) c FROM reports WHERE status IN ('pendi
 eq('同一位置的其它举报一起结掉（r2 那条不该还挂着）', still, 0);
 eq('处理人留痕', db.prepare('SELECT by_name FROM reports WHERE id=?').get(row.id).by_name, 'laolv');
 
-// 锁定处理
+
 const { tid: tL, pid: pL } = mkTopic({ user: 'author-b', title: '要锁的帖' });
 const rl = M.addReport({ kind: 'topic', targetId: tL, reporter: 'r4', reason: 'abuse' });
 M.handleReport(rl.id, 'lock', 'laolv');
@@ -164,7 +156,7 @@ M.recount();
 const c2 = db.prepare('SELECT topic_count FROM categories WHERE id=?').get(catId).topic_count;
 eq('recount 与实时 COUNT 一致', c2, db.prepare('SELECT COUNT(*) c FROM topics WHERE cat_id=? AND deleted_at=0 AND approved=1').get(catId).c);
 ok('recount 后数字非负', c2 >= 0, { c1, c2 });
-// 待审的不进版块数字
+
 const { tid: tW } = mkTopic({ user: 'author-f', title: '待审计数帖', approved: 0 });
 const before = db.prepare('SELECT topic_count FROM categories WHERE id=?').get(catId).topic_count;
 M.recount();
@@ -174,36 +166,23 @@ eq('通过后计入', db.prepare('SELECT topic_count FROM categories WHERE id=?'
 
 console.log('\n【8】概览与列表');
 const s = M.summary();
-/* ★★ 2026-11-25：字段从 `users` 改名成 `speakers`，并新增演示/真实两组。
- *
- * 为什么改名：老吕看到「17 个用户」而账号只有 5 个，问"不是一套用户系统么"。
- * `users` 这个名字本身就是误导 —— 它是"帖子里出现过的署名个数"，
- * 不是注册用户数（注册用户只在 accountd，看 /admin/users）。
- *
- * 为什么要分开 demo 与真实：种子脚本造的演示帖混在真实数据里，
- * 任何一个数字都不能单独回答"这个站在运转吗"。
- *
- * ★ 这条断言的价值在于**锁住字段名**：report 出来的面板字段一旦改名，
- *   前端读不到就静默显示 0 —— 那种 bug 不报错，只是数字一直不对。 */
+
 const NUM_FIELDS = ['openReports', 'pendingTopics', 'banned', 'topics24h', 'posts24h',
   'topics', 'posts', 'speakers', 'accountSpeakers'];
 ok('summary 各字段是数字', NUM_FIELDS.every(k => typeof s[k] === 'number'),
   NUM_FIELDS.filter(k => typeof s[k] !== 'number').concat([s]));
 ok('total posts ≥ total topics', s.posts >= s.topics, s);
-/* ★ 2026-11-25 二改：不再有 demo* 三组数（演示署名已全部转成真账号）。
-   这条断言守着"别把那个二分又加回来"：字段一旦回来，说明有人又在分两套口径。 */
+
 ok('summary 不再有 demo 分组', !('demoPosts' in s) && !('demoTopics' in s) && !('demoSpeakers' in s),
   Object.keys(s));
 ok('summary 数的是全部帖子（没有 is_demo 过滤）',
   s.posts === db.prepare('SELECT COUNT(*) c FROM posts WHERE deleted_at=0').get().c, s);
-/* 发言人不可能多于帖子数（一人多帖才会少） */
+
 ok('发言人数 ≤ 帖子数', s.speakers <= s.posts, { speakers: s.speakers, posts: s.posts });
-/* 关联到账号的发言人数不可能多于全部发言人 */
+
 ok('关联账号数 ≤ 发言人总数', s.accountSpeakers <= s.speakers,
   { acc: s.accountSpeakers, all: s.speakers });
-/* ★ 新增：每个发言的署名都必须挂到账号上（老吕：「这些用户做成真正的用户」）。
-   线上是 17/17；这里是种子的临时库，允许账号中心没那么全，但方向必须对：
-   有 user_id 的署名只能有一种 id（同一名字不能一半挂一个 id 一半是 0）。 */
+
 {
   const mixed = db.prepare(`SELECT user_name FROM posts WHERE deleted_at=0 AND user_name<>''
     GROUP BY user_name HAVING COUNT(DISTINCT user_id) > 1`).all();
@@ -219,9 +198,7 @@ ok('搜不到就返回空数组', M.topicList('不存在的标题xyz').length ==
 
 console.log('\n【9】操作留痕（2026-11-25）');
 
-/* 这一节要验的不是"能不能写日志"，而是**每个版主动作都有且只有一条**。
-   ★ 漏记是最常见的失败：新加一个动作忘了写 log，界面上看起来一切正常，
-     只有出事那天才发现"查不到是谁干的"。所以逐动作点名验。 */
+
 const lgTid = Number(db.prepare(`INSERT INTO topics (cat_id,user_id,user_name,title,replies,last_at,last_user,created_at,approved)
   VALUES (?,1,'logtest','留痕测试帖',0,?,'logtest',?,1)`).run(
   db.prepare('SELECT id FROM categories LIMIT 1').get().id,
@@ -268,12 +245,10 @@ ok('日志按时间倒序（最新在前）', (() => {
 })());
 ok('能按主题筛', M.logForTopic(lgTid, 50).length > 0);
 
-/* ★ 反向自检：漏记要能被发现。
-   这里手动制造一次"动作做了但没写日志"（用没有 by 的旧调用形式），
-   确认"动作数 vs 日志数"不是恒等 —— 说明这一节的断言不是摆设。 */
+
 {
   const b = cnt();
-  M.actTopic(lgTid, 'pin', {});          // 不传 by：日志仍然会写一条（by 为空）
+  M.actTopic(lgTid, 'pin', {});          
   const d = cnt() - b;
   ok('不传 by 也会记一条（不留空白）', d === 1, d);
   ok('但 actor 是空的 —— 这正是"必须传 by"的理由',
@@ -281,7 +256,7 @@ ok('能按主题筛', M.logForTopic(lgTid, 50).length > 0);
 }
 
 console.log('\n【10】收尾');
-try { fs.unlinkSync(TMP); } catch (e) { /* WAL 有 -wal 文件，删不掉也无所谓 */ }
+try { fs.unlinkSync(TMP); } catch (e) {  }
 try { fs.unlinkSync(TMP + '-wal'); } catch (e) {}
 try { fs.unlinkSync(TMP + '-shm'); } catch (e) {}
 

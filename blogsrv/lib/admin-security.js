@@ -76,7 +76,7 @@ function page(ctx) {
     <p class="amuted asmall" style="margin:14px 0 0;line-height:1.8">
       停用一台设备之后，它就再也做不了上面的操作。
       <b>如果所有设备都丢了</b>（换电脑、手机重置），在服务器上跑
-      <code>node tools/device-cli.js revoke-all --user 你的账号名</code>，
+      <code>docker compose exec accountd node tools/device-cli.js revoke-all --user 你的账号名</code>，
       再用密码登录重新登记 —— 这一步只能从服务器做，所以别把 SSH 关掉。
     </p>
   </div>
@@ -131,7 +131,7 @@ function page(ctx) {
     }).then(function (r) { return r.json().catch(function () { return { ok: false, err: '返回格式不对' }; }); });
   }
 
-  // 登记
+  
   var reg = document.getElementById('btn-register');
   if (reg) reg.addEventListener('click', function () {
     if (!window.PublicKeyCredential) {
@@ -167,7 +167,7 @@ function page(ctx) {
     });
   });
 
-  // 停用
+  
   Array.prototype.forEach.call(document.querySelectorAll('[data-revoke]'), function (btn) {
     btn.addEventListener('click', function () {
       var id = btn.getAttribute('data-revoke');

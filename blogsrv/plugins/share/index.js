@@ -1,5 +1,5 @@
 'use strict';
-/* 插件 · 分享。★ 不引任何第三方 SDK：复制链接用 Clipboard API，微信靠二维码/提示。 */
+
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 function render(p){
   const ctx=(p&&p.ctx)||{},st=(p&&p.settings)||{};

@@ -102,7 +102,7 @@ function canWrite(role) { return role === 'owner' || role === 'admin'; }
 
 function roleOfWithAdmin(siteId, user) {
   if (!user) return null;
-  if (user.role === 'admin') return 'owner';   // 超管视同所有站点的所有者
+  if (user.role === 'admin') return 'owner';   
   return roleOf(siteId, user.userId);
 }
 

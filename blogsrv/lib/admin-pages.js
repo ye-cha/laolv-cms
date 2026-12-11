@@ -1,57 +1,33 @@
 'use strict';
 
-const U = require('./admin');       // shell / icon / 工具
+const U = require('./admin');       
 const A = require('./admin-db');
 const D = require('./db');
 const { langName } = require('./i18n');
 const { esc } = require('./md');
-/* P2-4 AI 辅助写作（2026-12-12）。★ 只用来问 `enabled()` ——
-   没配 key 的站，编辑器里连这张卡都不该出现。 */
+
 const AI = require('./ai-assist');
 
 const { icon, fmtDate, STATUS_LABEL, notice, pager, kb, SITE } = U;
 
 
-/**
- * 版式显示名（2026-11-25）。
- *
- * ★ 原来这里写死了 `<code>laolv style</code>` —— 加了 teadoc 之后，
- *   仪表盘仍然显示"laolv style"，是**假的**。后台显示与前台不一致时，
- *   管理员会以为是缓存没生效，白查半小时。
- */
-/* ★ 2026-12-02：版式中文名改为从 theme-css.js 取（唯一真源）。
-   原来这里另存一份 LAYOUT_NAMES，只有 laolv / teadoc 两条 ——
-   其余主题（teabook/liumo/jianbai/vitedoc/kangri）在仪表盘会显示英文 key，
-   而且与外观页的说法会各改各的。 */
+
+
 const CSS = require('./theme-css');
 function nameOfLayout(k) {
   return CSS.layoutName(k);
 }
 
-/** 企业站当前主题的显示名（2026-12-03）
- *  ★ 与博客的 `blog.layout` 是两个值：企业站前台由 `corp.theme` 决定。
- *    读不到就回 'corp'（corp-theme 自己的兜底一致），不显示成空。 */
+
 function corpThemeName() {
   try {
     const CT = require('./corp-theme');
-    /* ★ 函数名是 nameOf 不是 name（2026-12-03 踩）：
-       corp-theme 导出的是 `nameOf`，写 `CT.name` 得到 undefined，
-       调用就抛 TypeError，被 catch 吞掉 → 显示成 key「corp」。
-       这种错**不报错、不白屏**，只是把一个中文名显示成英文 key ——
-       最容易漏掉的一类。 */
+    
     return CT.nameOf(CT.layout());
   } catch (e) { return 'corp'; }
 }
 
-/**
- * 博主版仪表盘（2026-12-04，老吕第 3 条：给用户一个完整独立的博客）
- *
- * ★ 为什么另起一版，而不是在主站那版里塞 if：
- *   那一版有 5 个数据源是三处不同的东西（本博客内容 / 远端频道接口 / 平台配置）。
- *   在一屏里混着判断，改一次必错一次；分开写两版，各自只有一种来源。
- * ★ 这一版**只读本博客**：所有数字来自 admin-db（已按 curBlog 隔离），
- *   唯一的"外部"信息是 `BH.currentOrigin()` 那个自己博客的地址。
- */
+
 function dashAuthor(ctx) {
   const posts = A.counts('post');
   const cats = A.allMetas('category');
@@ -143,11 +119,6 @@ function dashAuthor(ctx) {
 }
 
 function dashboard(ctx) {
-  /* ★ 租户博主走另一版（2026-12-04）：不是"少显示两块"，而是**数据源不同**。
-     主站那版里 `channelCards` 会去调论坛/博客集/统计的远端接口（跨站、跨租户），
-     「种语言」「版式 / 色系」「站点设置」又都是**平台级**配置，
-     博主点进去只会得到 403 —— 一屏里三个死链，他会以为后台是坏的。
-     ⇒ 博主版只给他自己博客的东西 + 一个能点开看前台的地址。 */
   if (ctx && ctx.adminRole === 'author') return dashAuthor(ctx);
 
   const posts = A.counts('post');
@@ -186,27 +157,11 @@ function dashboard(ctx) {
           <img src="${esc(m.url)}" alt="" loading="lazy"></a>`).join('')}</div>`
     : '<p class="amuted">媒体库是空的。</p>';
 
-  /* 装了谁：与侧栏同一套判定（2026-12-03） */
   const INSTD = require('./installed').resolve();
   const hasBlog = (INSTD.installed || []).includes('blog');
-  /* ★★ 多租户主站不算"有企业站"（2026-12-09 老吕）
-     ------------------------------------------------------------------
-     老吕：「chake.org/admin 这里面的企业站管理，应该是企业站**全局**管理后台，
-            不应该是单个企业站管理。」
-
-     主站（platform）确实"装了 corp 模块"，但主站自己**没有**企业站数据 ——
-     它的 blog_id=1 那一份是空的。按"装了就算"来渲染，主站仪表盘会出现：
-       · 概览里的「企业站 0 个条目 · 0 条留言待联系」（他自己的数据，永远 0）
-       · 快捷入口的「看留言 →」，点进去被 302 到 /admin/corps（莫名跳转）
-     两者都在说"你有企业站"，而它只是一个平台。
-     ⇒ 判据加上 `!ctx.platform`：主站按"没有企业站"渲染，
-       企业站的事走侧栏「企业站」列表页（/admin/corps）。
-     ★ 与 modules.js 的 platformHide 是同一条口径的两个落点：
-       那边管侧栏，这里管仪表盘。加一处容易漏另一处。 */
   const hasCorp = (INSTD.installed || []).includes('corp') && !ctx.platform;
   const corpS = hasCorp ? (corpSelfStats() || {}) : {};
 
-  /* 最近留言（只在没有博客时用）：企业站客户最想先看到"谁来找我了" */
   const corpRecents = (() => {
     if (!hasCorp) return '';
     try {
@@ -294,14 +249,6 @@ ${pluginCards()}
   return { title: '仪表盘', active: 'dash', body, currentPath: '/admin' };
 }
 
-/**
- * 插件卡片区（2026-12-03）
- *
- * ★ 位置契约是 `admin:dashboard`：客户在插件页打开「简易统计」，
- *   那里就多一张"访问统计"卡；没开就什么都没有（连容器都不输出）。
- * ★ 插件自己返回完整的 <section class="acard">，这里只拼容器 ——
- *   内核不认识任何具体插件。
- */
 function pluginCards() {
   try {
     const P = require('./plugins');
@@ -375,10 +322,6 @@ function channelCards(ctx) {
       ],
       todo: (d) => (d.pending ? `${d.pending} 个注册待批` : ''),
     },
-    /* ★ 企业站卡片（2026-12-03）：原来 WHAT 里没有 corp —— 客户装了企业站，
-       仪表盘上一张关于企业站的卡都没有，他只能从侧栏点进去才知道有没有留言。
-       企业站客户最关心的就三个数：几条留言没处理、多少茶品在架、多少草稿。
-       ★ 取数全走 C.*（lib/corp.js），与本机同库，不需要跨进程探测。 */
     corp: {
       name: '企业站', href: '/admin/corp',
       pick: (d) => [
@@ -390,20 +333,7 @@ function channelCards(ctx) {
   };
 
   const keys = r.installed.slice();
-  /* ★★ 多租户主站不出「企业站」频道卡（2026-12-09 老吕）
-     ------------------------------------------------------------------
-     这张卡的四项数字是**本站**的（茶品/在架/留言/未处理），跳转是 /admin/corp。
-     主站（platform）装了 corp 模块，于是卡上永远写着「茶品 0 · 留言 0」，
-     点进去还从 /admin/corp 被 302 到 /admin/corps —— 数字没意义、跳转还莫名。
-     ⇒ 主站不生成这张卡：企业站的事去侧栏「企业站」列表，或仪表盘快捷入口。
-     ★ 为什么不改成"显示全平台企业站数"：那要一套新的计数口径（哪些算在架、
-       哪些留言算待处理），与 WHAT 表里那条单站口径并存，两套口径迟早算不一致。
-       少一张卡不会错；多一个不一样的数会错。 */
   const skipCorpCard = !!ctx.platform;
-  /* ★ 「账号管理」这张卡原来**无条件**塞进来（2026-11-30 修）：
-     它是 laolv 那套"账号服务是独立频道"的形态。独立站用本地账号（AUTH_LOCAL=1），
-     根本没有那个服务 → 卡片永远显示"连不上（连不上）"，看着像系统坏了。
-     现在：本地账号的站不再生成这张卡。 */
   const authLocal = String(process.env.AUTH_LOCAL || '') === '1';
   if (!authLocal && !keys.includes('account')) keys.push('account');
 
@@ -411,14 +341,10 @@ function channelCards(ctx) {
   for (const key of keys) {
     const w = WHAT[key];
     if (!w) continue;                       // core 之类没有卡
-    /* 多租户主站：企业站是"平台上的很多个站"，不是本站的一个频道（见上面 skipCorpCard）。 */
     if (key === 'corp' && skipCorpCard) continue;
 
     let item;
     if (key === 'blog') item = { ok: true, data: blogSelfStats() };
-    /* ★ corp 也是本机同库，走同一个模式（2026-12-03）：
-       原来只对 blog 特判，corp 会去 stats['corp'] 里找 → 永远 undefined →
-       卡片显示"取不到数据"，看着像服务挂了，其实只是没人给它取数。 */
     else if (key === 'corp') item = { ok: true, data: corpSelfStats() };
     else item = stats[key];
 
@@ -454,17 +380,6 @@ function channelCards(ctx) {
 
   if (!cards.length) return '';
 
-  /* 列数按**卡片数**定，不用 auto-fill。
-   *
-   * 2026-11-25 老吕：「右侧首页就不对」。量出来是这样：
-   *   7 张卡（博客/论坛/博客集/源码/主题站/统计/账号）落在
-   *   `repeat(auto-fill, minmax(210px,1fr))` 上 → 一行 5 张 + 第二行 2 张，
-   *   第二行右边空出 60% 的白 —— 看着像"少了两张卡"。
-   *
-   * auto-fill 的问题在于它只按"能塞下几个"算，不管最后一行剩多少。
-   * 这里按卡片数挑一个"最后一行至少填一半"的列数：
-   *   1~5 张 → 一行铺满；6 张 → 3+3；7 张 → 4+3；8 张 → 4+4。
-   * 新装一个频道会落到 8 → 4+4，不会又回到 5+3 那种不对称。 */
   const n = cards.length;
   const cols = n <= 5 ? n : n === 6 ? 3 : 4;
 
@@ -485,11 +400,6 @@ function blogSelfStats() {
   } catch (e) { return null; }
 }
 
-/**
- * 企业站三个数（2026-12-03）。
- * ★ 取不到就返回 null，调用方会显示"连不上" —— 不编 0。
- *   显示 0 是骗人：客户以为"今天没人留言"，实际是查询失败了。
- */
 function corpSelfStats() {
   try {
     const C = require('./corp');
@@ -498,8 +408,6 @@ function corpSelfStats() {
     const all = pr.total || 0;
     const published = Number(counts.publish || 0);
     const drafts = Number(counts.draft || 0);
-    /* ★ 留言先试真实条数：C.messages 在 corp 未初始化时可能抛错，
-       那样整张卡会变"连不上"，而产品数其实是好的 —— 分开 try。 */
     let messages = 0, unread = 0;
     try {
       messages = (C.messages({ per: 1 }) || {}).total || 0;
@@ -618,20 +526,7 @@ ${pager(`/admin/${isPage ? 'pages' : 'posts'}?status=${status}${kw ? '&kw=' + en
 }
 
 
-/**
- * 企业站三种类型的专属字段（2026-12-02）
- *
- * ★ 为什么参数用「一行一条」的文本框，而不是一堆固定的输入框：
- *   产品参数是典型的「每家电厂都不一样」（规格/材质/功率/认证…）。
- *   做死固定字段，第二家客户就不够用；做动态增删行，交互复杂且移动端难用。
- *   一行 `参数名: 值` 最简单，也最好复制粘贴（从 Excel 里两列直接贴过来）。
- *
- * ★ 存到 fields 表，name 用 `spec_` 前缀 —— 与 lib/corp.js 的 hydrate() 读法一致。
- *   前台只做展示，不关心有哪些键。
- */
 function corporaFields(type, item) {
-  /* 专页（品牌故事/健康茶/资质）没有价格、没有参数表、不需要文件 ——
-     给一堆用不上的框，用户会以为"没填完"不敢存。只留封面。 */
   if (type === 'doc') {
     return imgField('cover', '封面图', item && item.cover, '可留空；有图会显示在标题下方，宽度通栏')
       + `<p class="amuted ahint">专页是长文：正文里用二级标题分段，前台会排成单栏的文章版式。</p>`;
@@ -704,7 +599,6 @@ ${type === 'product' ? imgField('cover', '封面图', item && item.cover,
   '留空则用正文里的第一张图。比例建议 1:0.86（竖一点），四张卡并排才齐。') : ''}`;
 }
 
-/** 一行参数：左边名字、右边值。两条都是 .aspec-k / .aspec-v，提交时由 JS 拼成文本 */
 function specRow(k, v) {
   return `<div class="aspec-row">
   <input type="text" class="aspec-k" value="${esc(k || '')}" placeholder="参数名" aria-label="参数名">
@@ -713,11 +607,6 @@ function specRow(k, v) {
 </div>`;
 }
 
-/**
- * 图片字段：输入框 + 上传按钮 + 预览。
- * ★ 客户不会去媒体库复制地址再回来粘。按钮选图 → 转 webp → 上传 → 回填。
- *   输入框保留，老图直接粘地址也还行。
- */
 function imgField(name, label, val, hint) {
   const id = 'f' + name.replace(/[^a-z]/gi, '').replace(/^./, c => c.toUpperCase());
   const v = String(val || '');
@@ -737,13 +626,6 @@ function editor(ctx, id) {
   const item = isNew ? null : A.getContent(id);
   if (!isNew && !item) return null;
 
-  /**
-   * ★★ 类型判定（2026-12-02）
-   * 原来只有 page / post 两档。企业站的 product / case / job 传进来
-   * 一律被当 post：存进去是 post，企业站列表按 type 过滤 → 查不到，
-   * 表现出来就是「保存成功但列表里没有」，最难查的那一类。
-   * 现在按白名单认，并把 `type` 一路带到 createContent。
-   */
   const CORP_TYPES = ['product', 'case', 'job', 'download', 'doc'];
   const qType = String(ctx.url.searchParams.get('type') || '');
   const type = (qType === 'page' || (item && item.type === 'page')) ? 'page'
@@ -757,9 +639,6 @@ function editor(ctx, id) {
   const curTags = new Set((item ? item.tags : []).map(x => x.id));
   const trMap = new Map((item ? item.translations : []).map(x => [x.lang, x]));
 
-  /* 付费墙（2026-12-12，P2-2）：只有**文章**能设。
-     页面/产品/资料/专页不卖单篇 —— 它们的"付费"是整站会员，
-     给它们挂一个"会员文章"开关只会造出"产品详情页要先付钱"的怪东西。 */
   let pw = null;
   if (!isNew && type === 'post') {
     try { pw = require('./paywall').cfgAny(item.id); } catch (e) { pw = null; }
@@ -803,8 +682,6 @@ function editor(ctx, id) {
 </div>`;
   }).join('');
 
-  /* 企业站不显示标签卡（2026-12-02）：客户不会用标签，一屏 395 个标签只会吓人。
-     博客的标签生态保持不变。 */
   const tagCardHtml = `
     <section class="acard" id="tagCard">
       <div class="acard-h">

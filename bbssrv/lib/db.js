@@ -74,11 +74,6 @@ CREATE TABLE IF NOT EXISTS topic_tags (
 
 CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL DEFAULT '');
 
-/* ── M3：通知与收藏（2026-11-23）────────────────────────────────────────────
-   为什么不建本地 users 表：铁律 1，账号只认 laolv.org 账号中心。
-   这里用**账号名**做外键，和 posts.user_name 同一口径（论坛不存 userId 也没关系，
-   名字就是唯一标识；改名的历史帖子会变成旧名，这是可接受的，改名极少）。
-   user_name 一律 COLLATE NOCASE —— 登录时大小写不固定，a@x 和 A@x 是同一个人。 */
 CREATE TABLE IF NOT EXISTS notifications (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   user_name   TEXT NOT NULL,              -- 收件人
@@ -92,7 +87,6 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_name COLLATE NOCASE, read_at, id DESC);
-/* 同一个人对同一个楼层只通知一次：反复编辑/重复提交不会刷屏 */
 CREATE UNIQUE INDEX IF NOT EXISTS uq_notif ON notifications(user_name COLLATE NOCASE, kind, post_id);
 
 CREATE TABLE IF NOT EXISTS favorites (
@@ -103,18 +97,6 @@ CREATE TABLE IF NOT EXISTS favorites (
 );
 CREATE INDEX IF NOT EXISTS idx_fav_topic ON favorites(topic_id);
 
-/* ── M4：举报与禁言（2026-11-23）────────────────────────────────────────────
-   举报为什么落库而不是发邮件：违规帖要能"攒着一起看"。
-   一个举报一条通知邮件，第二天邮箱就废了；一个队列，管理员十分钟处理一次。
-
-   ★ 唯一索引 (reporter,kind,id)：同一个人对同一个位置反复举报只算一条 ——
-     否则一个不满意的用户能把队列刷成 200 条，真正需要看的被挤到第 3 页。
-
-   ★ P0-6 四态（2026-12-11）：pending（待接单）→ wip（已接单）→ resolved / rejected。
-     原来只有 open/handled/rejected 三态，且 open 语义含糊（"没人管"和"有人看了但没办完"
-     分不开）。老数据由 lib/mod.js 的 migrateReportStatus() 在启动时幂等迁移。
-     ★ 注意：这一整段是模板字符串里的 SQL 注释，里面绝不能出现「星号+斜杠」，
-       那会把 SQL 提前截断 —— 而 node --check 查不出来（截断后仍是合法 JS）。 */
 CREATE TABLE IF NOT EXISTS reports (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   target_kind TEXT NOT NULL DEFAULT 'post',   -- topic | post
@@ -132,9 +114,6 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_report ON reports(reporter COLLATE NOCASE, target_kind, target_id);
 CREATE INDEX IF NOT EXISTS idx_report_status ON reports(status, id DESC);
 
-/* 禁言：user_name 是主键，一人一条，改时长就覆盖。
-   until=0 表示永久。判定永远用「until=0 或 until>now」，不能只判"有没有这一行"
-   —— 过期的禁言行要留着当历史，不然管理员看不到"这人以前被禁过两次"。 */
 CREATE TABLE IF NOT EXISTS bans (
   user_name  TEXT PRIMARY KEY COLLATE NOCASE,
   reason     TEXT NOT NULL DEFAULT '',
@@ -159,7 +138,7 @@ if (VER < 1) {
     if (version() < 1) { seed(); setVersion(1); }
     db.exec('COMMIT');
   } catch (e) {
-    try { db.exec('ROLLBACK'); } catch (e2) { /* 已经回滚 */ }
+    try { db.exec('ROLLBACK'); } catch (e2) {  }
     throw e;
   }
   VER = version();
@@ -174,20 +153,9 @@ if (VER < 8) { migrateV8(); VER = 8; setVersion(VER); }
 if (VER < 9) { migrateV9(); VER = 9; setVersion(VER); }
 if (VER < 10) { migrateV10(); VER = 10; setVersion(VER); }
 
-/**
- * V9（2026-11-25）：点赞、采纳楼层、版主留痕、邮件队列、个人通知偏好。
- *
- * 五张表一次迁完，因为它们属于同一批功能（论坛"能用"的第一批卡口），
- * 分五次发布对谁都没好处：中间状态下点赞有了但留痕没有，容易漏测。
- */
+
 function migrateV9() {
   db.exec(`
-    /* ── 点赞（楼层级）──────────────────────────────────────────────────
-       ★ 为什么是"楼层"而不是"主题"：论坛里值得赞的是某一条回复，
-         尤其是"这条答案解决了我的问题"。赞主题会把 3 楼的功劳记给楼主。
-       ★ topics.likes 保留作**缓存列**（列表页要显示、不想每行 COUNT），
-         但它只能由 lib/social 的 likePost/unlikePost 用同一事务维护，
-         任何地方不许直接更新它 —— 两处各算一次必然对不上。 */
     CREATE TABLE IF NOT EXISTS likes (
       user_name  TEXT NOT NULL COLLATE NOCASE,
       post_id    INTEGER NOT NULL,
@@ -198,19 +166,7 @@ function migrateV9() {
     CREATE INDEX IF NOT EXISTS idx_likes_post ON likes(post_id);
     CREATE INDEX IF NOT EXISTS idx_likes_topic ON likes(topic_id);
 
-    /* ── 采纳楼层 ───────────────────────────────────────────────────────
-       solved 早就有了（版主能标），缺的是"楼主自己标 + 标到某一楼"。
-       用单独一列而不是从 posts 反查：一个主题只该有一个答案，
-       反查要靠"有没有 accepted 标记"，那是一张表的事，不值当。
 
-       ★ 这一列**不写在上面那段 exec 里**：「ADD COLUMN」 在列已存在时直接抛错，
-         而上面的 CREATE TABLE 全是 IF NOT EXISTS。混在一起会让"表建好了、
-         这一列没加上"这种半成品状态把整个迁移打断。下面单独用 hasCol 挡一道。 */
-
-    /* ── 版主留痕 ───────────────────────────────────────────────────────
-       ★ 为什么论坛要自己一张表：/admin/audit 在博客的库里，论坛是独立库，
-         跨库不能写（铁律 1）。以前论坛的置顶/删帖/禁言**一条记录都没有**。
-       ★ 只写不改不删：能删的日志等于没有日志。后台不提供删除入口。 */
     CREATE TABLE IF NOT EXISTS mod_log (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       actor       TEXT NOT NULL COLLATE NOCASE DEFAULT '',
@@ -224,12 +180,6 @@ function migrateV9() {
     CREATE INDEX IF NOT EXISTS idx_modlog_time ON mod_log(id DESC);
     CREATE INDEX IF NOT EXISTS idx_modlog_topic ON mod_log(topic_id);
 
-    /* ── 邮件通知队列 ───────────────────────────────────────────────────
-       ★ 为什么是队列不是"发帖时直接发"：node:sqlite 是同步的，SMTP 是网络 IO。
-         在请求里等 SMTP 意味着发一封慢信就把整个进程的回帖都卡住。
-         写一行进队列（微秒级），另一个 30 秒的定时器批量发。
-       ★ to_email 落库而不是发送时再查：账号中心挂了也要能把队列跑完，
-         而且"发给了谁"要可追溯（出问题时要能答"到底发了没"）。 */
     CREATE TABLE IF NOT EXISTS mail_queue (
       id          INTEGER PRIMARY KEY AUTOINCREMENT,
       to_name     TEXT NOT NULL,
@@ -247,14 +197,12 @@ function migrateV9() {
     CREATE INDEX IF NOT EXISTS idx_mail_pending ON mail_queue(sent_at, id);
   `);
 
-  /* 采纳楼层这一列（理由见上面那段注释的末尾） */
+  
   if (!hasCol('topics', 'solved_post_id')) {
     db.exec('ALTER TABLE topics ADD COLUMN solved_post_id INTEGER NOT NULL DEFAULT 0');
   }
 
-  /* 个人通知偏好：一人一行，全是 0/1。
-     ★ 与站点开关是「与」关系 —— 站点关了就全不发，站点开了才看个人。
-       只做一层：只做站点层用户觉得被骚扰，只做个人层管理员没法止损。 */
+  
   db.exec(`
     CREATE TABLE IF NOT EXISTS notify_pref (
       user_name  TEXT PRIMARY KEY COLLATE NOCASE,
@@ -265,21 +213,11 @@ function migrateV9() {
     );
   `);
 
-  /* 把已有的 likes 计数对齐一次（种子数据里的 12/8/15 是编的，没有明细支撑）。
-     ★ 一律从明细重算，不做"扣减"—— 这是被 purge-bots 那次教训过的：
-       按错误的键扣减会命中 0 行，数一分没减还多记了别的。 */
+  
   db.exec(`UPDATE topics SET likes=0 WHERE likes<>0`);
 }
 
-/**
- * V10（2026-11-25）：首次进站的引导卡「已看过」标记。
- *
- * ★ 为什么单独一张通用表，而不是往 notify_pref 上加一列：
- *   notify_pref 的语义是"通知偏好"，把"引导关过了"塞进去，
- *   下一个读那张表的人会以为这是个通知开关。通用的小旗子表更不会误导。
- * ★ 为什么必须有服务端这一份：只有 localStorage 的话，换台设备（或换个浏览器）
- *   又会看到那张卡，而用户明明已经点过关掉了。用户会认为"这站记不住我说的话"。
- */
+
 function migrateV10() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS user_flags (
@@ -393,7 +331,7 @@ function migrateV4() {
   for (const t of getT) {
     const hit = DATES.find(([re]) => re.test(t.title));
     if (!hit) continue;
-    if (t.created_at <= now - 7 * DAY) continue;          // 已经是老帖，别动
+    if (t.created_at <= now - 7 * DAY) continue;          
     const want = Math.round(now - hit[1] * DAY);
     const delta = want - t.created_at;
     if (!delta) continue;
@@ -429,11 +367,11 @@ function migrateV3() {
 
 function stripMd(s) {
   return String(s || '')
-    .replace(/```[\s\S]*?```/g, ' ')          // 代码块整段丢掉
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')     // 图片
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')   // 链接留文字
-    .replace(/^\s{0,3}[>#\-*+]\s+/gm, '')      // 引用/标题/列表符号
-    .replace(/^\s*\|.*\|\s*$/gm, ' ')          // 表格行
+    .replace(/```[\s\S]*?```/g, ' ')          
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')     
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')   
+    .replace(/^\s{0,3}[>#\-*+]\s+/gm, '')      
+    .replace(/^\s*\|.*\|\s*$/gm, ' ')          
     .replace(/[*_~`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()

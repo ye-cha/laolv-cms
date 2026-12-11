@@ -31,8 +31,8 @@ const ALWAYS = ['account'];
 function targets() {
   const out = [];
   for (const k of INST.installed()) {
-    if (k === 'core' || k === 'blog') continue;   // 博客自己不用问自己
-    if (SAME_AS_DIR[k]) continue;                 // 主题站跟博客集同一个服务，只问一次
+    if (k === 'core' || k === 'blog') continue;   
+    if (SAME_AS_DIR[k]) continue;                 
     if (!NET[k]) continue;
     out.push(k);
   }
@@ -61,7 +61,7 @@ function get(base, pathname, method, timeoutMs) {
         res.on('data', d => { b += d; if (b.length > 8 * 1024 * 1024) req.destroy(); });
         res.on('end', () => {
           let j = null;
-          try { j = JSON.parse(b); } catch (e) { /* 非 JSON：多半是反代回的错误页 */ }
+          try { j = JSON.parse(b); } catch (e) {  }
           if (!j) return finish({ ok: false, err: 'HTTP ' + res.statusCode });
           if (res.statusCode === 403) return finish({ ok: false, off: true, err: '密钥对不上（两边的 CHANNEL_ADMIN_KEY 不是同一个）' });
           finish(j);
@@ -117,8 +117,8 @@ function fetchBackupFile(key, name, destPath) {
     const fin = (v) => {
       if (settled) return;
       settled = true;
-      try { ws.destroy(); } catch (e) { /* 已关 */ }
-      if (!v.ok) { try { fs.unlinkSync(tmp); } catch (e) { /* 没有就算 */ } }
+      try { ws.destroy(); } catch (e) {  }
+      if (!v.ok) { try { fs.unlinkSync(tmp); } catch (e) {  } }
       resolve(v);
     };
 

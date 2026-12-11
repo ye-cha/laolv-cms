@@ -10,17 +10,11 @@ function actsHtml(p, o) {
   const lang = o.lang;
   const topicId = o.topic.id;
   const back = encodeURIComponent('/topic/' + topicId + '#p' + p.floor);
-  /* 点赞（楼层级，2026-11-25）。
-   * ★ 未登录也显示按钮，但点下去是"跳登录并回跳本楼" —— 而不是不显示。
-   *   不显示的话，游客根本不知道这里能赞，也就没有注册动机。
-   * ★ 自己的楼层不显示：服务端也拒（toggleLike 里判了），这里是同一口径的一半。 */
+  
   const mine = o.me && String(o.me.username).toLowerCase() === String(p.user_name).toLowerCase();
   const liked = !!(o.likedPosts && o.likedPosts.has(Number(p.id)));
   const lc = Number((o.likeCounts && o.likeCounts.get(Number(p.id))) || 0);
-  /* ★ 文案恒为「有用」，状态靠 ●/○ + 颜色 + 数字表达。
-   *   早先写成"点过之后文案变成「已标有用」"，结果是**按钮变宽**，
-   *   一排三个按钮在一行里，宽度一跳整行都要重排 —— 手指还没离开屏幕，目标就移了。
-   *   中文按钮的宽度必须稳定，这是"可点击要稳定"的一部分。 */
+  
   const likeBtn = mine ? '' : `<form class="act-form" method="post" action="/post/${p.id}/like">
       <input type="hidden" name="back" value="${esc('/topic/' + topicId)}">
       <button class="act act-like${liked ? ' on' : ''}" type="submit"
@@ -29,9 +23,7 @@ function actsHtml(p, o) {
         >${liked ? '●' : '○'} ${esc(t(lang, 'bbs.helpful'))}${lc ? ` <b>${lc}</b>` : ''}</button>
     </form>`;
 
-  /* 采纳：只有楼主/管理员看得到，而且只在"不是 1 楼"、主题还没采纳这楼时出现。
-   * 采纳之后变成一个不可点的状态标记 —— 让人知道"答案就是这条"，
-   * 而不是把按钮藏掉（藏掉了读者不知道发生过什么）。 */
+  
   const canAccept = o.canAccept && Number(p.floor) > 1;
   const thisAccepted = Number(o.topic.solved_post_id) === Number(p.id);
   const acceptBtn = !canAccept ? ''
@@ -56,6 +48,15 @@ function actsHtml(p, o) {
     </div>`;
 }
 
+
+function lvlBadge(name, o) {
+  const m = o.pointsMap;
+  if (!m) return '';
+  const p = m.get(String(name || '').toLowerCase());
+  if (!p || !p.level) return '';
+  return `<span class="lvl lvl-${p.level}" title="${esc(p.name + ' · ' + p.points + ' 分')}">${esc(p.name)}</span>`;
+}
+
 function floorHtml(p, o) {
   const isOp = p.floor === 1;
   return `<article class="post${isOp ? ' is-op' : ''}" id="p${p.floor}">
@@ -66,6 +67,7 @@ function floorHtml(p, o) {
   <div class="post-main">
     <div class="post-head">
       <a class="post-user" href="/user/${encodeURIComponent(p.user_name)}"><b>${esc(p.user_name)}</b></a>
+      ${lvlBadge(p.user_name, o)}
       ${isOp ? '<span class="op-badge">楼主</span>' : ''}
       <span class="sep">·</span>
       <span class="post-floor">${p.floor} 楼</span>
@@ -156,15 +158,13 @@ function topicBody(o) {
 
   const postsHtml = posts.map(p => floorHtml(p, o)).join('');
 
-  /* 「已解决在第 N 楼」提示条（2026-11-25）。
-     ★ 为什么必须给这条：只挂一个绿勾，读者还得自己翻十楼去找哪句是答案。
-       文档 §P0-4 的原话是"读者分不清哪条回复有效" —— 绿勾解决的是列表页，
-       这条解决的是主题页。两者缺一个都不完整。
-     ★ 用锚点直接跳到那一楼，不重新渲染答案（渲染了就成"摘录"，改不回原文）。 */
+  
   const solvedFloor = (() => {
     if (!x.solved) return null;
     const pid = Number(x.solved_post_id) || 0;
     if (!pid) return null;
+    
+    if (o.solvedInfo) return o.solvedInfo;
     const p = posts.find(y => Number(y.id) === pid);
     return p ? { floor: p.floor, user: p.user_name } : null;
   })();
@@ -174,10 +174,7 @@ function topicBody(o) {
       .replace('{name}', solvedFloor.user).replace('{n}', String(solvedFloor.floor)))}</a>
   </div>` : '';
 
-  /* 楼主的「标记已解决」入口。
-     ★ 版主工具栏里也有一个 solved —— 那个是给管理员的兜底。
-       楼主这一条必须单独出现在**标题下方**，不能混进版主工具栏（他看不到那个工具栏）。
-     ★ 已解决时给的是"取消"：标错了要能退，否则只能找客服（我们就是客服）。 */
+  
   const ownerSolvedBtn = o.canAccept
     ? `<form class="solved-form" method="post" action="/topic/${x.id}/accept">
         <input type="hidden" name="post" value="0">
@@ -216,10 +213,25 @@ function topicBody(o) {
     <a class="btn btn-ghost btn-sm" href="/register">${esc(t(lang, 'bbs.register'))}</a>
   </div>`;
 
+  
+  const more = o.more;
+  const moreAttr = more
+    ? ` data-more="${esc(more.url)}" data-kind="floors" data-after="${more.after}"`
+      + ` data-total="${more.total}" data-shown="${more.shown}"`
+    : '';
+  const moreBar = more ? `<div class="feed-more">
+      <span class="feed-more-js">
+        <button type="button" class="btn btn-ghost btn-sm" data-more-btn>继续加载（还有 ${more.total - more.shown} 层）</button>
+        <span class="feed-more-t" aria-live="polite"></span>
+      </span>
+      <noscript><a class="btn btn-ghost btn-sm" href="${esc(more.allHref)}">一次显示全部 ${more.total} 层</a></noscript>
+    </div>` : '';
+
   return crumb + head + pendingNote
     + (o.canMod ? modFormOpen + modBar(o) + modFormClose : '')
     + ownerSolvedBtn + solvedNote
-    + `<div class="post-list-wrap">${postsHtml}</div>` + replyBox;
+    + `<div class="feed feed-floors"${moreAttr}><div class="post-list-wrap">${postsHtml}</div>${moreBar}</div>`
+    + replyBox;
 }
 
 module.exports = { topicBody, floorHtml };

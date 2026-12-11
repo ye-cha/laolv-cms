@@ -86,12 +86,7 @@ function metaPage(ctx, type) {
 
 
 function mediaPage(ctx) {
-  /* ★ 分页 + 来源筛选（2026-12-01）
-     导入的源站图片有 5,482 张，一页 200 张根本翻不到想看的那张。
-     `?from=site` 只看源站导入的，`?from=up` 只看本地上传的。
-     ★ 2026-12-08：数据源从"扫目录"换成 `attachments` 表（lib/media.js），
-       列表天然按 blog_id 隔离 —— 老吕要的"全部的媒体都要分开"落在这里。
-       计数也从同一个函数取，避免"上面写 100、下面列 97"。 */
+  
   const q = (ctx && ctx.url && ctx.url.searchParams) || null;
   const from = String((q && q.get('from')) || '');
   const page = Math.max(1, Number((q && q.get('p')) || 1) || 1);
@@ -100,8 +95,7 @@ function mediaPage(ctx) {
   const MEDIA = require('./media');
   const c = (() => { try { return MEDIA.counts({}); } catch (e) { return { live: 0, trash: 0, site: 0, up: 0, bytes: 0 }; } })();
 
-  /* ★ 这里**不传 all**：媒体按站隔离。平台超管想看全站时加 `?all=1`，
-     不是默认 —— 默认开全站会让"分开"这件事白做。 */
+  
   const wantAll = String((q && q.get('all')) || '') === '1';
   const pool = (() => {
     try { return MEDIA.list({ limit: 100000, from, all: wantAll }); } catch (e) { return []; }
@@ -180,25 +174,14 @@ ${items.length ? `<div class="amedia-grid">${grid}</div>${pager}` : `<div class=
   return { title: '媒体库', active: 'media', body, wide: true, currentPath: '/admin/media' };
 }
 
-/**
- * 回收站（2026-12-08 老吕：「但要有回收站功能，定期清除」）
- * ----------------------------------------------------------------------------
- * 只做三件事：看、恢复、彻底删。不在这里做筛选和分页 ——
- * 回收站是个"临时的、会自己变空的"列表，进来就是要找某一张图。
- * 超过 200 项时给一句提示，让人用「清空」而不是翻页。
- *
- * ★ 为什么每一项都显示"还剩几天"：老吕要的是"定期清除"，那用户就得知道
- *   什么时候会被清掉。只写"30 天后自动删除"他记不住是哪天，
- *   写"还剩 12 天"他才知道要不要现在处理。
- */
+
 function mediaTrashPage(ctx) {
   const MEDIA = require('./media');
   const list = (() => { try { return MEDIA.trashList({ limit: 500 }); } catch (e) { return []; } })();
   const c = (() => { try { return MEDIA.counts({}); } catch (e) { return { live: 0, trash: 0 }; } })();
 
   const rows = list.map(x => {
-    /* 回收站里的文件已经移到 .trash/，前台 URL 取不到了 ——
-       所以缩略图用占位而不是 <img src>，否则整页是 20 个破图图标。 */
+    
     const left = Math.max(0, MEDIA.KEEP_DAYS - x.days);
     return `<tr data-id="${x.id}">
   <td><div class="amedia-thumb" style="width:64px;height:64px;display:flex;align-items:center;justify-content:center;background:var(--wash)"><span class="amuted" style="font-size:11px">已移出</span></div></td>
@@ -313,14 +296,7 @@ function commentsPage(ctx) {
   const black = A.getOption('comment.blacklist') || '';
   const banned = A.getOption('comment.banned') || '';
 
-  /* ★ 评论设置块（2026-12-04）：博主版后台不输出这一段。
-     它改的是**全站**配置（先审后发 / 链接上限 / 黑名单都是 options 里一条），
-     `/admin-api/comment/settings` 对博主已经 403 —— 界面上再摆一个
-     「保存设置」按钮，点下去只会得到一句拒绝，那是骗人。
-     ★ 用"不输出"而不是 `hidden` 属性：`.acard{display:block}` 会把
-       浏览器默认的 `[hidden]{display:none}` 盖掉，元素照样显示。
-     ★ 也不能用"条件包住标签"的写法 —— 里面有 ${} 插值，
-       标签被去掉后插值内容会以裸文本留在页面上。 */
+  
   const cmSettings = ctx.adminRole === 'author' ? '' : `
 <section class="acard" id="cmSettings">
   <div class="acard-h"><h2>评论设置</h2></div>
@@ -461,15 +437,7 @@ function appearancePage() {
   const cur = T.fallback();
   const list = T.list();
 
-  /* 九个色卡 —— **一个主题的九个默认色，不是九个主题**。
-   *
-   * 老吕 2026-11-25：「后台就合并成一个主题，但需要可以设置默认色」。
-   * 所以上面的卡片写死「Laolv Style（版式唯一）」，下面的色卡叫「默认色系」。
-   * 以前这里只说「色系」，容易被读成"这里有九个主题可选"。
-   *
-   * ★ data-key 是给前端 JS 用的：点了立即把 .on 挪过去（见 public/admin.js）。
-   *   以前只有下面那行小字变（"待应用：xxx"），卡片本身不动 ——
-   *   老吕「我还以为没有选中，下面的文字变了，我才知选定了」。 */
+  
   const cards = list.map(t => `<label class="atheme${cur === t.key ? ' on' : ''}" data-key="${esc(t.key)}">
   <input type="radio" name="palette" value="${esc(t.key)}" ${cur === t.key ? 'checked' : ''}>
   <div class="atheme-sw">${(t.swatch || []).map(c => `<i style="background:${esc(c)}"></i>`).join('')}</div>
@@ -486,26 +454,9 @@ function appearancePage() {
   const latestN = (() => { try { return JSON.parse(side).latest_n || 8; } catch (e) { return 8; } })();
   const curName = (list.find(x => x.key === cur) || {}).name || cur;
 
-  /**
-   * 版式选择（2026-11-25）。
-   *
-   * ★ 为什么这一块必须存在：
-   *   在此之前后台写着「版式只有一套，换的是颜色 —— 它没得选，也不需要选」。
-   *   那在当时是事实。现在 laolvcms 是**多博客**系统，xuecha 用的是文档版式
-   *   （左侧全部文章树 + 右栏目录），laolv 用的是博客版式（点线 + 三栏卡片）。
-   *   这是结构差别，换色系做不出来，所以要让每个博客自己选。
-   *
-   * ★ 与色系的区别（这一条弄错会很难查）：
-   *   色系是七频道共享 → 改完要推给其他站；
-   *   版式是每个博客自己的 → **只写自己的库，绝不推送**。
-   *   把文档站的结构推给论坛站是灾难。
-   */
-  /* CSS 在上面已经 require 过了，这里直接复用同一个模块对象 —— 不再重复声明 */
-  /* ★★★ 2026-12-02 老吕：「laolv.org 的博客主题，全部改成中文名称」。
-     名字统一从 `theme-css.js` 的 LAYOUT_NAMES 取（唯一真源），
-     这里只放每个版式的**一句话说明**——说明只在外观页用，不进别处。
-     ★ 以前这里自己也存了一份 name，与 admin-pages.js 的 LAYOUT_NAMES 是两份真源，
-       两份都只有 laolv / teadoc，其余五个主题在后台显示英文 key（liumo / jianbai…）。 */
+  
+  
+  
   const LAYOUT_INFO = {
     laolv: {
       desc: '三栏、点线分隔、左栏放目录与导航。文章卡带摘要，适合"持续更新的博客"。正文 17px/1.78。',
@@ -535,7 +486,7 @@ function appearancePage() {
   const curLayout = CSS.layoutDir(D.opt('blog.layout', '') || 'laolv');
   const layoutCards = [...CSS.LAYOUTS].map(k => {
     const info = LAYOUT_INFO[k] || { desc: '' };
-    const name = CSS.layoutName(k);          // ← 中文名只从这一处来
+    const name = CSS.layoutName(k);          
     const on = k === curLayout;
     return `<label class="alayout${on ? ' on' : ''}" data-key="${esc(k)}">
   <input type="radio" name="layout" value="${esc(k)}" ${on ? 'checked' : ''}>
@@ -634,7 +585,7 @@ ${notice('info', '账号不在这套博客的库里 —— 统一账号中心（
 
 function statsCard(g, field) {
   const enabled = String(g('stats.enabled', '1')) !== '0';
-  /* 不再兜底成 stat.laolv.org：独立站不该默认指向别人的域名（2026-11-30）。 */
+  
   const origin = g('stats.origin', '') || (process.env.STAT_ORIGIN || '');
   const siteId = String(g('stats.site_id', '')).trim();
   const foot = g('stats.foot', '');
@@ -817,29 +768,13 @@ ${panels}
   return { title: '设置', active: 'settings', body, wide: true, currentPath: '/admin/settings' };
 }
 
-/**
- * 博客设置（2026-12-04，只在租户博主后台出现）
- * ---------------------------------------------------------------------------
- * 改的是 `blogs` 表里**自己那一行**（name / desc），不是平台 options。
- * 老吕第 3 条要的是「一个完整独立的博客」—— 那就必须能改名：
- * 注册时随手填的昵称会出现在浏览器标签页和页头，一辈子改不了不叫独立博客。
- *
- * ★ 为什么用**普通表单 POST**（不走 /admin-api 的 fetch）：
- *   这张表单就三个字段、一个提交按钮，没有草稿、没有自动保存、没有富文本。
- *   fetch + JSON 在这里只多两个失败点（JS 没加载、接口路径写错），
- *   而且 POST 一次就能 302 回本页带上「已保存」——后台的 notice 机制现成的。
- *
- * ★ 地址（子域）为什么是只读的：
- *   改子域等于把老地址全部作废。要做就必须先做 301 映射（P2-1 还没做），
- *   否则别人收藏的链接、搜索引擎收录的页面全部 404。
- *   与其给一个"能改但会出人命"的输入框，不如写清楚"要换找站长"。
- */
+
 function blogsetPage(ctx) {
   let B = null;
   try { B = require('./blog-host'); } catch (e) { B = null; }
   if (!B) return null;
   const blog = B.current();
-  /* 主站 / 聚合页没有"这件事"：让上层 404，而不是给一个改不出效果的表单。 */
+  
   if (!blog || !blog.id || !blog.subdomain) return null;
 
   const base = String(B.baseDomain() || '');
@@ -896,20 +831,7 @@ function blogsetPage(ctx) {
   return { title: '博客设置', active: 'blogset', body, currentPath: '/admin/blog' };
 }
 
-/**
- * `/admin/blogs` —— 平台上的所有博客（2026-12-05）
- * ---------------------------------------------------------------------------
- * 为什么要有这一页：
- *   后台按"主机"做了隔离 —— 博主的后台只看自己那一份。代价是**超管在主站的
- *   「文章」里看到 0 篇**（主站确实没有文章，268 篇都在 11 个租户博客里）。
- *   不改数据层的隔离（那是安全边界，松一条就等于全松），
- *   而是给平台一个"从这里进去管每个博客"的入口。
- *
- * ★ 为什么点"进后台"是跳到子域而不是站内切 blog：
- *   子域的 `/admin` 走的是同一套代码，`adminScope` 允许超管以 author 身份进去
- *   （见 server.js）。跳过去 = 他看到的和博主看到的一模一样，
- *   不会出现"平台版后台"和"博主版后台"两套行为。
- */
+
 function blogsPage(ctx) {
   let B = null;
   try { B = require('./blog-host'); } catch (e) { B = null; }
@@ -919,12 +841,7 @@ function blogsPage(ctx) {
   let readErr = '';
   try {
     const d = A.open();
-    /* 文章数用子查询一次性带出来：11 个博客逐个查是 11 次 IO，
-       而且这页不需要分页（多租户站不会一下开几千个博客）。
-       ★ 姓名字段是 `display_name`，不是 `nickname` —— users 表里没有 nickname。
-         写成 nickname 会让整条 SQL 抛错，而 catch 一吞，页面就变成
-         "还没有人开博客"：**读失败和真没有长得一模一样**（这是本仓最容易骗人的一类 bug）。
-         所以下面 catch 不再静默，要把原因带到页面上。 */
+    
     rows = d.prepare(`
       SELECT b.id, b.subdomain, b.title, b.desc, b.status, b.created_at,
              COALESCE(NULLIF(TRIM(u.display_name), ''), u.username, '') AS owner,
@@ -941,8 +858,7 @@ function blogsPage(ctx) {
     console.error('[admin/blogs] 读 blogs 失败：' + readErr);
   }
 
-  /* ★ 主站自己那一行（subdomain 为空）不列：它不是"别人能开的博客"，
-     把它放进列表只会让人以为主站也能像租户一样后台。 */
+  
   const total = rows.length;
 
   const trs = rows.map((r) => {
@@ -993,27 +909,7 @@ ${total ? `<section class="acard">
   return { title: '博客', active: 'blogs', body, currentPath: '/admin/blogs' };
 }
 
-/**
- * `/admin/corps` —— 平台上的所有企业站（2026-12-09 老吕）
- * ---------------------------------------------------------------------------
- * 老吕：「chake.org/admin 这里面的企业站管理，应该是**企业站全局管理后台**，
- *        不应该是单个企业站管理。」
- *
- * 与 `/admin/blogs` 严格对称，是两个并列的"平台列表"：
- *   · /admin/blogs  → 所有博客（kind=blog）
- *   · /admin/corps  → 所有企业站（kind=corp）
- * 每行点「进后台」跳到 `https://<sub>.chake.org/admin/corp` ——
- * **子域主机、子域权限**，平台超管看到的与站主看到的完全一样，
- * 不会出现"平台版企业站后台"和"站主版"两套行为。
- *
- * ★ 为什么不是把 /admin/corp 在主站上改造成列表：
- *   那个路径的含义已经是"**本站**的企业站"（内容层按 blog_id 过滤），
- *   改成列表会让同一地址在不同主机上语义不同 —— 下次谁改都会踩。
- *   新开一个路径，两个地址各管一件事，地址栏自己能说清。
- * ★ 为什么读失败要显示出来而不是"还没有企业站"：
- *   读失败和真没有长得一模一样，是本仓最容易骗人的一类 bug
- *   （见上面 blogsPage 里 display_name / nickname 那段的踩坑记录）。
- */
+
 function corpSitesPage(ctx) {
   let B = null;
   try { B = require('./blog-host'); } catch (e) { B = null; }
@@ -1023,9 +919,7 @@ function corpSitesPage(ctx) {
   let readErr = '';
   try {
     const d = A.open();
-    /* 一次 SQL 带出三个计数：站数不多（多租户站不会开几千个企业站），
-       逐个查是 3N 次 IO。子查询的 WHERE 与前台列表用的同一条判据
-       （type='product' / deleted_at IS NULL），别在这里另写一套口径。 */
+    
     rows = d.prepare(`
       SELECT b.id, b.subdomain, b.title, b.desc, b.status, b.created_at,
              COALESCE(NULLIF(TRIM(u.display_name), ''), u.username, '') AS owner,

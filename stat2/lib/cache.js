@@ -6,7 +6,7 @@ class TTLCache {
   constructor(opt = {}) {
     this.ttl = opt.ttl || DEFAULTS.ttl;
     this.max = opt.max || DEFAULTS.max;
-    this.map = new Map();      // key -> { v, exp }
+    this.map = new Map();      
     this.hits = 0;
     this.misses = 0;
   }

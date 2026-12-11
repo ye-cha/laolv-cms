@@ -1,20 +1,6 @@
 'use strict';
 
-/*
- * 把 9 套色系合并成一份 `palettes.css`（`[data-palette="key"]` 前缀）。
- *
- * 为什么合并成一个文件，而不是每套一个 <link>：
- *   每个 <link> 都是独立请求。切色时换 href 会有一帧白，翻页还要重新取。
- *   合并后换色只改 `<html data-palette>` —— 同步生效、零网络请求、没有闪。
- *
- * 为什么用 `[data-palette]` 前缀，而不是简单替换 :root：
- *   墨色系与暖纸系不只改颜色 token，还改了顶栏底色、正文衬线、封面渐变这类**规则**。
- *   这类规则一旦无条件加载就永久生效 —— 从墨色切回蓝，顶栏还是黑的。
- *   加前缀后它们只在匹配时存在，切走自动失效，不需要"还原"。
- *
- * ★ 这个文件是**唯一实现**：主题包（themes/laolv-style/build.js）与七站
- *   （shared/gen-css.js）都 require 它。两处各写一份必然分叉 —— 加一套颜色漏一处。
- */
+
 
 const fs = require('fs');
 const path = require('path');
@@ -76,7 +62,7 @@ function scopeCss(src, key) {
   return parse();
 }
 
-/** 色系索引（列表 + 默认值）。读不到就返回一个只有基准色的兜底。 */
+
 function index() {
   try {
     return JSON.parse(fs.readFileSync(path.join(SRC, '_index.json'), 'utf8'));
@@ -85,10 +71,7 @@ function index() {
   }
 }
 
-/**
- * 生成合并后的 palettes.css 全文。
- * @param {string} [owner] 写进文件头的署名（提示这是生成物）
- */
+
 function build(owner) {
   const idx = index();
   const who = owner || 'shared/palettes-build.js';
@@ -109,7 +92,7 @@ function build(owner) {
   return { css: chunks.join('\n') + '\n', count: n, index: idx };
 }
 
-/** 合法 key 列表（含基准色） */
+
 function keys() {
   return index().items.map(x => x.key);
 }

@@ -8,19 +8,12 @@ const BASE = (process.env.ACCOUNTD || 'http://accountd:3200').replace(/\/$/, '')
 const TIMEOUT_MS = Number(process.env.ACCOUNTD_TIMEOUT_MS || 2500);
 const COOKIE = process.env.ACCOUNTD_COOKIE || 'lvsess';
 
-const TTL_OK = 15000;       // 正常缓存
-const TTL_STALE = 600000;   // accountd 不可达时，已登录者继续可用多久
+const TTL_OK = 15000;       
+const TTL_STALE = 600000;   
 
 const ACCOUNTD_PW = '!accountd';
 
-/**
- * ★ 本地账号（2026-12-01）
- * ---------------------------------------------------------------------------
- * 设计要求（老吕）：「每个模块可以单独 + 用户中心使用」。
- * 原来统计后台的身份**只能**问 ACCOUNTD —— 单独部署一个统计站就得先起账号中心。
- * `AUTH_LOCAL=1` 时改为读本站 content.db 的 users + sessions（只读），
- * 再照常走 shape()/ensureLocal()，让统计自己的 users 表里也有一份。
- */
+
 const AUTH_LOCAL = String(process.env.AUTH_LOCAL || '') === '1';
 let _la = null;
 function localAuth() {
@@ -29,7 +22,7 @@ function localAuth() {
   return _la;
 }
 
-const cache = new Map();    // token → { acct, at, down:boolean }
+const cache = new Map();    
 let seq = 0;
 
 function tokenOf(req) {
@@ -55,7 +48,7 @@ function askAccountd(token) {
       res.on('data', c => { d += c; });
       res.on('end', () => {
         let j = null;
-        try { j = JSON.parse(d); } catch (e) { /* 非 JSON */ }
+        try { j = JSON.parse(d); } catch (e) {  }
         if (res.statusCode === 200 && j) {
           return resolve(j.loggedIn && j.user ? { acct: j.user } : { none: true });
         }
@@ -115,17 +108,17 @@ async function resolve(req, db) {
   const now = Date.now();
   if (hit && now - hit.at < TTL_OK) return hit.acct ? shape(db, hit.acct) : null;
 
-  /* 本地账号：不发 HTTP，直接查本库 */
+  
   if (AUTH_LOCAL) {
     const LA = localAuth();
     const u = LA ? LA.userOf(token) : null;
     if (!u) { cache.delete(id); return null; }
-    /* 映射成 accountd 的形状，下游 shape()/ensureLocal() 一行都不用改 */
+    
     const acct = {
       id: Number(u.id) || 0,
       username: String(u.username || ''),
       nickname: String(u.nickname || ''),
-      email: String(u.username || ''),      // stat2 的 users.email 是账号名
+      email: String(u.username || ''),      
       role: String(u.role || 'subscriber'),
     };
     cache.set(id, { acct, at: now, down: false });
@@ -149,7 +142,7 @@ function shape(db, acct) {
   let u = null;
   try { u = ensureLocal(db, acct); } catch (e) { return null; }
   if (!u) return null;
-  if (u.status !== 'active') return null;      // 本地停用 → 立刻失效（不依赖账号中心）
+  if (u.status !== 'active') return null;      
   return {
     userId: u.id,
     email: u.email,

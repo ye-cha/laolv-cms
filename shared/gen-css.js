@@ -7,8 +7,7 @@ const crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..');
 const TOKENS = path.join(__dirname, 'tokens.css');
 const BLOCKS = path.join(__dirname, 'blocks.css');
-/* 地图卡片（2026-12-02）：博客与企业站共用一份，不进各主题的 theme.css ——
-   四个主题各抄一遍，改一处漏三处。 */
+
 const MAPCSS = path.join(__dirname, 'map.css');
 
 const TARGETS = [
@@ -25,16 +24,7 @@ const FILES = [
   { src: MAPCSS, name: 'map.css' },
 ];
 
-/* 9 套色系合并成一份 palettes.css，各站一份。
- *
- * 为什么要发到所有站（而不是只在博客）：
- *   老吕 2026-11-25：「这个主题设置色系默认只有博客生效，要改成所有频道都生效。」
- *   以前各站的颜色是硬编码在 tokens.css 里的，改一处不改六处，七站就会不同色。
- *   现在颜色只有两层：tokens.css 给基准色，palettes.css 用 [data-palette] 覆盖。
- *   七站同色只需要同一份 palettes.css + 同一个 data-palette 值。
- *
- * 顺序要求：palettes.css 必须排在**各站自己的 CSS 之后**（后写的胜），
- * 否则各站会把色系覆盖掉 —— 见各站 layout 里的引用位置。 */
+
 const PALETTES = () => ({
   name: 'palettes.css',
   text: require('./palettes-build').build('shared/gen-css.js').css,
@@ -68,7 +58,7 @@ for (const dir of TARGETS) {
     const dest = path.join(abs, f.name);
     if (check) {
       let cur = '';
-      try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) { /* 不存在 */ }
+      try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) {  }
       if (cur !== out) {
         bad++;
         console.log(`  ✗ ${dir}/${f.name} 与 shared 不一致`);

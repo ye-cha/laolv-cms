@@ -22,10 +22,10 @@ ROOT = os.path.abspath(ROOT)
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 HTML_LINK = re.compile(r'(?:href|src)="([^"#?][^"]*)"')
 
-# 不是文件，或指向仓库外
+SKIP_DIRS = ("node_modules", "dist", "tmp", "_backup-v1", ".git", "data", ".workbuddy", "docs", "release", "migrate", "themes", "legacy-urls", "mini-stats")
+
 SKIP_PREFIX = ("http://", "https://", "mailto:", "#", "javascript:", "data:", "/")
 WHITELIST = {"README.md", "opensource/CHANGELOG.md"}
-
 
 def check(paths, finder):
     bad, total = [], 0
@@ -36,7 +36,6 @@ def check(paths, finder):
             url = m.group(1).strip()
             if not url or url.startswith(SKIP_PREFIX):
                 continue
-            # 文档里举例用的 `![](http...)` 这类占位不是真链接
             if "..." in url or url.endswith(("...", "…")):
                 continue
             clean = url.split("#")[0].split("?")[0]
@@ -48,16 +47,14 @@ def check(paths, finder):
                 bad.append((rel, url, target))
     return total, bad
 
-
 def collect(exts):
     out = []
     for dp, dn, fn in os.walk(ROOT):
-        dn[:] = [d for d in dn if d not in (".git", "node_modules", "data")]
+        dn[:] = [d for d in dn if d not in SKIP_DIRS]
         for f in fn:
             if f.endswith(exts):
                 out.append(os.path.relpath(os.path.join(dp, f), ROOT).replace("\\", "/"))
     return sorted(out)
-
 
 mds = collect((".md",))
 htmls = [p for p in collect((".html",)) if p.startswith("opensource/docs-en/")]

@@ -9,9 +9,9 @@ const SKINS = {
     icon: 'folder',
     palette: 'laolv',
     home: '/',
-    langs: ['zh', 'en'],        // 多语言：只有博客有
-    pagesInFoot: true,          // ★ 独立页面自动进页脚（老吕点名的那条）
-    searchable: true,           // 参与内容搜索的频道切换
+    langs: ['zh', 'en'],        
+    pagesInFoot: true,          
+    searchable: true,           
     tagged: true,
     footNote: '写茶，也写程序',
   },
@@ -30,7 +30,7 @@ const SKINS = {
       { href: '/#servers', label: '装在服务器上' },
     ],
     searchable: true,
-    tagged: true,               // ★ 新加产品标签
+    tagged: true,               
     footNote: '四款程序都是自己写的、自己在用的。用着有问题，去论坛说一声。',
     footLinks: [
       { href: 'https://liulanqi.com/gustwriter', label: 'GustWriter' },
@@ -121,10 +121,10 @@ const SKINS = {
     palette: 'laolv',
     home: '/',
     nav: [],
-    searchable: false,          // 不进内容搜索的四档切换（它搜的是自己的站点/页面）
-    searchLocal: true,          // 但有站内搜索
-    tagged: true,               // ★ 站点标签
-    footCols: 3,                // 页脚三栏（产品 / 文档 / 条款）
+    searchable: false,          
+    searchLocal: true,          
+    tagged: true,               
+    footCols: 3,                
     footNote: '不写 Cookie · 不存明文 IP · 无第三方追踪',
   },
 };

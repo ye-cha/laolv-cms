@@ -1,22 +1,6 @@
 'use strict';
 
-/*
- * 默认色系的「一处设置，七站生效」。
- *
- * 老吕 2026-11-25：「这个主题设置色系默认只有博客生效，要改成所有频道都生效。」
- *
- * 以前的做法：各站的 CSS `:root` 里各自写死品牌色，色系文件只覆盖博客那份 token
- * —— 所以换色只对博客生效，其余六站还是蓝的。
- *
- * 现在分两步：
- *   ① 各站的颜色全部改成 `var(--brand, 兜底)`（tokens.css 是唯一真源），
- *      并且都内联同一份 palettes.css（[data-palette="key"] 覆盖）
- *   ② 这个模块把选中的 key **推**给每一站，各站写进自己的 data/theme.json
- *
- * 为什么推、不轮询：改色系是管理员动作、一天没几次；轮询要每个进程常驻定时器，
- * 还得处理"博客重启/网络抖动"的边界。推失败会**明确报出来**（见返回值），
- * 而不是悄悄不同步 —— 那才是最难查的。
- */
+
 
 const fs = require('fs');
 const path = require('path');
@@ -38,7 +22,7 @@ function installed() {
   try { return require('./installed').installed(); } catch (e) { return ['bbs', 'dir', 'code', 'stat']; }
 }
 
-/** 单站推送：成功返回 {ok:true}，失败带原因（超时/连不上/HTTP 码） */
+
 function pushOne(name, palette) {
   return new Promise(resolve => {
     const base = NET[name];
@@ -72,7 +56,7 @@ function pushOne(name, palette) {
         res.on('data', c => { if (b.length < 4096) b += c; });
         res.on('end', () => {
           let j = null;
-          try { j = JSON.parse(b); } catch (e) { /* 非 JSON */ }
+          try { j = JSON.parse(b); } catch (e) {  }
           if (res.statusCode === 200 && j && j.ok) fin({ name, ok: true });
           else fin({ name, ok: false, err: (j && j.err) || ('HTTP ' + res.statusCode) });
         });
@@ -86,18 +70,12 @@ function pushOne(name, palette) {
   });
 }
 
-/**
- * 应用默认色系：先写自己，再推给所有装了频道。
- *
- * 写自己排在最前：博客是这套主题的家，它没变而别人变了才是真的坏。
- *
- * @returns {Promise<{palette:string, self:boolean, channels:Array<{name,label,ok,err}>}>}
- */
+
 async function apply(palette) {
   const self = T.setDefault(palette);
   if (!self) return { palette, self: false, channels: [] };
 
-  // 主题站与博客集是同一个服务（dir），只推一次
+  
   const list = installed().filter(k => NET[k] && k !== 'blog');
   const uniq = [...new Set(list)];
 

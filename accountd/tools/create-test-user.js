@@ -1,5 +1,5 @@
-// 临时测试账号：验证跨站 SSO 用，验完用 delete-test-user.js 删掉
-// 只在线上容器里跑，不落任何密码到日志
+
+
 const { openDb } = require('/app/lib/db');
 const P = require('/app/lib/pass');
 

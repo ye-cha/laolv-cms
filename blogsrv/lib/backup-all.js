@@ -41,7 +41,7 @@ function uploadsInfo() {
       const f = path.join(dir, d.name);
       if (d.isDirectory()) walk(f, depth + 1);
       else {
-        try { bytes += fs.statSync(f).size; files++; } catch (e) { /* 读不到就跳过 */ }
+        try { bytes += fs.statSync(f).size; files++; } catch (e) {  }
       }
     }
   };
@@ -69,24 +69,7 @@ async function runAll(opt) {
   fs.mkdirSync(dir, { recursive: true });
 
   const items = [];
-  /* ★ 不把统计库拉进这份跨频道备份（2026-12-03）。
-   *
-   * stats.db 现在 **409MB**（17 个站 68 万行明细），而它已经有**自己的一套**
-   * 每日备份：`/opt/mini-stats-v2/backup.sh` + `/etc/cron.d/mini-stats-backup`，
-   * 每天 04:15 快照 → `integrity_check` → gzip，保留 14 天。
-   *
-   * 两边都备 = 同一份数据存两处，而这里是**未压缩**的：
-   * 7 天 × 409MB ≈ 2.8G，实测已经堆到 1.6G。更糟的是它把整个备份拖慢、
-   * 并且掩盖了"备份到底有没有成功"—— 只要那个几百 MB 的文件在，
-   * 人就会以为备份是好的。
-   *
-   * 而且时间上它还更差：这里是 03:00 取，mini-stats 是 04:15 取，
-   * 同一天里后者更新。所以留这边那份没有任何信息增量。
-   *
-   * 判定：统计库不进本包，manifest 里写明去哪取。
-   * 判据（已核对）：mini-stats 的 gz 备份覆盖 11-21 起每天一份，
-   * 11-27~12-03 这 7 天全部有，且都比本包 03:00 的更新。
-   */
+  
   const SKIP_CHANNELS = { stat: '统计库有独立每日备份（mini-stats/backup.sh，04:15，保留 14 天），不重复存' };
   const want = ['blog'];
   for (const k of CC.targets()) if (!want.includes(k) && !SKIP_CHANNELS[k]) want.push(k);
@@ -149,9 +132,7 @@ async function runAll(opt) {
     tz: 'UTC+8',
     note: '这是一份跨频道的完整快照：每个库都在同一分钟内取的，可以对着时间互相印证。',
     channels: items,
-    /* ★ 明确写出"哪些频道没进来、为什么、去哪取"。
-     * 不加这一段，恢复的人会以为包里就是全部 ——
-     * 而"以为有备份"比"知道没有备份"危险得多。 */
+    
     excluded: Object.keys(SKIP_CHANNELS).map(k => ({
       key: k,
       name: (CC.META[k] || {}).name || k,
@@ -191,7 +172,7 @@ function prune(keep) {
   } catch (e) { return 0; }
   let n = 0;
   for (const x of dirs.slice(keep)) {
-    try { fs.rmSync(path.join(BACKUP_DIR, x.d), { recursive: true, force: true }); n++; } catch (e) { /* 删不掉算了 */ }
+    try { fs.rmSync(path.join(BACKUP_DIR, x.d), { recursive: true, force: true }); n++; } catch (e) {  }
   }
   return n;
 }
@@ -207,9 +188,9 @@ function list() {
       let bytes = 0;
       try {
         for (const f of fs.readdirSync(p)) {
-          try { bytes += fs.statSync(path.join(p, f)).size; } catch (e) { /* 跳过 */ }
+          try { bytes += fs.statSync(path.join(p, f)).size; } catch (e) {  }
         }
-      } catch (e) { /* 空目录 */ }
+      } catch (e) {  }
       return { stamp: d, dir: p, bytes, manifest: m, mtime: (() => { try { return fs.statSync(p).mtime; } catch (e) { return new Date(0); } })() };
     })
     .sort((a, b) => b.stamp.localeCompare(a.stamp));
@@ -237,7 +218,7 @@ function nextAt(hour) {
   const d = new Date(now + OFFSET);
   d.setUTCHours(Number(hour) || 3, 0, 0, 0);
   let t = d.getTime() - OFFSET;
-  if (t <= now + 60000) t += 86400000;      // 已经过了/就在眼前 → 明天
+  if (t <= now + 60000) t += 86400000;      
   return t;
 }
 

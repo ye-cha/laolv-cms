@@ -22,7 +22,7 @@
 | `shared/shell.css` + `palettes.css` | 版式与配色变量 | 同上 |
 | `shared/tokens.css` / `blocks.css` | 字号、间距、色阶、通用块 | 同上 |
 
-改这些文件之后**必须跑生成器**（见 [`shared/README.md`](../shared/README.md)），
+改这些文件之后**必须跑生成器**（见源码目录 `shared/`），
 否则改动只在源里，页面上没有任何变化。
 
 ## 二、`<head>` 必备字段

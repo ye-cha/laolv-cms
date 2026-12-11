@@ -21,9 +21,7 @@ function rfc822(s) {
 
 function rss(lang, origin) {
   const rows = D.listPosts(lang, 1, { perPage: 20 }).rows;
-  /* ★ 站点名要走**当前博客**的名字（2026-12-04）：十个子域博客共用一个进程，
-     直接读配置项 site.name 会让十份 RSS 全叫同一个名字，
-     订阅器里十个源长得一模一样，读者分不出哪个是自己的。 */
+  
   const b = require('./blog-host').current();
   const name = (b && b.subdomain)
     ? String(b.title || b.subdomain)
@@ -126,13 +124,13 @@ function sitemap(origin) {
     for (const m of tags) out.push(url(origin + R.metaUrl(l, 'tag', D.metaSlug(m, l)), null, '0.6'));
   }
 
-  /* 联系页（2026-12-02）：有地图/联系方式时它才是真实存在的一页，才进地图。 */
+  
   try {
     const MAP = require('./map');
     const g = k => String(D.opt(k, '') || '').trim();
     const has = MAP.has({ ns: 'blog' }) || !!(g('blogger.email') || g('blogger.wechat') || g('blogger.weibo') || g('blogger.github'));
     if (has) for (const l of langs) out.push(url(origin + R.prefix(l) + '/contact', null, '0.6'));
-  } catch (e) { /* 没有 map 模块（老部署）：跳过 */ }
+  } catch (e) {  }
 
   const months = D.archiveMonths();
   const years = [...new Set(months.map(m => m.y))];
@@ -149,15 +147,7 @@ ${out.join('\n')}
 </urlset>`;
 }
 
-/**
- * 企业站地图（2026-12-02）
- * ---------------------------------------------------------------------------
- * ★ 为什么必须单独一份：企业站域名下如果发博客的 sitemap，等于告诉搜索引擎
- *   「这个域名上有一堆 /post/xxx.html」—— 那些地址在 company 域名上是 301 走的，
- *   几百条重定向会把抓取预算烧光，企业站自己的产品页反而排不上。
- * ★ 只收企业站真实存在的地址：首页、四个列表、有内容的详情、联系页。
- *   空列表不进（列表页在没有内容时前台也是空壳，没必要让引擎去抓）。
- */
+
 function sitemapCorp(origin) {
   const d = D.open();
   const out = [];
@@ -174,7 +164,7 @@ function sitemapCorp(origin) {
 
   out.push(url(origin + '/', null, '1.0'));
 
-  /* 列表页：有内容才出。招聘/下载还要看后台开关 —— 关掉了页面是 404 的。 */
+  
   const on = k => String(D.opt('corp.' + k, '0')) === '1';
   const has = {};
   for (const r of rows) has[r.type] = (has[r.type] || 0) + 1;
@@ -194,10 +184,7 @@ function sitemapCorp(origin) {
 
   out.push(url(origin + '/contact', null, '0.6'));
 
-  /* ★ 四张投递页各自入 sitemap（2026-12-02）
-     它们不是"隐藏的表单"，而是四个有独立标题与说明的落地页：
-     搜"后月 招聘""后月 批发"时能直接落到对应页面。
-     ★ 只列**启用且有字段**的表单：后台关掉的那张，前台是 404，列进来就是坏链。 */
+  
   try {
     const CORP = require('./corp');
     const KEYPATH = k => '/contact/' + (k === 'contact' ? 'message' : k);
@@ -206,7 +193,7 @@ function sitemapCorp(origin) {
       if (!Array.isArray(f.fields) || !f.fields.length) continue;
       out.push(url(origin + KEYPATH(f.key), null, '0.6'));
     }
-  } catch (e) { /* 企业站模块没装：不列，不影响 sitemap */ }
+  } catch (e) {  }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

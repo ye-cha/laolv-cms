@@ -1,6 +1,4 @@
-/* mini-stats v2 后台交互
-   规矩：面板内容由服务端渲染，前端只做三件事——取片段、画图、处理点击。
-   切面板只发 1 个请求，不算数据、不拼表格。 */
+
 (function () {
 'use strict';
 
@@ -8,18 +6,13 @@ var B = window.MS_BOOT || {};
 var S = {
   site: B.siteId,
   domain: B.domain || '',
-  baseUrl: B.baseUrl || '',   // 站点完整地址（含协议端口），拼页面链接与热区底图用
+  baseUrl: B.baseUrl || '',   
   range: B.range || 'today',
   active: B.active || 'overview',
   from: null, to: null,
   share: new URLSearchParams(location.search).get('share') || '',
-  // 访问明细自己的筛选态。vtype/city/vid/ip/term/nospam 对应页面上那两行输入框
-  /* ★★ 初值从 URL 读回来（2026-12-10，顺手修的老坑）：
-     服务端已经按 URL 上的参数渲染对了，但前端 S.visit 原来是**全空**的。
-     于是用户筛了条件之后，点「下一页」/「查询」，panelUrl() 拼出来的 URL
-     里一个条件都没有 —— 表现是"筛了域名，翻一页又变回全部"。
-     分页状态（cursor/page/stack）故意不读：那套要靠点击过程累积，
-     从 URL 硬造一个半截栈只会让「上一页」跳错位置。 */
+  
+  
   visit: (function () {
     var u = new URLSearchParams(location.search);
     var g = function (k) { return u.get(k) || ''; };
@@ -30,19 +23,19 @@ var S = {
       offset: 0, limit: 50, cursor: '', page: 1, stack: [],
     };
   })(),
-  page: { limit: 15, offset: 0 },   // 所有列表页共用（访问明细另有自己的 50 条/页）
-  filter: {},        // 统一筛选栏的当前值
-  metric: {},        // 各指标标签页的当前选择
-  geo: 'region',     // 地域分布的展开方式
-  win: 5,            // 实时页时间窗口（分钟）
-  hmode: 'click',    // 热区模式：click / scroll
-  cmp: false,        // 趋势图是否对比上期
-  months: '12',      // 周月分析跨度
-  heatBase: true,    // 热区底图：真实页面 / 纯网格
+  page: { limit: 15, offset: 0 },   
+  filter: {},        
+  metric: {},        
+  geo: 'region',     
+  win: 5,            
+  hmode: 'click',    
+  cmp: false,        
+  months: '12',      
+  heatBase: true,    
 };
 var MS = window.MS = {};
 
-// ───────── 工具 ─────────
+
 function fmt(n) {
   var v = Number(n);
   return isFinite(v) ? v.toLocaleString('zh-CN') : '-';
@@ -58,7 +51,7 @@ function fmtDur(sec) {
   return Math.floor(s / 3600) + ' 时 ' + Math.floor((s % 3600) / 60) + ' 分';
 }
 
-// ───────── rrweb 播放器（按需加载，只给回放用） ─────────
+
 var _playerP = null;
 function ensurePlayer() {
   if (window.rrwebPlayer) return Promise.resolve(true);
@@ -78,24 +71,9 @@ function ensurePlayer() {
   return _playerP;
 }
 
-// ───────── 热力图渲染 ─────────
-/**
- * 底图 + 热区叠加。
- * 关键点：点击坐标是 pageX/pageY（整页坐标），所以 SVG 用 viewBox="0 0 pw ph"，
- * 坐标直接写页面坐标即可，缩放交给 CSS transform —— 换分辨率也不会错位。
- */
-/**
- * 热力图渲染
- *
- * 底图有三级来源，按可靠性从高到低：
- *   1. DOM 快照（rrweb fullSnapshot）—— 访客当时那个页面，坐标天然对齐，不请求客户服务器
- *   2. 实时 iframe —— 页面没改版时可用，但纵向比例可能不同；已禁用脚本与鼠标事件
- *   3. 纯坐标网格 —— 前两者都没有
- *
- * 对齐规则（这是关键）：点击坐标是 pageX/pageY（整页坐标），
- * 所以底图必须按"整页"呈现，SVG 用 viewBox="0 0 pw ph" 直接使用页面坐标。
- * 滚动永远只发生在 .ms-heat-stage 上，底图和 SVG 在同一个容器里一起动 —— 不会错位。
- */
+
+
+
 function paintHeat() {
   var box = document.getElementById('heatData');
   var stage = document.getElementById('heatStage');
@@ -109,7 +87,7 @@ function paintHeat() {
   var svg = document.getElementById('heatSvg');
   if (!fit || !svg) return;
 
-  // 适应宽度，但不放大（放大只会把低分辨率页面拉糊）
+  
   var avail = Math.max(320, stage.clientWidth - 22);
   var scale = Math.min(1, avail / pw);
   fit.style.width = Math.round(pw * scale) + 'px';
@@ -117,9 +95,9 @@ function paintHeat() {
   fit.style.overflow = 'hidden';
 
   var showBase = S.heatBase !== false;
-  // 底面画布（快照渲染在这里，尺寸 = 页面真实尺寸，再整体缩放）
-  // 只有真的用快照当底图时才显示它：走 iframe 模式时这个容器是空的，
-  // 留着 block 会在 iframe 上面盖一层空 div，虽然看不见但会挡住点击排查。
+  
+  
+  
   var canvas0 = document.getElementById('heatSnap');
   if (canvas0) {
     canvas0.style.width = pw + 'px';
@@ -127,26 +105,26 @@ function paintHeat() {
     canvas0.style.transform = 'scale(' + scale + ')';
     canvas0.style.display = (showBase && S.heatBaseMode === 'snapshot') ? 'block' : 'none';
   }
-  // 有快照时，实时 iframe 永远不显示（它只是备用底图）
+  
   if (frame) {
     frame.style.width = pw + 'px';
     frame.style.height = ph + 'px';
     frame.style.transform = 'scale(' + scale + ')';
-    // 这里只控制显示，绝不在这里填真实地址：
-    // 首屏 S.heatBaseMode 还没定（undefined）就会走到 else 分支，
-    // 一填就把客户站点拉起来加载了 —— 那正是"底图空白还卡住整页"的来源。
-    // 真正要显示备用底图时，由下面的底图来源判断 / fallbackToIframe 负责填 src。
-    // mode='none' 表示确认底图用不了，必须藏掉，不能又被这里显示回来。
+    
+    
+    
+    
+    
     if (!showBase || S.heatBaseMode === 'snapshot' || S.heatBaseMode === 'none') frame.style.display = 'none';
     else if (frame.getAttribute('src') !== 'about:blank') frame.style.display = 'block';
   }
-  // mode='none' 时（站点拒绝被嵌入、底图拿不到）也要保留坐标网格，否则底下是一片白
+  
   stage.classList.toggle('ms-heat-grid-bg', !showBase || S.heatBaseMode === 'none');
 
-  // ── 用相对坐标系画（0~1000）──
-  // 为什么不用像素坐标：底图可能来自快照（访客当时 1707 宽），
-  // 热区可能来自另一次访问（1440 宽）。用像素就会错开，
-  // 用 0~1 的相对位置再乘 1000，两张图就永远对得上。
+  
+  
+  
+  
   var U = 1000;
   svg.setAttribute('viewBox', '0 0 ' + U + ' ' + U);
   svg.setAttribute('preserveAspectRatio', 'none');
@@ -165,7 +143,7 @@ function paintHeat() {
     });
   } else {
     (d.grid || []).forEach(function (c) {
-      // c.xr / c.yr 是 0~1 的相对位置（旧数据没有就用像素除以页面尺寸兜底）
+      
       var xr = c.xr != null ? c.xr : (c.x / (d.pw || 1440));
       var yr = c.yr != null ? c.yr : (c.y / (d.ph || 2200));
       var r = (U / 30) * (0.5 + c.t * 0.9);
@@ -193,9 +171,9 @@ function paintHeat() {
     }
   }
 
-  // 底图来源：有快照就用快照，没有才走 iframe。
-  // 注意要比较 path —— 切换页面时 S.heatBaseMode 已经是 'snapshot'，
-  // 如果只看它就会一直用上一个页面的快照，热区换了底图没换。
+  
+  
+  
   if (showBase) {
     if (!S.heatBaseMode || S.heatSnapPath !== d.path) {
       S.heatSnapPath = d.path;
@@ -214,22 +192,15 @@ function paintHeat() {
   }
 }
 
-/**
- * 用 rrweb 快照渲染底图（真实页面外观）
- *
- * 技巧：把快照 meta 的 height 改成整页高度再交给 Replayer，
- * 这样它创建的 iframe 就是整页大小，文档内容全部展开，
- * 纵向比例与热区（按 ph 归一化）天然一致。
- * 只喂 meta + fullSnapshot 两个事件，不喂增量 —— 要的是"刚进页面"的样子。
- */
+
 function renderSnapshot(d) {
   var holder = document.getElementById('heatSnap');
   if (!holder) return;
   S.heatSnapDrawn = true;
 
-  // 必须用 d.path（服务端渲染时算好的当前页面），
-  // 不能用 S.heatPath —— 首屏直接打开 ?p=heatmap&path=/docs 时它是空的，
-  // 结果会拿首页的快照去配 /docs 的热区，底图和点全错位。
+  
+  
+  
   var snapPath = (d && d.path) || S.heatPath || '/';
   fetch('/api/sites/' + S.site + '/report?' + base() + '&parts=kpi&snapshot=1&path=' + encodeURIComponent(snapPath),
     { credentials: 'same-origin' })
@@ -254,9 +225,9 @@ function drawSnap(snap, d) {
   var W = d.pw || snap.width || 1440;
   var H = d.ph || snap.height || 2200;
 
-  // 把快照视口改成「整页尺寸」再交给 Replayer：
-  // 这样它创建的 iframe 就是整页高，文档内容一次展开，
-  // 和热区按整页归一化的坐标是同一比例尺。
+  
+  
+  
   var meta2 = JSON.parse(JSON.stringify(snap.events[0]));
   meta2.data.width = W;
   meta2.data.height = H;
@@ -274,12 +245,12 @@ function drawSnap(snap, d) {
       useVirtualDom: false,
       pauseAnimation: false,
     });
-    rep.pause(0);   // 停在第一帧 = 静态底图
+    rep.pause(0);   
   } catch (e) {
     return fallbackToIframe();
   }
 
-  // Replayer 是异步建 iframe 的，等它出来再接管尺寸
+  
   var tries = 0;
   (function waitFrame() {
     var ifr = holder.querySelector('iframe');
@@ -294,7 +265,7 @@ function drawSnap(snap, d) {
     ifr.style.height = H + 'px';
     ifr.style.transform = 'none';
 
-    // Replayer 会套一层 wrapper 做自适应缩放，这里统一按整页尺寸固定
+    
     var wrap = holder.querySelector('.replayer-wrapper');
     if (wrap) {
       wrap.style.width = W + 'px';
@@ -303,30 +274,24 @@ function drawSnap(snap, d) {
       wrap.style.overflow = 'hidden';
     }
 
-    // 快照模式不再需要实时 iframe
+    
     var live = document.getElementById('heatFrame');
     if (live) live.style.display = 'none';
 
     S.heatBaseMode = 'snapshot';
-    layoutHeat();    // 重新算缩放（尺寸来自快照，可能与平均尺寸不同）
-    paintHeat();     // 重画（这次会走 snapshot 分支，不再递归渲染）
+    layoutHeat();    
+    paintHeat();     
 
-    // 最后一道关：iframe 有了 ≠ 画面有了。
-    // 快照残缺（比如缺 <html>）时 rrweb 重建 DOM 会异步抛
-    // "Cannot read properties of null (reading 'insertBefore')"，
-    // iframe 空着，而提示还写着"底图是快照"—— 用户看到的就是一片白。
-    // 所以这里真去数一下 iframe 里的节点：还是没有内容就降级。
+    
+    
+    
+    
+    
     verifySnapDrawn(ifr, 0);
   })();
 }
 
-/**
- * 确认快照真的画出来了
- *
- * rrweb 重建 DOM 是异步的，刚建好 iframe 时里面可能还是空的，
- * 所以要给它几次机会（最多约 1.8 秒）。确认空白后走降级链：
- * 快照 → 实时 iframe → 坐标网格。
- */
+
 function verifySnapDrawn(ifr, n) {
   var drawn = false;
   try {
@@ -342,7 +307,7 @@ function verifySnapDrawn(ifr, n) {
   }
   if (n < 6) return setTimeout(function () { verifySnapDrawn(ifr, n + 1); }, 300);
 
-  // 等了 1.8 秒还是空的：这条快照渲染不出来
+  
   S.heatSnapOk = false;
   fallbackToIframe();
 }
@@ -370,14 +335,7 @@ function layoutHeat() {
   if (live && S.heatBaseMode === 'snapshot') live.style.display = 'none';
 }
 
-/**
- * 备用 iframe 延迟加载
- *
- * 服务端把真实地址放在 data-src，src 先给 about:blank。
- * 因为 iframe 即使 display:none 也会真的去请求 —— 地址指向客户站点，
- * 站点挂了就会一直挂着等，把整页 load 卡住（底图区域看起来就是一片空白）。
- * 只有在确实要用它当底图时才把真地址填进去。
- */
+
 function ensureFrameSrc() {
   var live = document.getElementById('heatFrame');
   if (!live) return null;
@@ -401,13 +359,13 @@ function fallbackToIframe() {
   }
 }
 
-/** 页面路径 -> 真实可点绝对链接（与 views/html.js 的 pageLink 规则一致，显示带域名） */function pageLink(path) {
+function pageLink(path) {
   var raw = String(path || '/');
   var full;
   if (/^https?:\/\//i.test(raw)) full = raw;
   else {
-    // 优先用站点配置的完整地址（base_url），没有才按 domain 猜协议：
-    // 带端口的用 http（本地/内网没有 443），裸域名才用 https —— 否则链接点不开
+    
+    
     var bu = String(S.baseUrl || '').trim().replace(/\/+$/, '');
     if (bu && !/^https?:\/\//i.test(bu)) bu = 'http://' + bu;
     var base = String(S.domain || '').replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -419,9 +377,8 @@ function fallbackToIframe() {
     'title="' + esc(full) + '">' + esc(label) + '</a>';
 }
 
-// ───────── 请求 ─────────
-/* 把当前视图状态写回地址栏（r / site / 自定义日期）。
-   菜单切换原本就自己 replaceState，但日期切换漏了 —— 统一收到这里，少一处漏 */
+
+
 function syncUrl() {
   var q = new URLSearchParams({ p: S.active || 'overview' });
   if (S.from && S.to) { q.set('from', S.from); q.set('to', S.to); }
@@ -438,7 +395,7 @@ function base() {
   if (S.share) p.push('share=' + encodeURIComponent(S.share));
   return p.join('&');
 }
-/** 页码状态归零：换筛选条件、回到第 1 页时都要调 */
+
 function resetVisitPage() {
   S.visit.cursor = '';
   S.visit.page = 1;
@@ -451,16 +408,15 @@ function panelUrl(panel) {
     if (S.visit.path) extra += '&path=' + encodeURIComponent(S.visit.path);
     if (S.visit.cat) extra += '&cat=' + encodeURIComponent(S.visit.cat);
     if (S.visit.device) extra += '&device=' + encodeURIComponent(S.visit.device);
-    // 这几个漏掉的话，点了「查询」页面会照常返回，但筛选项根本没生效 ——
-    // 用户只会觉得"点了没反应"。翻页时也必须带上，否则翻到第二页条件又没了。
+    
+    
     if (S.visit.vtype) extra += '&vtype=' + encodeURIComponent(S.visit.vtype);
     if (S.visit.city) extra += '&city=' + encodeURIComponent(S.visit.city);
     if (S.visit.term) extra += '&term=' + encodeURIComponent(S.visit.term);
     if (S.visit.nospam === '0') extra += '&nospam=0';
-    /* 入口域名（2026-12-10 老吕：「分 www 和不带 www，要区分开」）
-       ★ 必须在这里也带上，否则翻到第二页条件就丢了 —— 这是这一页最容易犯的错。 */
+    
     if (S.visit.host) extra += '&host=' + encodeURIComponent(S.visit.host);
-    // 翻页靠游标（服务端 keyset 查询）；offset 只在没有游标时用（兼容老链接）
+    
     if (S.visit.cursor) extra += '&cursor=' + encodeURIComponent(S.visit.cursor);
     extra += '&page=' + (S.visit.page || 1);
     extra += '&offset=' + (S.visit.cursor ? 0 : S.visit.offset);
@@ -476,7 +432,7 @@ function panelUrl(panel) {
   if (panel !== 'visits') {
     extra += '&limit=' + (S.page.limit || 15) + '&offset=' + (S.page.offset || 0);
   }
-  // 统一筛选栏的条件：IP / 访客标识 / 指标条件 / 省份
+  
   var f = S.filter || {};
   if (f.ip) extra += '&ip=' + encodeURIComponent(f.ip);
   if (f.vid) extra += '&vid=' + encodeURIComponent(f.vid);
@@ -487,12 +443,12 @@ function panelUrl(panel) {
   }
   if (f.d1) extra += '&d1=' + encodeURIComponent(f.d1);
   if (f.d2) extra += '&d2=' + encodeURIComponent(f.d2);
-  // 指标标签页的当前选择
+  
   for (var k in S.metric) if (S.metric[k]) extra += '&m_' + k + '=' + encodeURIComponent(S.metric[k]);
   return '/panel?' + base() + '&p=' + encodeURIComponent(panel) + extra;
 }
 
-// ───────── 图表（读 canvas 上的 data-* 画） ─────────
+
 function fitCanvas(el, h) {
   var dpr = window.devicePixelRatio || 1;
   var w = el.clientWidth || el.parentNode.clientWidth || 640;
@@ -504,8 +460,8 @@ function fitCanvas(el, h) {
   return { x: x, w: w, h: h };
 }
 
-// ───────── rrweb（热力图渲染快照底图用） ─────────
-// 后台页面本身不引 rrweb（115KB，绝大多数时候用不上），只在真要渲染快照时才加载。
+
+
 var _rrP = null;
 function ensureRRWeb() {
   if (window.rrweb && window.rrweb.Replayer) return Promise.resolve(true);
@@ -521,20 +477,14 @@ function ensureRRWeb() {
   return _rrP;
 }
 
-// ───────── 图表引擎 ─────────
-/**
- * 支持四种图：line（多序列折线）/ bar（柱状，可堆叠）/ pie（环形）/ hbar（横向条形）
- * 数据来自 canvas 的 data-spec。
- *
- * 为什么不用图表库：这套后台要能被完整塞进一个文件、无外部依赖、离线可用。
- * 四种图刚好覆盖统计报表的全部需求，自己画反而不受版本与许可证约束。
- */
+
+
 var PALETTE = ['#1690ff', '#12b76a', '#f79009', '#f04438', '#7a5af8', '#06aed4', '#ee46bc', '#84cc16', '#64748b', '#0e9384'];
 
 function specOf(el) {
   var raw = el.dataset.spec;
   if (!raw) {
-    // 兼容老写法
+    
     return {
       kind: el.dataset.kind || 'line',
       labels: JSON.parse(el.dataset.labels || '[]'),
@@ -557,7 +507,7 @@ function fmtNum(v) {
   return String(Math.round(v * 100) / 100);
 }
 
-/** 轴标签：太多就抽稀，绝不重叠 */
+
 function thinLabels(labels, W) {
   var n = labels.length;
   if (!n) return [];
@@ -585,7 +535,7 @@ function drawLine(el, sp) {
   x.clearRect(0, 0, W, H);
   x.font = '11px -apple-system,sans-serif';
 
-  // 网格 + Y 轴刻度
+  
   for (var g = 0; g <= 4; g++) {
     var gy = Y(top * g / 4);
     x.strokeStyle = g === 0 ? '#e3e7ee' : '#f0f2f5';
@@ -601,7 +551,7 @@ function drawLine(el, sp) {
   } else {
     series.forEach(function (s, si) {
       var col = s.color || PALETTE[si % PALETTE.length];
-      // 只有第一条序列填充面积，多条都填会糊成一片
+      
       if (si === 0 && sp.area !== false) {
         var grad = x.createLinearGradient(0, pad.t, 0, H - pad.b);
         grad.addColorStop(0, hexA(col, 0.20));
@@ -616,7 +566,7 @@ function drawLine(el, sp) {
       x.beginPath();
       s.values.forEach(function (v, i) { i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v)); });
       x.strokeStyle = col; x.lineWidth = 2; x.lineJoin = 'round'; x.stroke();
-      // 数据点：点数不多时才画，多了就成麻子
+      
       if (s.values.length <= 31) {
         s.values.forEach(function (v, i) {
           x.beginPath(); x.arc(X(i), Y(v), 2.4, 0, Math.PI * 2);
@@ -627,13 +577,13 @@ function drawLine(el, sp) {
     });
   }
 
-  // X 轴标签
+  
   x.fillStyle = '#9aa3af'; x.textAlign = 'center';
   thinLabels(labels, plotW).forEach(function (t) {
     if (t.show) x.fillText(String(t.l), X(t.i), H - 9);
   });
 
-  // 图例
+  
   if (legend) {
     var lx = pad.l, ly = 14;
     series.forEach(function (s, si) {
@@ -703,7 +653,7 @@ function drawBars(el, sp) {
     });
   });
 
-  // X 标签
+  
   x.fillStyle = '#9aa3af'; x.textAlign = 'center';
   thinLabels(labels, plotW).forEach(function (t) {
     if (t.show) x.fillText(String(t.l), pad.l + slot * (t.i + .5), H - 8);
@@ -729,7 +679,7 @@ function drawPie(el, sp) {
   var c = fitCanvas(el, H0), x = c.x, W = c.w, H = c.h;
   x.clearRect(0, 0, W, H);
 
-  // 「其他」合并：超过 maxSlices 的尾部合成一条，否则一圈全是碎块
+  
   var maxS = sp.maxSlices || 8;
   var pairs = labels.map(function (l, i) { return { l: l, v: Number(vals[i]) || 0 }; })
     .filter(function (o) { return o.v > 0; })
@@ -742,8 +692,8 @@ function drawPie(el, sp) {
   }
   var total = pairs.reduce(function (a, o) { return a + o.v; }, 0);
   if (!total) {
-    // 空态不能只留一片白：那样看起来像"图画坏了"。
-    // 画一个灰色虚线圆环 + 说明文字，一眼就知道是"没有数据"而不是"出错了"。
+    
+    
     var cx0 = W / 2, cy0 = H / 2, R0 = Math.min(H * 0.32, 74);
     x.save();
     x.beginPath();
@@ -760,7 +710,7 @@ function drawPie(el, sp) {
     return;
   }
 
-  // 左侧圆环，右侧图例（窄屏时圆环居中）
+  
   var narrow = W < 520;
   var cx = narrow ? W / 2 : Math.min(H * 0.86, W * 0.34) / 2 + 18;
   var cy = H / 2;
@@ -779,14 +729,14 @@ function drawPie(el, sp) {
     ang = a2;
   });
 
-  // 圆心写总数
+  
   x.textAlign = 'center';
   x.fillStyle = '#1a1d21'; x.font = '600 17px -apple-system,sans-serif';
   x.fillText(fmtNum(total), cx, cy + 2);
   x.fillStyle = '#8a93a0'; x.font = '11px -apple-system,sans-serif';
   x.fillText(sp.centerLabel || '总计', cx, cy + 18);
 
-  // 图例：百分比 + 数值，点得动（前端不处理，但要能读）
+  
   x.font = '12px -apple-system,sans-serif';
   var lx = narrow ? 12 : cx + R + 22;
   var ly = Math.max(16, cy - (pairs.length * 20) / 2 + 6);
@@ -828,7 +778,7 @@ function drawHBar(el, sp) {
   x.font = '12px -apple-system,sans-serif';
   rows.forEach(function (r, i) {
     var y = 4 + i * rowH;
-    // 名称：过长截断，前面从右对齐（页面路径看尾部更有信息量）
+    
     var nm = r.l;
     var maxChars = Math.floor(labelW / 7);
     if (nm.length > maxChars) nm = '…' + nm.slice(-(maxChars - 1));
@@ -837,7 +787,7 @@ function drawHBar(el, sp) {
 
     var w = Math.max(2, barMax * (r.v / maxV));
     var col = PALETTE[i % PALETTE.length];
-    // 条形统一用主色渐变，用彩色的只是 Top1 高亮，避免整页花
+    
     x.fillStyle = i === 0 ? '#1690ff' : 'rgba(22,144,255,.55)';
     void col;
     x.fillRect(labelW, y + 2, w, barH);
@@ -863,17 +813,17 @@ function drawCharts(root) {
       else if (k === 'hbar') drawHBar(el, sp);
       else drawLine(el, sp);
     } catch (e) {
-      // 单张图画不出来不能影响其他图，也不能影响页面
+      
       if (window.console && console.warn) console.warn('chart fail', e && e.message);
     }
   });
 }
 
-// ───────── 面板加载 ─────────
+
 var seq = 0;
 function load(panel) {
   if (S.active !== panel) {
-    // 换面板要回到第一页：接着上一页的 offset 去查另一个列表，永远是空白
+    
     S.page = { limit: S.page.limit || 15, offset: 0 };
     S.visit = Object.assign({}, S.visit, { offset: 0 });
   }
@@ -883,10 +833,7 @@ function load(panel) {
   body.style.opacity = '.55';
   fetch(panelUrl(panel), { credentials: 'same-origin' })
     .then(r => {
-      /* ★ 403 不许 location.reload()（2026-12-03 修）：重载后地址栏还是旧参数，
-         重新渲染还是同一个没有权限的站，用户看到的是「点了一下，页面闪一下又回原样」，
-         完全看不出是权限问题。改成把原因写到 hint 上，人一眼能读懂。
-         （这个 reload 曾经把「超管被 roleOf 判成无权限」伪装成「日期切换坏了」。） */
+      
       if (r.status === 403) {
         var h0 = document.getElementById('hint');
         if (h0) h0.textContent = '没有这个站的查看权限，请让管理员授权';
@@ -895,7 +842,7 @@ function load(panel) {
       return r.text();
     })
     .then(html => {
-      if (mySeq !== seq) return; // 快速切换，丢弃过期响应
+      if (mySeq !== seq) return; 
       body.innerHTML = html;
       body.style.opacity = '';
       drawCharts(body);
@@ -906,23 +853,23 @@ function load(panel) {
     .catch(() => { body.style.opacity = ''; });
 }
 
-// 窗口尺寸变了要重算缩放，否则热区会和底图错位
+
 window.addEventListener('resize', function () {
   if (S.active === 'heatmap') paintHeat();
 });
 
-// ───────── 抽屉 ─────────
+
 function drawer(title, html) {
   document.getElementById('drawerBody').innerHTML = '<h3>' + esc(title) + '</h3>' + html;
   document.getElementById('drawer').classList.add('on');
 }
 
-// ───────── 事件 ─────────
-// ★ 统计管理页（/platform）复用了 admin.css 与这份脚本，但它**没有统计侧栏**，
-//   所以 #nav 与 #rangeSeg 都不存在。直接 getElementById(...).addEventListener
-//   会在控制台抛 "Cannot read properties of null"，而且抛在脚本顶层 ——
-//   后面的初始化（语言菜单、退出、图表）全部不执行，页面看着"能用一半"。
-//   绑定前先判空，是这种"一套脚本两种壳"必须付的成本。
+
+
+
+
+
+
 function on(id, ev, fn) {
   var el = document.getElementById(id);
   if (el) el.addEventListener(ev, fn);
@@ -933,11 +880,11 @@ on('nav', 'click', function (e) {
   if (!a) return;
   e.preventDefault();
 
-  // ★ 统计管理不是"面板"，是**独立的整页**（有自己的二级 tab、自己的数据接口）。
-  //   2026-11-23 老吕："平台管理从来点击不进去" —— 根因就是这里：
-  //   它被当成普通面板去 fetch /panel?p=platform，服务端 panels.render 里没有 platform，
-  //   回来是空的（连 404 都不会抛，因为 HTTP 200 + 空字符串），界面看着"点了没反应"。
-  //   整页跳转才对：那里的交互（审核、改配额、看日志）本来就需要服务端渲染整页。
+  
+  
+  
+  
+  
   if (a.dataset.p === 'platform') {
     location.href = '/admin?p=platform';
     return;
@@ -961,15 +908,12 @@ on('rangeSeg', 'click', function (e) {
   b.classList.add('on');
   S.range = b.dataset.r; S.from = null; S.to = null;
   document.getElementById('d1').value = ''; document.getElementById('d2').value = '';
-  /* ★ 必须把 r 写回地址栏（2026-12-03 修）：原来只改内存里的 S.range，
-     地址栏一直停在 r=yesterday —— 于是**刷新一次就回到昨天**，
-     复制链接给别人也还是昨天，浏览器后退更是整段白看。
-     replaceState 而非 pushState：切日期不算一个新页面，不该在后退里多一步。 */
+  
   syncUrl();
   load(S.active);
 });
 
-// 实时面板 5 秒静默刷新（只更新数字与柱图，不整页重绘）
+
 setInterval(function () {
   if (S.active !== 'realtime' || document.hidden) return;
   fetch('/api/sites/' + S.site + '/report?' + base() + '&parts=kpi&realtime=1', { credentials: 'same-origin' })
@@ -986,11 +930,11 @@ setInterval(function () {
     }).catch(function () {});
 }, 5000);
 
-// ───────── 对外方法 ─────────
+
 Object.assign(MS, {
   load: load,
 
-  // ───── 统一筛选栏（对齐 51.la V6）─────
+  
   setRange: function (v) {
     S.range = v; S.from = null; S.to = null;
     S.filter = Object.assign({}, S.filter, { d1: '', d2: '' });
@@ -1020,7 +964,7 @@ Object.assign(MS, {
     load(S.active);
   },
 
-  // ───── 分页 ─────
+  
   setPageSize: function (n) {
     var size = parseInt(n, 10) || 15;
     S.page = { limit: size, offset: 0 };
@@ -1029,7 +973,7 @@ Object.assign(MS, {
   },
   pageTo: function (page) {
     if (page < 1) return;
-    // 分页条统一用当前页的 size；访问明细仍走 S.visit（它有自己的 50 条/页）
+    
     if (S.active === 'visits') {
       var size = S.visit.limit || 15;
       S.visit = Object.assign({}, S.visit, { offset: Math.max(0, (page - 1) * size) });
@@ -1045,33 +989,50 @@ Object.assign(MS, {
     load('realtime');
   },
 
-  // ───── 指标标签页 ─────
+  
   setMetric: function (id, m) {
     S.metric = Object.assign({}, S.metric, { [id]: m });
-    // 图表的数据是服务端按指标算好的，所以必须重新取片段，
-    // 只重画 canvas 会把旧数据再画一遍（看起来"点了没反应"）
+    
+    
     load(S.active);
   },
 
-  // 趋势图：对比上期开关
+  
   setTrendCmp: function (on) {
     S.cmp = !!on;
     load(S.active);
   },
 
-  // 周月分析：近 12 / 24 月
+  
+  gaRead: function (inp) {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    var ta = document.getElementById('gaText');
+    var rd = new FileReader();
+    rd.onload = function () {
+      var txt = String(rd.result || '').replace(/^\uFEFF/, '');
+      if (ta) ta.value = txt;
+    };
+    rd.onerror = function () {
+      if (ta) ta.value = '';
+      alert('这个文件读不出来，换个 CSV 试试，或者直接把内容粘到下面的框里。');
+    };
+    rd.readAsText(f, 'utf-8');
+  },
+
+  
   setMonthSpan: function (n) {
     S.months = String(n);
     load(S.active);
   },
 
-  // ───── 地域展开 ─────
+  
   setGeo: function (g) {
     S.geo = g;
     load(S.active);
   },
 
-  // ───── IP 屏蔽 ─────
+  
   blockIp: function (ip) {
     var note = prompt('屏蔽 ' + ip + '\n备注（可选）：', '');
     if (note === null) return;
@@ -1098,7 +1059,7 @@ Object.assign(MS, {
       .then(r => r.json()).then(function (j) { if (j.ok) load('aud-ip'); });
   },
 
-  // ───── 蜘蛛明细 ─────
+  
   botDetail: function (name) {
     fetch('/api/sites/' + S.site + '/report?' + base() + '&parts=kpi&bot=' + encodeURIComponent(name),
       { credentials: 'same-origin' }).then(r => r.json()).then(function (d) {
@@ -1112,9 +1073,9 @@ Object.assign(MS, {
     });
   },
 
-  // 退出 = 退出唯一那套账号（laolv.org）。服务端会清 lvsess 并返回跳转地址，
-  // 这里必须**跳过去**而不是 reload：reload 会带着还没过期的 Cookie 再进来，
-  // 看着就是"点了退出还在登录"。
+  
+  
+  
   logout: function () {
     fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
@@ -1122,12 +1083,7 @@ Object.assign(MS, {
       .catch(function () { location.href = '/'; });
   },
 
-  /**
-   * 新用户首屏的「添加第一个站点」
-   *
-   * 这是注册后看到的第一屏，失败必须说清原因，不能只是按钮变回去。
-   * 成功后直接 reload —— reload 后就有站点了，后台会进正常面板。
-   */
+  
   firstSite: function (form) {
     var btn = form.querySelector('button[type=submit]');
     var msg = document.getElementById('fsMsg');
@@ -1172,7 +1128,7 @@ Object.assign(MS, {
     load(S.active);
   },
 
-  /** 一页上所有筛选项一次读齐：少读一个就会出现"填了没生效" */
+  
   applyVisitFilter: function () {
     const v = id => (document.getElementById(id) || {}).value || '';
     S.visit.path = v('fPath');
@@ -1180,11 +1136,10 @@ Object.assign(MS, {
     S.visit.device = v('fDev');
     S.visit.vtype = v('fVtype');
     S.visit.city = v('fCity');
-    /* 入口域名（2026-12-10）：下拉选的是完整域名，www 和不带 www 各占一行，
-       这里**不做任何等价处理** —— 归并正是老吕要取消的行为。 */
+    
     S.visit.host = v('fHost');
-    // IP 与访客标识码在顶部统一筛选栏（fIp / fVid），由 MS.applyFilter 管，
-    // 这里只管本页自己那几个框
+    
+    
     S.visit.term = v('fTermV').trim();
     const sp = document.getElementById('fNoSpam');
     S.visit.nospam = sp && sp.checked ? '1' : '0';
@@ -1195,11 +1150,7 @@ Object.assign(MS, {
     S.visit = { path: '', cat: '', device: '', vtype: '', city: '', vid: '', ip: '', term: '', host: '', nospam: '1', offset: 0, limit: 50, cursor: '', page: 1, stack: [] };
     load('visits');
   },
-  /* 翻页：[0]=回到第 1 页 [-1]=上一页 [1]=下一页（cur 是本页最后一条的游标）
-   *
-   * 用栈记住"每一页是从哪开始的"，所以「上一页」不用 OFFSET 重算 —— 直接把栈顶弹回来。
-   * ★ 筛选条件一变就必须清栈（resetVisitPage）：游标里带着"上一条是谁"，
-   *   换了条件还用旧游标，会从一个不存在的边界往后取，结果少一截且很难看出来。 */
+  
   visitPage: function (dir, cur) {
     const v = S.visit;
     if (!v.stack) v.stack = [];
@@ -1226,34 +1177,20 @@ Object.assign(MS, {
   heatMode: function (m) { S.hmode = m; load('heatmap'); },
   heatBase: function (on) { S.heatBase = !!on; paintHeat(); },
 
-  /**
-   * 备用底图 iframe 的加载回调
-   *
-   * ★ 这一段以前是错的，而且错得很隐蔽：
-   *   用 `f.contentWindow.location.href` 来判断"加载成功"。
-   *   但底图是**客户站点**，跟后台不同源，读它的 location 一定抛 SecurityError，
-   *   于是每次都被判成"加载失败"—— 明明 liulanqi.com 没有任何 X-Frame-Options、
-   *   完全可以嵌入，却被我们藏起来，还告诉用户"拿不到底图"。
-   *   用户看到的就是：热区有一堆点，底图一片空白。
-   *
-   * 正确判断：
-   *   iframe 触发 load ⇒ 它确实加载出了一个文档，能显示。
-   *   跨域时读不到内部内容（同源策略），但这不影响"看得见页面"。
-   *   只有同源且读到了空的 document 才算真失败。
-   */
+  
   heatFrameOk: function () {
     var f = document.getElementById('heatFrame');
     if (!f) return;
     var src = f.getAttribute('src') || '';
-    if (!src || src === 'about:blank') return;   // 占位，不算加载
+    if (!src || src === 'about:blank') return;   
 
     var ok = true;
     try {
       var d = f.contentDocument;
-      // 同源才读得到 document；读到了就必须有 body，否则是空文档
+      
       if (d) ok = !!d.body;
     } catch (e) {
-      ok = true;   // 跨域读不到 = 正常情况，页面本身是能显示的
+      ok = true;   
     }
 
     if (!ok) {
@@ -1283,7 +1220,7 @@ Object.assign(MS, {
       var copyBtn = '<button class="ms-seg" style="padding:2px 8px;font-size:12px;margin-left:6px" ' +
         'onclick="MS.copyText(\'' + esc(v.vid) + '\')">复制</button>';
 
-      // 顶部：一眼看出"这是同一个人，他来过 N 次"
+      
       var IDM = {
         ls: { t: '设备 ID', d: '同一浏览器再次访问能认出来；清缓存或换浏览器会变成新访客' },
         fp: { t: '指纹兜底', d: '浏览器禁止存储时用设备特征临时识别，只能认同一台设备' },
@@ -1316,7 +1253,7 @@ Object.assign(MS, {
         kv('首次入口', v.entry ? pageLink(v.entry) : '-') +
         '</table>';
 
-      // 每次来访独立成行 —— 这就是"他来过几次"的直接证据
+      
       var visitRows = (v.visits || []).map(function (x) {
         return '<tr>' +
           '<td>' + esc(x.start) + '</td>' +
@@ -1350,10 +1287,7 @@ Object.assign(MS, {
     else prompt('复制访客标识', t);
   },
 
-  /**
-   * 按需加载 rrweb 播放器（只有真要看回放时才下载 115KB，不拖慢后台其他页面）
-   * 复用同一个 Promise，连续点多个回放不会重复下载。
-   */
+  
   playRec: function (id) {
     drawer('屏幕回放', '<p class="ms-note">正在读取录制…</p>');
     fetch('/api/sites/' + S.site + '/report?' + base() + '&rec=' + id, { credentials: 'same-origin' })
@@ -1362,7 +1296,7 @@ Object.assign(MS, {
         if (!rec || !rec.events || !rec.events.length) {
           return drawer('屏幕回放', '<p class="ms-note">这段录制读不出来：可能是空录制（访客刚进页面就关了），或已超过保留期被清理。</p>');
         }
-        // rrweb 需要至少一个 type=4(meta) 事件才能建 Replayer，缺了就没法播
+        
         var hasMeta = rec.events.some(function (e) { return e && e.type === 4; });
         if (!hasMeta) {
           return drawer('屏幕回放', '<p class="ms-note">这段录制缺少页面快照（rrweb 的 meta 事件），无法回放。' +
@@ -1383,7 +1317,7 @@ Object.assign(MS, {
             return;
           }
           try {
-            // 宽度跟着抽屉走，播放器内部按 4:3 自动缩放
+            
             var w = Math.max(320, Math.min(760, box.clientWidth || 640));
             new window.rrwebPlayer({
               target: box,
@@ -1428,18 +1362,14 @@ Object.assign(MS, {
     });
   },
 
-  /**
-   * 生成公开看板链接（P0-9）
-   * 生成后直接把地址放进剪贴板 —— 用户要的就是"发出去"，
-   * 让他再从页面里手动选中复制一遍是多余的一步。
-   */
+  
   newShare: function () {
     fetch('/api/sites/' + S.site + '/share', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       credentials: 'same-origin', body: JSON.stringify({ name: '公开看板' }),
     }).then(r => r.json()).then(function (j) {
       if (!j.ok) { alert(j.err || '生成失败'); return; }
-      try { navigator.clipboard.writeText(j.url); } catch (e) { /* 非安全上下文会抛，忽略 */ }
+      try { navigator.clipboard.writeText(j.url); } catch (e) {  }
       location.reload();
     });
   },
@@ -1454,18 +1384,7 @@ Object.assign(MS, {
     });
   },
 
-  /**
-   * 一键开启屏幕录制
-   *
-   * 录屏是这套系统里唯一"体积大、增长快、默认必须关"的采集项，
-   * 所以这个按钮不能是"点了就开"，必须先把代价说清楚：
-   *   · 保留 30 天，到期自动清理
-   *   · 每段约 50 KB，采样率决定量级
-   *   · 每访客最多 2 段（浏览器计数永不清零），所以总量有天花板
-   *
-   * 采样率给 5%：用户既然要求"默认都不打开"，开启时也按最保守的给。
-   * 需要更多样本可以到「配置」页调高。
-   */
+  
   enableRec: function (btn) {
     var ok = confirm(
       '开启屏幕录制？\n\n' +
@@ -1500,33 +1419,24 @@ Object.assign(MS, {
   closeDrawer: function () { document.getElementById('drawer').classList.remove('on'); },
 });
 
-// 首屏：图表在 DOM 就绪后画
+
 drawCharts(document);
-// 首屏也要画热力图：直接打开 /admin?p=heatmap 或刷新页面时，
-// 只有这里的调用能触发，否则热区一片空白（之前只在切面板时调，漏了首屏）。
+
+
 paintHeat();
-// 首屏是热力图页时，按数据里的 snap 标记决定底图来源
-/* ── 侧栏滚动位置记忆 ────────────────────────────────────────
- *
- * 老吕 2026-11-25：「左侧导航栏已经拉到合适的位置，右侧操作后，左侧又回到了顶部。」
- *
- * `.ms-side` 是独立滚动容器（height:100vh-head、overflow-y:auto），
- * 而点菜单是整页跳转 —— 浏览器只恢复文档的滚动位置，容器内部的 scrollTop 一律归 0。
- *
- * 存 sessionStorage：同一个标签页里翻来翻去要记住；换标签页从顶部开始。
- * 只在滚动停下和点菜单时写，不监听每一次 scroll（一秒几十次，白耗且同步 API 卡主线程）。
- */
+
+
 (function initSideScroll() {
   var side = document.querySelector('.ms-side');
   if (!side) return;
   var KEY = 'stat.sideScroll';
   function save() {
-    try { sessionStorage.setItem(KEY, String(side.scrollTop)); } catch (e) { /* 隐私模式 */ }
+    try { sessionStorage.setItem(KEY, String(side.scrollTop)); } catch (e) {  }
   }
   try {
     var v = Number(sessionStorage.getItem(KEY) || 0);
     if (v > 0 && getComputedStyle(side).overflowY === 'auto') side.scrollTop = v;
-  } catch (e) { /* 同上 */ }
+  } catch (e) {  }
   var t = 0;
   side.addEventListener('scroll', function () {
     clearTimeout(t);
@@ -1549,15 +1459,15 @@ paintHeat();
   }
 })();
 
-// 备用底图 iframe 的加载结果只能在 JS 里监听：
-// 原来写在 HTML 的 onload="MS.heatFrameOk()" 上，而 iframe 的 about:blank 是立刻加载完的，
-// 那时 admin.js 还没执行，浏览器就抛 "MS is not defined"，整页报警告。
+
+
+
 (function bindHeatFrame() {
   var f = document.getElementById('heatFrame');
   if (!f) return;
   f.addEventListener('load', function () {
     var src = f.getAttribute('src') || '';
-    if (!src || src === 'about:blank') return;   // 占位加载，不算数
+    if (!src || src === 'about:blank') return;   
     MS.heatFrameOk();
   });
 })();
@@ -1570,12 +1480,7 @@ window.addEventListener('resize', function () {
   }, 200);
 });
 
-/**
- * 语言下拉：点外面收起、按 Esc 收起
- *
- * <details> 自己只会在再点一次 summary 时收起。用户点旁边一下就期望它关掉，
- * 这里补上。不加也没坏处（菜单里的每一条都是真链接），所以是增强而非前提。
- */
+
 (function langDropdown() {
   var dd = document.getElementById('langDD');
   if (!dd) return;
@@ -1592,27 +1497,19 @@ window.addEventListener('resize', function () {
   });
 })();
 
-/**
- * 版本自动更新
- *
- * 后台改完代码、服务重启后，用户那个标签页里的 admin.js 还是旧的
- * （切菜单是 AJAX，不会重新加载脚本），于是"改了但没生效"。
- * 这里定期问一下服务端版本号，不一致就自己刷新，用户什么都不用做。
- *
- * 只在面板空闲时刷新，且避开正在看回放的抽屉，免得打断。
- */
+
 (function autoReloadOnNewBuild() {
   var mine = B.build || '';
-  if (!mine) return;                       // 老页面没有版本号，跳过
+  if (!mine) return;                       
   setInterval(function () {
     var drawer = document.getElementById('drawer');
-    if (drawer && drawer.classList.contains('on')) return;   // 正在看回放，别打断
+    if (drawer && drawer.classList.contains('on')) return;   
     fetch('/api/health', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.build && j.build !== mine) location.reload();
       })
-      .catch(function () { /* 网络抖动忽略 */ });
+      .catch(function () {  });
   }, 45000);
 })();
 

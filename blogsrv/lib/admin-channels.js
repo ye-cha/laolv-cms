@@ -41,34 +41,14 @@ function themePage(ctx) {
 }
 
 function codePage() {
-  /* 产品清单读**快照**，不跨站 require。
-   *
-   * ── 原来这里写的是 ──────────────────────────────────────────
-   *     products = require('<另一个站>/lib/products').PRODUCTS
-   *     （真实那行是 `../../` 加 codesrv 目录名；这里故意不写成完整路径 ——
-   *      tools/check-no-cross-require.js 会把它当成真的跨站调用报红。）
-   *
-   * 本地能跑（codesrv 与 blogsrv 是兄弟目录），线上必然挂：
-   * 容器里 /app 就是 blogsrv 自己，没有 `../../codesrv`。老吕看到的就是
-   *   Cannot find module '../../codesrv/lib/products'
-   *   Require stack: /app/lib/admin-channels.js → /app/lib/admin.js → /app/server.js
-   *
-   * 这不是路径写错，是**违反铁律 8：七个站是七套独立程序，不许互相 require**。
-   * 改成绝对路径也没用 —— 两个站两个容器、两份只读挂载，博客进程里根本看不到源码站的文件。
-   *
-   * ── 现在是 ────────────────────────────────────────────────
-   * 快照由 codesrv/tools/gen-products-snapshot.js 生成（改 products.js 后跑一次）。
-   * 快照里带 `at`，页面直接显示生成时间 —— 忘了重跑时会看到一个旧日期，
-   * 而不是让人以为那就是最新的。
-   */
+  
   let snap = null;
   let err = '';
   const FILE = path.join(__dirname, '..', 'data', 'channel-code-products.json');
   try {
     snap = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   } catch (e) {
-    /* 两种原因都指同一个动作：文件不在（快照从没生成/没部署）或坏了。
-     * 文案用陈述句给命令，不写"请联系管理员" —— 看这个页面的本来就是管理员。 */
+    
     err = '还没有产品清单快照（' + (e && e.code === 'ENOENT' ? '文件不存在' : '文件读不出来') + '）。'
       + '生成一次：node codesrv/tools/gen-products-snapshot.js';
   }

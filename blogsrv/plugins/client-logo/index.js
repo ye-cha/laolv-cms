@@ -1,5 +1,5 @@
 'use strict';
-/* 插件 · 客户墙。★ 只有 logo 没有网址也照常显示（不强制成链接）。 */
+
 const fs=require('fs'),path=require('path');
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const db=()=>require('../../lib/admin-db').open();

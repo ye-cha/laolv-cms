@@ -1,22 +1,5 @@
 'use strict';
-/* ============================================================================
-   会员订阅页 /member（2026-12-12 · P2-2）
-   ----------------------------------------------------------------------------
-   一张页说清四件事：
-     ① 我现在是不是会员（到期日）
-     ② 多少钱、买了能读什么
-     ③ 怎么付（下单 → 支付宝转账 → 传截图 → 人工审核）
-     ④ 本站哪些文章要会员
 
-   ★★ 下单之后**不在这里收钱**，跳去已有的 `/upgrade/<单号>`。
-     那张页已经把"支付宝账号 + 金额 + 单号 + 复制按钮 + 上传截图"
-     全做好了（lib/order-page.js），member 单只是多一个 kind。
-     在这里重写一套付款界面 = 两套要维护的收款流程，
-     而漏改的那一套一定是"用户真的在用的"那套。
-
-   ★ 全流程无 JS 也能走完（表单 POST + 303 跳转）——
-     这是**收钱**的地方，不许依赖脚本。
-   ========================================================================== */
 
 const { esc } = require('./md');
 
@@ -49,7 +32,6 @@ color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decor
 .pm-rows li{display:flex;gap:12px;align-items:baseline;padding:11px 2px;
 border-bottom:1px solid var(--line,#dfe3e9);font-size:14px;line-height:1.6}
 .pm-rows li a{color:var(--ink,#14181d);text-decoration:none;flex:1}
-/* ★ 可点击必须在静止态看得出来（老吕定的规范）：标题给主色 + 常驻细下划线 */
 .pm-rows li a{color:var(--brand-ink,#1f6ad4);text-decoration:underline;
 text-decoration-color:rgba(47,111,220,.35);text-underline-offset:2px}
 .pm-rows li a:hover{text-decoration-color:currentColor}
@@ -75,7 +57,7 @@ function shell(o) {
   };
 }
 
-/** 天数（负数=已过期）。**只看服务端时间**。 */
+
 function daysLeft(endsAt) {
   const t = Date.parse(String(endsAt || ''));
   if (!Number.isFinite(t)) return null;
@@ -91,19 +73,7 @@ function fmtDay(iso) {
     + String(d.getUTCDate()).padStart(2, '0');
 }
 
-/**
- * @param {object} ctx
- *   me      登录用户（可空）
- *   blog    当前博客（可空）
- *   money   paywall.priceInfo()
- *   items   本站收费文章 [{content_id,title,slug,free_pct,free_chars}]
- *   member  当前用户的会员记录（可空）
- *   active  是不是有效会员
- *   open    未完成的会员单（可空）
- *   ok/warn 回跳提示
- *   postUrl 文章地址生成器（route.postUrl）
- *   back    从哪来的（登录后回跳）
- */
+
 function memberPage(ctx) {
   const me = ctx.me || null;
   const blog = ctx.blog || null;
@@ -119,7 +89,7 @@ function memberPage(ctx) {
   const warn = ctx.warn ? `<div class="pm-warn">${esc(ctx.warn)}</div>` : '';
   const ok = ctx.ok ? `<div class="pm-ok">${esc(ctx.ok)}</div>` : '';
 
-  /* ── 状态条 ───────────────────────────────────────────────────────────── */
+  
   let state;
   if (!me) {
     state = `<div class="pm-state off"><b>还没登录。</b>登录后订阅，会员跟着账号走 ——
@@ -141,7 +111,7 @@ function memberPage(ctx) {
       下面这些文章现在只能看开头，订阅后读全文。</div>`;
   }
 
-  /* ── 价格卡 ───────────────────────────────────────────────────────────── */
+  
   const priceCard = money.on ? `
 <div class="pm-card">
   <div class="pm-price"><b>${esc(yuan)}</b><small>/ ${money.months} 个月</small></div>
@@ -165,15 +135,13 @@ function memberPage(ctx) {
   </p>
 </div>`;
 
-  /* ── 会员文章清单 ─────────────────────────────────────────────────────── */
+  
   const rows = items.slice(0, 30).map(it => {
-    /* ★ 只显示**一个**数字：配了字数的就说字，没配就说百分比。
-       两个都显示会让人以为是两个不同的限制（其实是同一件事的两种表达）。 */
+    
     const label = Number(it.free_chars) > 0
       ? Number(it.free_chars) + ' 字'
       : Math.max(1, Math.min(95, Number(it.free_pct) || 35)) + '%';
-    /* ★ 文章地址由 route.postUrl 决定（`/<slug>.html`），这里不许自己拼 ——
-       拼错就是"会员清单里每一篇都 404"，而那正是付费产品的门面。 */
+    
     const href = ctx.postUrl ? ctx.postUrl('zh', it.slug) : '/' + encodeURIComponent(it.slug || '') + '.html';
     return `<li><a href="${esc(href)}">${esc(it.title || '(无标题)')}</a>
       <span>试读 ${label}</span></li>`;
@@ -185,7 +153,7 @@ function memberPage(ctx) {
 <ul class="pm-rows">${rows}</ul>
 ${moreN ? `<p class="pm-note">还有 ${moreN} 篇没列出来（只列最近 30 篇）。</p>` : ''}` : '';
 
-  /* ── 怎么付 ───────────────────────────────────────────────────────────── */
+  
   const how = `
 <h2 class="pm-h2">怎么订阅</h2>
 <ol class="pm-how">

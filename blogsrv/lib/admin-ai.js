@@ -1,19 +1,5 @@
 'use strict';
-/* ============================================================================
-   admin-ai.js —— 后台「AI 待审」页（2026-12-04）
-   ----------------------------------------------------------------------------
-   老吕 12-04 定：AI 内容不审、先发，后台只给待审列表。
-   所以这一页的定位不是"审核台"，是**事后工单**：
 
-     · 只列**已经发出去的** AI 内容（没发的不在这里，草稿有别的地方管）
-     · 按风险排序：P0 高风险的放最前，P3 扫一眼就走
-     · 每条只有三个动作：保留 / 下架 / 改错重发
-     · 下架是软删（status=hidden），原文留着；彻底删是另一个动作 —— 删除要能后悔
-     · 首页显示未处理条数，超过 20 条标红 —— 不是逼人天天看，是别让它悄悄堆成 500 条
-
-   ★ 多租户下这一页是**平台级**的：它故意不带 blog_id 过滤，
-     因为一个人管 10 个博客，分成 10 页就等于没人看。
-   ========================================================================== */
 
 const D = require('./db');
 
@@ -25,8 +11,7 @@ function esc(s) {
 const RISK_LABEL = { high: '高', mid: '中', low: '低' };
 const RISK_CLASS = { high: 'risk-high', mid: 'risk-mid', low: 'risk-low' };
 const STATE_LABEL = { pending: '待处理', hold: '待决策', kept: '已保留', hidden: '已下架', refixed: '已重发' };
-/* ★ 2026-12-04：contents.status 的库里值就是 'publish'，
-   第一版直接把它打出来 → 页面上写着「正文 publish」。库值不是给人看的。 */
+
 const CST_LABEL = { publish: '已发布', hidden: '已隐藏', draft: '草稿', trash: '回收站' };
 
 function rowsOf(d, state) {
@@ -44,10 +29,7 @@ function page(ctx) {
   const AI = require('./ai-content');
   const BH = require('./blog-host');
   const R = require('./route');
-  /* ★ 详情页地址不在这里手拼（2026-12-04 修）：
-     原来写死 `https://<sub>.chake.org/<slug>.html` —— 域名写死意味着
-     换个站就得改代码，而且 .html 后缀也是路由层的知识。
-     一律走 baseDomain() + R.postUrl()，与聚合页/前台同一条真源。 */
+  
   const baseDomain = BH.baseDomain();
   const postUrlOf = (sub, slug) => 'https://' + sub + '.' + baseDomain + R.postUrl('zh', slug);
   const q = ctx.url.searchParams;
@@ -120,7 +102,7 @@ ${hold ? `<div class="anotice">有 ${hold} 条高风险内容**没有自动发�
   };
 }
 
-/* POST：/admin/ai/do —— 保留 / 下架 / 改错重发 */
+
 function handlePost(fp, me) {
   const AI = require('./ai-content');
   const id = Number(fp.id) || 0;

@@ -85,7 +85,7 @@ function place(dir, name, buf) {
         const p = path.join(dir, hit);
         if (same(p)) return { file: p, name: hit, reused: true };
       }
-    } catch (err) { /* 目录读不了就按"没有"处理，后面照常新建 */ }
+    } catch (err) {  }
   }
 
   let full = path.join(dir, name);
@@ -129,10 +129,10 @@ function altFor(ctx) {
 
 function cleanAlt(input) {
   let s = String(input == null ? '' : input).normalize('NFKC');
-  s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');   // 别把 markdown 图片语法塞进 alt
-  s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'); // 链接只留文字
-  s = s.replace(/[*_`#>~|]/g, '');               // 强调、标题、引用、表格符号
-  s = s.replace(/<[^>]*>/g, ' ');                // 标签
+  s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');   
+  s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'); 
+  s = s.replace(/[*_`#>~|]/g, '');               
+  s = s.replace(/<[^>]*>/g, ' ');                
   s = s.replace(/[\[\]{}]/g, ' ');
   s = s.replace(/\s+/g, ' ').trim();
   s = s.replace(/^[-–—·:：,，.。;；]+|[-–—·:：,，.。;；]+$/g, '');

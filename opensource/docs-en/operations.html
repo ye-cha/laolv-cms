@@ -61,7 +61,7 @@ node laolvctl list                      # what exists</code></pre>
   <p>A database that does not exist is <b>skipped, not failed</b>, so a two-shell install
   backs up cleanly and cron does not go red every night.</p>
 
-  <pre><code>20 4 * * * cd /path/to/laolv-cms/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1</code></pre>
+  <pre><code>20 4 * * * cd /opt/laolv/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1</code></pre>
 
   <h2>The login entry point</h2>
   <p>There is one login page. Which domain serves it is decided by a single variable:</p>

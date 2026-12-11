@@ -11,7 +11,7 @@ function localPath(src) {
   if (!s) return null;
   if (!s.startsWith('/uploads/')) return null;
   let clean = s.split(/[?#]/)[0];
-  try { clean = decodeURIComponent(clean); } catch (e) { /* 保留原样 */ }
+  try { clean = decodeURIComponent(clean); } catch (e) {  }
   const rel = clean.replace(/^\/+/, '');
   const abs = path.resolve(UPLOAD_DIR, rel.replace(/^uploads\//, ''));
   const base = path.resolve(UPLOAD_DIR);
@@ -31,21 +31,9 @@ function webpOf(src) {
   return abs ? cand : null;
 }
 
-/**
- * 响应式图片：找出同一张图已生成的宽度档（2026-11-26）
- *
- * 为什么要有：正文列 680px、手机 358px，而原图 1500~2560 宽 —— 浏览器下的
- * 是 4 倍于需要的像素。37MB 图库、最大一张 1507KB，单篇能到 3.4MB。
- *
- * ★ 变体由 `tmp/gen-variants.js` 离线生成（容器里没有 cwebp/ImageMagick，
- *   用 Chromium canvas 重采样 + webp 编码），文件与原图同目录，命名 `<原名>-<宽>.webp`。
- * ★ 找不到变体就**不输出 srcset**，浏览器照旧用 src —— 这是刻意的降级：
- *   没跑过生成器的环境（新站、刚导入的图）不会因此坏掉。
- * ★ 加缓存：一页十几张图 × 4 档 = 几十次 statSync，`node:sqlite` 已经是同步的，
- *   没必要再给每页加这种固定开销。缓存 10 分钟，新生成的变体最迟 10 分钟后生效。
- */
+
 const VARIANT_WIDTHS = [480, 720, 900, 1100];
-const _varCache = new Map();      // src → { at, widths }
+const _varCache = new Map();      
 const VAR_TTL = 10 * 60 * 1000;
 
 function variantsOf(src) {
@@ -96,10 +84,7 @@ function decorate(html, opt = {}) {
       if (dim) add += ` width="${dim.w}" height="${dim.h}"`;
     }
 
-    /* ★ 响应式：有变体才输出 srcset。
-       sizes 的口径来自实测（2026-11-26）：正文列桌面 680px、手机 390 视口下 358px。
-       手机给 `calc(100vw - 32px)` 而不是 100vw —— 正文有左右内边距，
-       写 100vw 会让浏览器多选一档（多下 30~50KB），而实际只占 358px。 */
+    
     if (!has('srcset')) {
       const widths = variantsOf(src);
       if (widths.length) {

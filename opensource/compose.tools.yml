@@ -1,0 +1,12 @@
+name: laolv-tools
+
+services:
+  tools:
+    image: laolv-app:${LAOLV_TAG:-1.1.0}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/w
+    working_dir: /w
+    entrypoint: ["node"]

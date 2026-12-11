@@ -1,24 +1,9 @@
 'use strict';
-/**
- * 专题馆 / 词典的频道化侧栏（2026-11-30）
- * ---------------------------------------------------------------------------
- * 老吕：「专题左栏、右栏要显示为专题内容」「词典左栏、右栏要显示为词典内容」。
- *
- * 原来这三页挂的是博客侧栏（文章分类 / 最新文章 / 标签云）——读者在一个
- * 专题里看到"最新文章"，等于告诉他"这页没有自己的结构"。频道页的侧栏应该
- * 回答两个问题：**这个频道里还有哪些同类**、**我当前这一项是什么规模**。
- *
- * 左栏 = 频道目录（全部同类 + 当前项高亮 + 条目数）
- * 右栏 = 当前项的规模与入口（条目数、年份跨度、关键词、相关项）
- *
- * ★ 数据全部来自本模块已有的查询函数，不新增表、不改 schema。
- */
+
 
 const SK = require('./side-kit');
 
-/* ── 通用：条目数缓存（10 分钟）────────────────────────────────────────────
-   每个频道页都要"全部同类的条数"，逐个 COUNT 是 13~14 次查询；
-   不加缓存时单次渲染多出 30–60ms，且这些数字变一次要等很久才需要更新。 */
+
 const _cnt = new Map();
 function memo(key, ttl, fn) {
   const now = Date.now();
@@ -29,11 +14,9 @@ function memo(key, ttl, fn) {
   return v;
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   专题馆
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/** 全部专题的条目数：{slug: n} */
+
+
 function topicCounts(deps) {
   return memo('topic', 10 * 60 * 1000, () => {
     const out = {};
@@ -47,7 +30,7 @@ function topicCounts(deps) {
   });
 }
 
-/** 专题左栏：专题馆目录 */
+
 function topicLeft(deps, curSlug) {
   const counts = topicCounts(deps);
   const items = deps.TOPIC_KEYS.map(slug => ({
@@ -62,7 +45,7 @@ function topicLeft(deps, curSlug) {
     { cls: 'side-sec-cat' });
 }
 
-/** 专题右栏：本专题的规模、关键词、时间跨度、相邻专题 */
+
 function topicRight(deps, slug, rows, total) {
   const t = deps.KG_TOPICS[slug];
   const years = (rows || []).map(r => deps.N(r.pub_y))
@@ -82,8 +65,7 @@ function topicRight(deps, slug, rows, total) {
     })))) : '',
   ];
 
-  /* 其他专题：按"与本专题共享关键词数"排序，最多 6 个 ——
-     "相关"要真相关，按字母序或按条数排都只是凑数。 */
+  
   const mine = new Set((t.kw || []).map(x => String(x).toLowerCase()));
   const rel = deps.TOPIC_KEYS.filter(k => k !== slug).map(k => {
     const o = deps.KG_TOPICS[k];
@@ -105,11 +87,9 @@ function topicRight(deps, slug, rows, total) {
   return blocks.filter(Boolean).join('\n');
 }
 
-/* ══════════════════════════════════════════════════════════════════════════
-   词典
-   ══════════════════════════════════════════════════════════════════════════ */
 
-/** 各门类条目数：[{slug,name,count}]，跳过空门类 */
+
+
 function dictGroups(deps) {
   return memo('dict', 10 * 60 * 1000, () => {
     const out = [];
@@ -124,7 +104,7 @@ function dictGroups(deps) {
   });
 }
 
-/** 词典左栏：门类目录 */
+
 function dictLeft(deps, curSlug) {
   const groups = dictGroups(deps);
   const total = groups.reduce((a, g) => a + g.count, 0);
@@ -137,7 +117,7 @@ function dictLeft(deps, curSlug) {
     { cls: 'side-sec-cat' });
 }
 
-/** 词典右栏：首字索引 + 本门类规模 + 词典说明 */
+
 function dictRight(deps, curSlug, keys, count, pages, page) {
   const blocks = [];
 
@@ -167,7 +147,7 @@ function dictRight(deps, curSlug, keys, count, pages, page) {
   return blocks.filter(Boolean).join('\n');
 }
 
-/** 专题馆索引页右栏：全馆规模 + 高频关键词 + 换读法 */
+
 function topicIndexRight(deps) {
   const counts = topicCounts(deps);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);

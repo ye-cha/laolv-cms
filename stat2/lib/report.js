@@ -2,11 +2,7 @@
 
 const T = require('./time');
 
-/* ★ 必须与 `isBot` 的口径完全一致（server.js: `category.startsWith('bot')`）：
- *   少一类，那一类就会被当成真人算进 UV / 会话，而 PV 那边已经按 isBot 分走了 ——
- *   结果是「PV 里没它、UV 里有它」，两套口径互相矛盾。
- *   bot_masked（伪装流量）2026-12-03 新增时就在这里踩过：不补这一条，
- *   /browse 那 817 个假 UV 会继续留在真人榜上。 */
+
 const BOT_CATS = ['bot', 'bot_ai', 'bot_search', 'bot_fake', 'bot_masked'];
 const isBotCat = c => BOT_CATS.includes(c) || /^bot/.test(String(c || ''));
 
@@ -33,7 +29,7 @@ function delta(cur, prev) {
   const diff = c - p;
   let rate = null;
   if (p > 0) rate = diff / p;
-  else if (c > 0) rate = null;   // 从 0 变有：算不出百分比，显示"新增"
+  else if (c > 0) rate = null;   
   return { diff, rate, prev: p, cur: c };
 }
 
@@ -58,7 +54,7 @@ function windowOf(site, q, nowSec) {
       from = todayStart - 2 * T.DAY;
       to = todayStart - T.DAY;
     } else if (rq === 'week') {
-      const dow = new Date(todayStart * 1000 + tz * 60000).getUTCDay(); // 0=周日
+      const dow = new Date(todayStart * 1000 + tz * 60000).getUTCDay(); 
       const back = (dow + 6) % 7;
       from = todayStart - back * T.DAY;
       to = Math.max(now + 1, from + 3600);
@@ -129,7 +125,7 @@ function kpiRaw(db, site, w) {
     }
   }
 
-  const finished = s.sessions - s.live; // 排除正在进行的会话，避免时长/跳出被拉偏
+  const finished = s.sessions - s.live; 
   return {
     pv,
     pvBot: bot,
@@ -175,22 +171,7 @@ function trendRaw(db, site, w, q = {}) {
       pvMap.set(r.k, { pv: r.pv, bot: r.pv_bot });
     }
   } else {
-    /* 按天的趋势整条读汇总表：一天一行，100 天就 100 行。
-     * 原来是 `GROUP BY day` 扫这 N 天的全部会话（并临时分组），
-     * 100 天要扫 10 万行 —— 数据长起来之后这是趋势页最贵的一句。
-     *
-     * ★ 两件事必须分开取，因为它们的**可加性不同**：
-     *
-     *   PV / 爬虫量：可加。每次上报都精确累加进 dim='category' 各行，
-     *              所以这里 GROUP BY day 求和就是准的，不受 UV 重算的节流影响。
-     *
-     *   UV / 会话数 / 新访客：UV **不可加**（同一个人来三天只能算一天一个人），
-     *              只能由 refreshDayTotal 按天重算。重算有 30 秒节流，
-     *              所以当天这一桶可能略滞后 —— 因此 labels 里“今天”那一点
-     *              仍然走 sessions 实测（见下面的 missing 判据）。
-     *
-     * 分开取的另一个好处：万一某天 all 行缺失（新加的维度、回填没跑到），
-     * PV 照样是对的，只有 UV/会话数回落 sessions，不会整条线变 0。 */
+    
     for (const r of db.prepare(`SELECT day k, SUM(pv) pv, SUM(pv_bot) bot FROM agg_day
         WHERE site_id=? AND dim='category' AND day>=? AND day<=?
         GROUP BY 1 ORDER BY 1`).all(site.id, T.localDay(from, tz), T.localDay(to - 1, tz))) {
@@ -215,7 +196,7 @@ function trendRaw(db, site, w, q = {}) {
   }
 
   const sesMap = new Map();
-  // 今天那一桶走实测：汇总表的当日行有 30 秒节流，实时数字不能靠它
+  
   const todayKey = hourly ? T.localHour(w.now, tz) : T.localDay(w.now, tz);
   const missing = labels.filter(k => !aggSes.has(k) || k === todayKey);
   if (missing.length) {
@@ -234,18 +215,26 @@ function trendRaw(db, site, w, q = {}) {
     }
   }
 
+  
+  let gaMap = new Map();
+  try {
+    gaMap = require('./ga-import').range(db, site.id, T.localDay(from, tz), T.localDay(to - 1, tz));
+  } catch (e) {  }
+
   const series = labels.map(k => {
     const p = pvMap.get(k) || { pv: 0, bot: 0 };
     const s = sesMap.get(k) || aggSes.get(k) || { sessions: 0, uv: 0, nu: 0 };
+    const g = gaMap.get(k) || null;
     return {
       k,
       label: hourly ? k.slice(11) + ':00' : k.slice(5),
       pv: p.pv, pvBot: p.bot,
       sessions: s.sessions, uv: s.uv, newVisitors: s.nu,
+      gaPv: g ? g.pv : 0, gaUv: g ? g.uv : 0,
     };
   });
 
-  return { bucket, labels: series.map(s => s.label), series };
+  return { bucket, labels: series.map(s => s.label), series, gaDays: gaMap.size };
 }
 
 
@@ -293,7 +282,7 @@ function dimMetricsRaw(db, site, w, dim, opt = {}) {
   let total = rows.length;
   try {
     total = db.prepare(`SELECT COUNT(*) c FROM (${baseSql}) t`).get(...args, ...HV.args).c;
-  } catch { /* 老 SQLite 不支持子查询套 HAVING 时退回当前页行数 */ }
+  } catch {  }
 
   const ipMap = new Map();
   const ipUsable = w.days <= 1;
@@ -317,7 +306,7 @@ function dimMetricsRaw(db, site, w, dim, opt = {}) {
     }
   }
 
-  }   // end if (!opt.skipIp)
+  }   
 
   const out = rows.map(r => ({
     key: r.key,
@@ -377,15 +366,15 @@ function refUrlsRaw(db, site, w, dim, opt) {
     for (const r of rows) {
       const cur = out.get(r.k);
       if (!cur) { out.set(r.k, { ref: r.ref, cat: r.cat, n: r.n, pages: 1 }); continue; }
-      cur.pages += 1;   // 每个分组行 = 一个不同的 ref
+      cur.pages += 1;   
       const d = refRank(r.ref) - refRank(cur.ref);
       if (d > 0 || (d === 0 && r.n > cur.n)) { cur.ref = r.ref; cur.cat = r.cat; cur.n = r.n; }
     }
-  } catch (e) { /* 明细表缺失/已过期就当没有，不能让来路页面整体报错 */ }
+  } catch (e) {  }
   return out;
 }
 
-/** 两个区间同维度的环比映射：Map(key -> 上期指标) */function dimPrevMap(db, site, pw, dim, opt = {}) {
+function dimPrevMap(db, site, pw, dim, opt = {}) {
   const m = new Map();
   for (const r of dimMetrics(db, site, pw, dim, { ...opt, limit: 500, skipIp: true })) m.set(r.key, r);
   return m;
@@ -425,14 +414,7 @@ function sourcesRaw(db, site, w) {
   const allSrc = rows.filter(r => r.dim === 'src');
 
   const internalPv = (allCat.find(r => r.key === 'internal') || {}).pv || 0;
-  /* ★ 2026-12-05 把 internal 加回饼图（老吕「我在浏览网页，怎么统计看不到」）。
-     原来这里 `filter(r => r.key !== 'internal')`，只在返回值里单独给一个 internal 字段。
-     后果：饼图各块相加 = 233，而 KPI 的 PV = 379，差的 146（38%）**没有任何说明**，
-     站主只会得出"统计漏了"这个结论 —— 而真实原因是"你自己从站内点链接过来的"。
-     internal 是真实访问，只是同站内的跳转，该在饼图里占一块「站内跳转」。
-
-     ★ 但 `sourcedPv` 仍然不含 internal：它是「有词占比」的分母，
-       语义是"有搜索词/有明确外链的 PV"，站内跳转不算有来路。 */
+  
   const cat = allCat;
   const src = allSrc;
   const total = cat.reduce((a, r) => a + r.pv, 0) || 1;
@@ -456,7 +438,7 @@ function sourcesRaw(db, site, w) {
     category: cat.map(r => ({ name: r.key, pv: r.pv, ratio: +(r.pv / total).toFixed(4) })),
     detail: src.map(r => ({ name: r.key, pv: r.pv, ratio: +(r.pv / total).toFixed(4) })),
     internal: internalPv,
-    /* 有词占比的分母：不含 internal（站内跳转不算"有来路"） */
+    
     sourcedPv,
     external: src.filter(r => r.key.includes('.') && !isBotCat(r.key)).map(r => ({ domain: r.key, pv: r.pv })),
     searchEngines,
@@ -600,7 +582,7 @@ function audienceRaw(db, site, w) {
     [61, 180, '1-3分钟'], [181, 600, '3-10分钟'], [601, 1800, '10-30分钟'], [1801, 1e9, '30分钟以上']];
   const DEP = [[1, 1, '1页'], [2, 2, '2页'], [3, 3, '3页'], [4, 4, '4页'], [5, 5, '5页'],
     [6, 10, '6-10页'], [11, 20, '11-20页'], [21, 1e9, '20页以上']];
-  const finishTo = Math.min(to, w.now - 300); // T-1 精神：排除正在进行中的会话
+  const finishTo = Math.min(to, w.now - 300); 
   const rows = db.prepare(`SELECT pv, dur FROM sessions
     WHERE site_id=? AND start_ts>=? AND start_ts<? AND end_ts<?${eS}`)
     .all(site.id, from, Math.max(from, finishTo), finishTo, ...SW.args);
@@ -629,8 +611,9 @@ function audienceRaw(db, site, w) {
 
 function realtime(db, site, nowSec) {
   const now = nowSec || Math.floor(Date.now() / 1000);
+  
   const online = db.prepare(`SELECT s.id, s.vid, s.exit_path, s.entry_path, s.pv, s.dur,
-      s.src_name, s.device, s.os, s.browser, s.geo_city, s.is_new, s.start_ts, s.end_ts
+      s.src_name, s.device, s.os, s.browser, s.geo_city, s.is_new, s.start_ts, s.end_ts, s.host
     FROM sessions s WHERE s.site_id=? AND s.end_ts>? ORDER BY s.end_ts DESC LIMIT 100`)
     .all(site.id, now - 300);
 
@@ -655,7 +638,7 @@ function realtime(db, site, nowSec) {
     onlineCount: online.length,
     online: online.map(o => ({
       sid: o.vid, sessionId: o.id,
-      current: o.exit_path, entry: o.entry_path,
+      current: o.exit_path, entry: o.entry_path, host: o.host || '',
       pv: o.pv, dur: o.end_ts - o.start_ts,
       idleSec: now - o.end_ts,
       src: o.src_name, device: o.device, os: o.os, browser: o.browser,
@@ -682,7 +665,9 @@ function realtimeBoard(db, site, minutes, nowSec) {
   const devices = list(`SELECT COALESCE(NULLIF(device,''),'未知') k, COUNT(DISTINCT vid) n ${base}
     GROUP BY 1 ORDER BY n DESC`, arg);
 
-  const entries = list(`SELECT entry_path k, COUNT(*) n ${base} GROUP BY 1 ORDER BY n DESC LIMIT 10`, arg);
+  
+  const entries = list(`SELECT entry_path k, COALESCE(host,'') host, COUNT(*) n ${base}
+    GROUP BY 1,2 ORDER BY n DESC LIMIT 10`, arg);
 
   const sources = list(`SELECT COALESCE(NULLIF(src_name,''),'直接访问') k, src_category c,
       COUNT(DISTINCT vid) n ${base} GROUP BY 1,2 ORDER BY n DESC LIMIT 10`, arg);
@@ -698,31 +683,25 @@ function realtimeBoard(db, site, minutes, nowSec) {
     const tables = T.monthsInRange(db, from, now + 60, site.tz_offset | 0);
     const sub = T.unionOf(tables);
     if (sub) {
-      pages = db.prepare(`SELECT v.path k, COUNT(*) views, COUNT(DISTINCT v.vid) vids, MAX(v.title) title
+      
+      pages = db.prepare(`SELECT v.path k, COALESCE(v.host,'') host, COUNT(*) views,
+          COUNT(DISTINCT v.vid) vids, MAX(v.title) title
         FROM ${sub} v WHERE v.event='pv' AND v.site_id=? AND v.ts>=? AND v.src_category NOT LIKE 'bot%'
-        GROUP BY 1 ORDER BY views DESC LIMIT 10`).all(site.id, from);
+        GROUP BY 1,2 ORDER BY views DESC LIMIT 10`).all(site.id, from);
     }
   } catch (e) { pages = []; }
 
   return { minutes: mins, active: active.n || 0, sessions: active.sessions || 0, devices, entries, sources, browsers, cities, pages };
 }
 
-/* 频道分布（2026-12-03）：laolv.org 七频道共用同一个 site_id，
-   靠 host 分出每个域名自己的 PV / UV / 会话。
-   ★ 必须和其他指标同口径：只算 event='pv' 且排除 bot ——
-     否则频道之和会大于总 PV，"分部加起来比总体还多"是没人会信的报表。
-   ★ 直接查明细而不是读 agg_day：agg 的 host 维度只累加 PV，
-     UV/会话在 dim='all' 里才有，按 host 拆不出来。
-     实测 12 月全月扫一次 7ms，可以承受。 */
+
 function channelSplit(db, site, w) {
   const { from, to } = w;
   const tables = T.monthsInRange(db, from, to, w.tz);
   const sub = T.unionOf(tables);
   if (!sub) return { rows: [], total: 0, multi: false };
 
-  /* ★ 不丢弃 host 为空的 PV（2026-12-03）：实测这类约占 PV 的 0.7%，
-     来源是老版本采集或上报里没带页面 URL。丢掉它们会让「各频道之和 < 总 PV」，
-     报表一对账就不可信。单独列成「(未上报域名)」，不猜它是哪个频道。 */
+  
   const rows = db.prepare(`SELECT CASE WHEN host IS NULL OR host='' THEN '(未上报域名)' ELSE host END AS key,
       COUNT(*) pv,
       COUNT(DISTINCT vid) uv,
@@ -733,7 +712,7 @@ function channelSplit(db, site, w) {
     GROUP BY 1 ORDER BY pv DESC`).all(site.id, from, to);
 
   const total = rows.reduce((a, r) => a + r.pv, 0);
-  /* 只有 1 个域名就不必单列一张表 —— 单站用户看到"频道分布"只有一行会困惑 */
+  
   return { rows, total, multi: rows.length > 1 };
 }
 
@@ -744,16 +723,9 @@ function bots(db, site, w) {
     WHERE site_id=? AND dim='bot' AND day>=? AND day<=? GROUP BY 1 ORDER BY hits DESC LIMIT 200`)
     .all(site.id, d1, d2);
 
-  /* ★ 五类，不是三类（2026-12-03）：老吕要「AI 访问单独统计」，只分「AI 爬虫」太粗。
-     AI 训练型（GPTBot/Bytespider）抓走就没了，永远不带来一个访客；
-     AI 引用型（OAI-SearchBot/PerplexityBot）是为了在回答里引用你 —— **这才是要盯的**。
-     再加一类「伪造」：冒名顶替的（UA 恰好等于引擎名），量最大、最会污染报表。
-     kind 从 sources.json 读，不在代码里写死名单。 */
-  /* ★ 名单只从 sources.json 读，**不在代码里再抄一份**
-     （2026-12-03 踩）：原来这里写了一条引擎正则 `/googlebot|baiduspider|...|sogou/`，
-     漏了 yisou —— 真神马蜘蛛于是被归到「其他爬虫」。
-     同一个名单在两处写死必然不一致，这是老坑。 */
-  const kindOf = {};       // AI 爬虫 → training / search
+  
+  
+  const kindOf = {};       
   const searchBotNames = new Set();
   try {
     const S = require('./sources.json');
@@ -766,9 +738,9 @@ function bots(db, site, w) {
     const name = fake ? String(r.name).slice(5) : r.name;
     let cls;
     if (fake) cls = '伪造蜘蛛';
-    else if (name === 'masked') cls = '伪装流量';               // bot_masked：冒充真人的刷量
-    else if (kindOf[name] === 'search') cls = 'AI 引用爬虫';   // 会带来真实访问
-    else if (kindOf[name]) cls = 'AI 训练爬虫';                // 抓走训练，不回访
+    else if (name === 'masked') cls = '伪装流量';               
+    else if (kindOf[name] === 'search') cls = 'AI 引用爬虫';   
+    else if (kindOf[name]) cls = 'AI 训练爬虫';                
     else if (searchBotNames.has(name)) cls = '搜索引擎蜘蛛';
     else cls = '其他爬虫';
     return { name: name === 'masked' ? '伪装真人流量' : name, hits: r.hits, cls, fake };
@@ -785,7 +757,7 @@ function bots(db, site, w) {
   };
   return {
     total: list.reduce((a, r) => a + r.hits, 0),
-    /* realTotal 是「真蜘蛛」的量：伪造的、伪装成真人的都不算 —— 它们不是爬虫 */
+    
     realTotal: list.filter(r => !r.fake && r.cls !== '伪装流量').reduce((a, r) => a + r.hits, 0),
     fakeTotal: sum('伪造蜘蛛'),
     maskedTotal: sum('伪装流量'),
@@ -805,7 +777,7 @@ function aiVsSearch(db, site, w) {
       e[r.key] = r.pv;
       map.set(r.day, e);
     }
-  } catch (e) { /* 空库时给空序列 */ }
+  } catch (e) {  }
 
   const days = [];
   const cur = new Date(d1 + 'T00:00:00Z');
@@ -871,30 +843,13 @@ function visits(db, site, w, q = {}) {
   }
   if (q.term) { where.push('src_term LIKE ?'); args.push('%' + String(q.term).slice(0, 60) + '%'); }
   if (q.nospam !== '0') where.push("src_category<>'spam'");
-  /* 按入口域名筛（2026-12-10 老吕：「分 www 和不带 www，要区分开」）。
-     ★ 精确匹配，不做 www 归并 —— 归并正是老吕要取消的那个行为。
-     ★ 用 = 不用 LIKE：host 是规范化后的小写域名，用户从下拉里选，不会有通配。 */
+  
   if (q.host) { where.push('host=?'); args.push(String(q.host).slice(0, 100)); }
 
   const limit = Math.max(1, Math.min(200, parseInt(q.limit, 10) || 50));
   const offset = Math.max(0, parseInt(q.offset, 10) || 0);
 
-  /* 翻页用**游标**（keyset），不用 OFFSET。
-   *
-   * OFFSET 的代价是线性的：SQLite 要把前 offset 行读出来再丢掉。
-   * 一页 50 条、翻到第 2000 页就是先读 10 万行 —— 而这一页只需要 50 行。
-   * 会话表按天涨，这条迟早会变成后台最慢的一页（实测 OFFSET 100000 要 9.6ms，
-   * 单看不吓人，但 node:sqlite 是**同步**的，这 9.6ms 整站都在等）。
-   *
-   * 游标就是"上一页最后一条是谁"，下一句从它后面接着取：
-   *   WHERE (start_ts < ? OR (start_ts = ? AND id < ?))
-   * 走 idx_ses_site_start 直接定位，翻到第几页都是 1 行索引seek + 50 行读。
-   *
-   * ★ 为什么要带 id：同一秒可能有多个会话（start_ts 相同），
-   *   只比 start_ts 会漏行或重行。id 只是用来稳定排序，不做范围条件。
-   *
-   * ★ offset 仍然保留：老书签（?offset=200）和直接拼 URL 的场景还要能用。
-   *   两者同时出现时游标优先。 */
+  
   const cursor = String(q.cursor || '').trim();
   let curTs = 0, curId = '';
   if (cursor) {
@@ -954,10 +909,7 @@ function visits(db, site, w, q = {}) {
     }
   }
 
-  /* 该站出现过的入口域名，给「访问明细」的域名下拉用（2026-12-10）。
-     ★ 故意**不带**时间窗：用户切到"今天"时，也得能选到只有上个月出现过的域名，
-       否则下拉会莫名其妙地少一项，"分不出来"的毛病换个形式回来。
-     ★ 走 idx_ses_site_start 的 site_id 前缀，39k 行小表，成本可忽略。 */
+  
   let hosts = [];
   try {
     hosts = db.prepare(`SELECT host, COUNT(*) n FROM sessions
@@ -1013,7 +965,7 @@ function pageSnapshot(db, site, pagePath) {
     const meta = ev.find(e => e && e.type === 4);
     const snap = ev.find(e => e && e.type === 2);
     if (!meta || !snap) continue;
-    if (!snapshotRenderable(snap, { needBodyContent: true })) continue;   // 残缺/空白快照跳过，找下一条
+    if (!snapshotRenderable(snap, { needBodyContent: true })) continue;   
 
     return {
       events: [meta, snap],
@@ -1235,7 +1187,7 @@ function monthReport(db, site, nowSec, months = 24) {
   const ipMap = new Map();
   for (const tbl of T.existingTables(db)) {
     const ym = tbl.slice(7);
-    if (!keys.includes(ym)) continue;          // 只要当前窗口内的月份
+    if (!keys.includes(ym)) continue;          
     try {
       const r = db.prepare(`SELECT COUNT(DISTINCT ip_hash) n FROM ${tbl}
         WHERE site_id=? AND event='pv' AND ip_hash IS NOT NULL AND ip_hash<>''`).get(site.id);

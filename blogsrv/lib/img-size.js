@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 
-const cache = new Map();   // file → { mtimeMs, size, w, h }
+const cache = new Map();   
 
 function pngSize(b) {
   if (b.length < 24) return null;

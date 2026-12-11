@@ -71,24 +71,13 @@ function matchAiByUtm(src) {
   return matchEntry(u, S.ai);
 }
 
-/* ── 伪造爬虫判定（2026-12-03）──────────────────────────────────────────
- * 起因：51puer 近 7 天 296,509 PV 里 293,262 是 bot_search，其中 294,023 次 UA 就是
- *      纯字符串 `YisouSpider`，来自 4,273 个中国移动家宽 IP（124.239.12 / 106.8.136-139 …）。
- *      真神马蜘蛛从 IDC 出口、UA 带完整 Mozilla 头 + 版本号 + 说明链接、受站长平台配额约束。
- *      「纯 UA + 移动家宽 + 每天 4 万次」只能是伪造。
- *
- * ★ 只放硬判据，宁可漏判不可误伤：
- *   ① UA 去掉空白后**恰好等于引擎名** —— 真蜘蛛从不这样写自己
- *   ② UA 短于 25 字且不含 Mozilla —— 真蜘蛛 UA 至少带版本号或说明链接
- *   IP 段、频率只作辅助线索，**不进分类**：IP 库会误判家宽为 IDC，拿它判死会伤到真人。
- */
+
 function isFakeBot(ua, engineName) {
   const s = String(ua || '').trim();
   if (!s) return false;
   const F = S.fakeBot || {};
   if (F.uaEqualsName !== false && engineName) {
-    /* ★ 引擎名常常带括注（`YisouSpider(神马)`），要先把括号部分去掉再比 ——
-       否则 "YisouSpider" 与 "yisouspider(神马)" 永远不等，这条判据形同虚设。 */
+    
     const norm = s.replace(/\s+/g, '').toLowerCase();
     const base = String(engineName).replace(/\([^)]*\)/g, '').replace(/\s+/g, '').toLowerCase();
     if (norm === base) return true;
@@ -101,7 +90,7 @@ function isFakeBot(ua, engineName) {
 function classify({ ref, ua, siteDomain, utmSource, utmMedium }) {
   const uaStr = ua || '';
 
-  /* ★ AI 爬虫先判伪：AI 类是流量最大、最容易被冒名的一类 */
+  
   for (const b of S.aiBots) {
     if (b.ua.some(k => uaStr.includes(k))) {
       return isFakeBot(uaStr, b.name)
@@ -116,10 +105,7 @@ function classify({ ref, ua, siteDomain, utmSource, utmMedium }) {
         : { category: 'bot_search', name: b.name, term: '', kind: 'search' };
     }
   }
-  /* ★ otherBots 不判伪造（2026-12-03 测试抓到）：这一类是 python-requests / curl /
-     Go-http-client / okhttp 这种**公开自报家门**的工具，它们没有冒充任何人 ——
-     `python-requests/2.31.0` 本来就短、也不带 Mozilla，按长度判会全部误伤成「伪造」。
-     「伪造」的定义是**冒充别人的身份**，所以只对 searchBots / aiBots 判。 */
+  
   for (const b of S.otherBots) {
     if (b.ua.some(k => uaStr.includes(k))) return { category: 'bot', name: b.name, term: '', kind: 'other' };
   }

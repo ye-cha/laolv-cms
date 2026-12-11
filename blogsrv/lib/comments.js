@@ -7,7 +7,7 @@ const { t } = require('./i18n');
 const { esc } = require('./md');
 const UA = require('./ua');
 const UD = require('./user-db');
-const TIME = require('./time');        // 库里 UTC → 显示北京时间（唯一真源）
+const TIME = require('./time');        
 
 const DB_FILE = process.env.CONTENT_DB || path.join(__dirname, '..', 'data', 'content.db');
 const MAX_BODY = 5000;
@@ -52,10 +52,10 @@ function markMod(me) {
     if (has) d.prepare("UPDATE options SET value=?, updated_at=? WHERE name='comments.mods'").run(val, now);
     else d.prepare("INSERT INTO options (name,value,autoload,updated_at) VALUES ('comments.mods',?,1,?)").run(val, now);
     D.reload();
-  } catch (e) { /* 打不上徽章不该影响发言 */ }
+  } catch (e) {  }
 }
 
-const hits = new Map();          // ip → [ts, ts, ...]
+const hits = new Map();          
 const RL_MIN = 3, RL_HOUR = 10;
 
 function rateOk(ip) {
@@ -65,7 +65,7 @@ function rateOk(ip) {
   if (lastMin >= RL_MIN || arr.length >= RL_HOUR) { hits.set(ip, arr); return false; }
   arr.push(now);
   hits.set(ip, arr);
-  if (hits.size > 5000) {            // 防内存涨：只留最近一小时的活跃 IP
+  if (hits.size > 5000) {            
     for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > 3600 * 1000) hits.delete(k);
   }
   return true;
@@ -144,7 +144,7 @@ function submit(f, env) {
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
       ).run(Number(f.content_id) || 0, null, null, 'bot', '', '', ip, ua,
         'spam honeypot', null, 'normal', null, null, null, 'spam', nowStr(), nowStr());
-    } catch (e) { /* 记 spam 失败也不该影响访客 */ }
+    } catch (e) {  }
     return { ok: true, flash: 'mod' };
   }
 
@@ -213,7 +213,7 @@ function submit(f, env) {
   if (status !== 'spam') {
     try { notifyAbout({ id: newId, cid, parentId, body, authorId: (me && me.id) || 0, name }); }
     catch (e) { console.error('[comments] notify', e && e.message); }
-    if (status === 'approved') { try { markMod(me); } catch (e) { /* 忽略 */ } }
+    if (status === 'approved') { try { markMod(me); } catch (e) {  } }
   }
 
   return { ok: true, flash: status === 'approved' ? 'ok' : 'mod' };
@@ -228,10 +228,10 @@ function notifyAbout(o) {
     try {
       const p = D.open().prepare('SELECT author_id, author_name FROM comments WHERE id=?').get(Number(o.parentId));
       const target = p && Number(p.author_id);
-      if (target && target !== me) {       // 自己回复自己不发
+      if (target && target !== me) {       
         UD.notify(target, 'reply', { commentId: o.id, contentId: cid, body });
       }
-    } catch (e) { /* 查不到就不发 */ }
+    } catch (e) {  }
   }
 
   const seen = new Set();
@@ -251,7 +251,7 @@ function notifyAbout(o) {
 
 const FLASH_KEY = {
   ok: 'uc.cm_ok', mod: 'uc.cm_mod', fast: 'uc.cm_fast', name: 'uc.name_req',
-  bad: 'uc.cm_fast',   // 内容为空等硬错误：不新造文案，退回"稍后再试"那一档
+  bad: 'uc.cm_fast',   
 };
 
 function cmDate(s) {
@@ -390,10 +390,7 @@ function section(o) {
     return `<nav class="pager cm-pager">${out.join('')}</nav>`;
   })() : '';
 
-  /* 昵称与邮箱并排（2026-11-27）。
-     ★ 原来两个字段是**同级散落的 input**，没有共同的父元素 → 只能上下堆。
-       老站/laolv 都是「昵称 | 邮箱」两栏一行，这里补一个 .cm-row 包住它们。
-       ★ 只在未登录时出现（登录后这两项由账号带出，不显示）。 */
+  
   const nameField = loggedIn ? '' : `<input type="text" name="author_name" class="cm-input cm-nick" required
       maxlength="40" placeholder="${esc(t(lang, 'cm.guest_nick'))}" autocomplete="nickname">`;
   const emailField = loggedIn ? '' : `<input type="email" name="author_email" class="cm-input cm-mail"
@@ -462,8 +459,8 @@ function section(o) {
 
 <script>
 (function () {
-  // 点「回复」把父评论 id 塞进表单，并提示正在回复谁。
-  // 用事件委托而不是给每个按钮绑：评论是服务端渲染的，条数不定。
+  
+  
   var parent = document.getElementById('cmParent');
   var quote = document.getElementById('cmQuote');
   var box = document.getElementById('cmReplying');
@@ -492,14 +489,14 @@ function section(o) {
     }
   });
 
-  // 赞同/反对：有 JS 就原地改数字，不整页刷新。
-  // 失败就放行原生提交（表单本来就指向同一个 action），降级路径永远是通的。
-  //
-  // ★ 为什么要自己记 lastVoteBtn：
-  //   FormData 不含 submit 按钮本身，得靠 e.submitter 补上 name=v 的值。
-  //   但 e.submitter 在"代码触发的点击"（btn.click()）里是 null，
-  //   于是 v 丢失、服务端按撤票处理 —— 表现成"点了没反应"。
-  //   这里在 click 阶段先记下按钮，submit 时兜底，两条路径都不会丢票。
+  
+  
+  
+  
+  
+  
+  
+  
   var lastVoteBtn = null;
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('.cm-vote button');
@@ -512,10 +509,10 @@ function section(o) {
     if (!window.fetch) return;
     e.preventDefault();
     var btn = e.submitter || lastVoteBtn || f.querySelector('button[name="v"]');
-    // ★ 必须发 urlencoded，不能直接丢 FormData：
-    //   FormData 走的是 multipart/form-data，而服务端 readForm() 只解析 urlencoded
-    //   （全站表单都是 urlencoded，没必要为一个接口引入 multipart 解析器）。
-    //   发错编码时服务端读到空对象 → v 丢失 → 400 bad vote，表现成"点了没反应"。
+    
+    
+    
+    
     var data = new URLSearchParams(new FormData(f));
     if (btn && btn.name) data.set(btn.name, btn.value);
     fetch(f.action, {
@@ -526,7 +523,7 @@ function section(o) {
       var up = f.querySelector('.cm-up'), dn = f.querySelector('.cm-down');
       if (up) { up.querySelector('i').textContent = j.up; up.classList.toggle('on', j.mine === 1); }
       if (dn) { dn.querySelector('i').textContent = j.down; dn.classList.toggle('on', j.mine === -1); }
-    }).catch(function () { /* 网络抖动就静默，不弹窗骚扰 */ });
+    }).catch(function () {  });
   });
 })();
 </script>`;

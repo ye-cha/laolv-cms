@@ -2,7 +2,7 @@
 
 const DICT = {
   zh: {
-    'bbs.site': '老吕论坛',
+    'bbs.site': '论坛',
     'bbs.tagline': '程序讨论社区',
     'bbs.search_ph': '搜索主题、作者',
     'bbs.home': '首页',
@@ -69,7 +69,7 @@ const DICT = {
     'bbs.fav_none_hint': '在主题页点「收藏」，之后在这里就能找到它。',
     'bbs.fav_removed': '已取消收藏',
     'bbs.must_login_fav': '登录后才能收藏',
-    'bbs.welcome': '欢迎来到老吕论坛',
+    'bbs.welcome': '欢迎来到论坛',
     'bbs.welcome_sub': '登录后可以发帖、评论和收藏',
     'bbs.hot': '每日热榜',
     'bbs.hot_24h': '24小时',
@@ -155,9 +155,19 @@ const DICT = {
     'bbs.user_joined': '加入于',
     'bbs.user_no_topics': '还没发过主题',
     'bbs.user_no_replies': '还没回过帖',
+    
+    'bbs.points': '积分',
+    'bbs.points_n': '{n} 分',
+    'bbs.points_level': '等级',
+    'bbs.points_next': '再得 {n} 分升到 {name}',
+    'bbs.points_max': '已经是最高等级',
+    'bbs.points_how': '这些分怎么来的',
+    'bbs.points_badges': '徽章',
+    'bbs.points_none': '还没有徽章。发主题、回帖、被人点「有用」，都会有。',
+    'bbs.points_unit': '{count} 次 × {unit} 分',
   },
   en: {
-    'bbs.site': 'Laolv Forum',
+    'bbs.site': 'Forum',
     'bbs.tagline': 'A community for builders',
     'bbs.search_ph': 'Search topics, authors',
     'bbs.home': 'Home',
@@ -224,7 +234,7 @@ const DICT = {
     'bbs.fav_none_hint': 'Hit “Bookmark” on a topic and it will show up here.',
     'bbs.fav_removed': 'Bookmark removed',
     'bbs.must_login_fav': 'Log in to bookmark',
-    'bbs.welcome': 'Welcome to Laolv Forum',
+    'bbs.welcome': 'Welcome to the forum',
     'bbs.welcome_sub': 'Log in to post and comment',
     'bbs.hot': 'Daily hot',
     'bbs.hot_24h': '24h',
@@ -310,21 +320,21 @@ const DICT = {
     'bbs.user_joined': 'Joined',
     'bbs.user_no_topics': 'No topics yet',
     'bbs.user_no_replies': 'No replies yet',
+    'bbs.points': 'Points',
+    'bbs.points_n': '{n} pts',
+    'bbs.points_level': 'Level',
+    'bbs.points_next': '{n} more pts to reach {name}',
+    'bbs.points_max': 'Top level reached',
+    'bbs.points_how': 'Where these points come from',
+    'bbs.points_badges': 'Badges',
+    'bbs.points_none': 'No badges yet. Post, reply, or get marked helpful.',
+    'bbs.points_unit': '{count} × {unit} pts',
   },
 };
 
 const LANGS = ['zh', 'en'];
 
-/**
- * ★ 站点名/标语允许用环境变量覆盖（2026-11-30）
- * ---------------------------------------------------------------------------
- * 同一份 bbssrv 代码跑多个站：bbs.laolv.org 是"老吕论坛"，
- * kangri.org 的论坛必须是"抗战记忆"。写死在 DICT 里就得为了改名复制一份代码 ——
- * 那正好违背"模块只维护一份"的初衷。
- *
- *   BBS_SITE_NAME     站点名（默认取 DICT 的 bbs.site）
- *   BBS_SITE_TAGLINE  标语（默认取 bbs.tagline）
- */
+
 const OVERRIDE = {
   'bbs.site': String(process.env.BBS_SITE_NAME || '').trim(),
   'bbs.tagline': String(process.env.BBS_SITE_TAGLINE || '').trim(),

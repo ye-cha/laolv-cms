@@ -1,0 +1,14 @@
+{
+  "key": "toolbox",
+  "name": "运维工具箱",
+  "desc": "本站体检：库有多大、备份多新、磁盘还剩多少，以及维护入口。默认关，装上才出现。",
+  "version": "1.0.0",
+  "placement": {
+    "default": "admin:dashboard",
+    "allowed": ["admin:dashboard"],
+    "slot": "card",
+    "weight": 80
+  },
+  "enabledByDefault": false,
+  "settings": []
+}

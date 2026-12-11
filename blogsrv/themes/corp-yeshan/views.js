@@ -1,17 +1,9 @@
 'use strict';
-/* ============================================================================
-   企业站主题 · 夜山（corp-yeshan）
-   ----------------------------------------------------------------------------
-   定位：深色影像。少量文字、大图、金字。适合高端线 / 限量款 / 品牌形象站。
-   ★ 代价要写在明处：这一版能承载的文字最少，正文页会把长文交给单栏段落，
-     但产品参数、资质这类"要查"的信息不如另外两版好扫。
-   ★ 独立性：类名 ys- 前缀，不 require corp-views。
-   ========================================================================== */
+
 
 function head(ctx, A) {
   const p = A.R.prefix(ctx.lang);
-  /* 导航（2026-12-03 · B4）：库里配过就接管，没配过保留夜山原样。
-     ★ 不能写成 ${A.navList(p) || `…`} —— 模板字符串里嵌反引号会语法错。 */
+  
   const _navDefault = `<a href="${p}/product/">${A.esc(A.label('product', '茶品'))}</a>
       <a href="${p}/case/">${A.esc(A.labelOf('case'))}</a>
       <a href="${p}/doc/${A.esc(A.o('doc_health', 'health-tea'))}.html">健康茶</a>
@@ -60,9 +52,7 @@ function home(ctx, A) {
   const on = new Set(A.blocks().filter(b => b.on).map(b => b.k));
   const prods = A.items('product', { per: 6 }).rows;
   const bases = A.items('case', { per: 6 }).rows;
-  /* ★ 默认图必须去掉（2026-12-07 老吕第 3 条）：原来兜底指向后月官网的场景图，
-     客户没传图时首屏就是后月的茶山 —— 而且换库之后这个文件根本不存在，
-     结果是"一张和后月有关的破图"。空 = 走 CSS 背景，不加载别人的照片。 */
+  
   const heroImg = A.o('hero_img', '');
 
   const hero = `<section class="ys-hero"${heroImg ? ` style="--ys-hero:url('${A.esc(heroImg)}')"` : ''}>
@@ -106,7 +96,7 @@ function home(ctx, A) {
 </section>` : '';
 
   const nums = (() => {
-    /* ★ 走 A.stats()：后台给客户填的是「数字 | 说明」纯文本 */
+    
     const s = A.stats([
       { n: '2015', t: '第一款众筹古树普洱' }, { n: '15', t: '款众筹茶' },
       { n: '4', t: '大茶类' }, { n: '50+', t: '众筹股东' }]);

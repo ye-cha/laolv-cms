@@ -1,34 +1,20 @@
 'use strict';
-/* ============================================================================
-   企业站主题 · 素笺（corp-sujian）
-   ----------------------------------------------------------------------------
-   定位：杂志式单栏。适合"品牌故事讲得比产品多"的企业 —— 后月的健康茶理念、
-   守采、做熟做透，都属于必须先读一段话才看得懂的东西，卡片墙反而把它们压扁。
 
-   ★ 独立性（老吕：「都要独立，不要互相影响」）：
-     · 类名一律 `sj-` 前缀，与森林茶的 `c-` 没有一条规则相交；
-     · 本文件整函数实现六个页面，不调用 def* 的实现，也不 require corp-views；
-     · 只用 A 传进来的公共能力（取数、拼链接、渲染 markdown）。
-   ========================================================================== */
 
 const F = {
   num: n => String(n).padStart(2, '0'),
 };
 
-/* 页头：一条细线，品牌在左、导航在右，字号压到 14 —— 杂志的页眉不该抢标题 */
+
 function head(ctx, A) {
   const p = A.R.prefix(ctx.lang);
-  /* ★ 默认不再指向后月的文章（2026-12-07 老吕第 3 条）：
-     原来 doc_health 兜底 'health-tea'、doc_about 兜底 'about' ——
-     那两个 slug 是后月自己写的文章，客户站上根本没有 → 导航点了是 404。
-     现在没配就不出这个链接（下面每条都判空）。 */
+  
   const doc = (k, d) => String(A.o('doc_' + k, d || '') || '');
   const docA = (k, label) => {
     const sl = doc(k);
     return sl ? '<a href="' + p + '/doc/' + A.esc(sl) + '.html">' + A.esc(label) + '</a>' : '';
   };
-  /* 导航（2026-12-03 · B4）：客户在后台配过导航就接管，没配过保留素笺原样五項。
-     ★ 不能写成 ${A.navList(p) || `…`} —— 模板字符串里嵌反引号会直接语法错。 */
+  
   const _navDefault = `<a href="${p}/product/">${A.esc(A.label('product', '茶品'))}</a>
       <a href="${p}/case/">${A.esc(A.labelOf('case'))}</a>
       ${docA('health', A.label('doc_health_l', '健康茶'))}
@@ -46,7 +32,7 @@ function head(ctx, A) {
 </header>`;
 }
 
-/* 页脚：三行以内，不铺四栏链接。杂志的封底只有刊号与地址。 */
+
 function foot(ctx, A) {
   const p = A.R.prefix(ctx.lang);
   return `<footer class="sj-ft">
@@ -61,7 +47,7 @@ function foot(ctx, A) {
 </footer>`;
 }
 
-/* 一条横向的茶品行：图 38% / 文 62%，行与行之间只用留白分隔 */
+
 function row(ctx, A, it, i) {
   const href = A.detailPath(ctx.lang, 'product', it.slug);
   const specs = (it.specs || []).slice(0, 3).map(s => A.esc(s.v || s.k)).join(' · ');
@@ -88,7 +74,6 @@ function home(ctx, A) {
   const hero = `<section class="sj-hero">
   <div class="sj-wrap">
     ${(() => {
-      /* 三段都可空，全空不出（原来默认是后月的产地与年份） */
       const p3 = [A.o('hero_tag_l', ''), A.o('hero_tag_b', ''), A.o('hero_tag_r', '')].filter(Boolean);
       return p3.length ? '<p class="sj-eyebrow">' + p3.map(A.esc).join('　·　') + '</p>' : '';
     })()}
@@ -100,7 +85,7 @@ function home(ctx, A) {
   </div>
 </section>`;
 
-  /* 题记：一段引文放在首屏之后，给整页定调。内容取自品牌原文，不是文案模板。 */
+  
   const quote = `<section class="sj-quote">
   <div class="sj-wrap">
     <blockquote>
@@ -134,14 +119,11 @@ function home(ctx, A) {
   </div>
 </section>` : '';
 
-  /* 三条理念：纯文字，无卡片、无图标 —— 这一版的主角是句子 */
+  
   const three = (on.has('advantage') || on.has('craft')) ? `<section class="sj-sec sj-sec-line">
   <div class="sj-wrap">
     <div class="sj-three">
       ${(() => {
-        /* ★ 这三条原来是后月的品牌主张写死在模板里（生态是唯一的好茶标准 /
-           做熟做透 / 守采），连标题都是死字 —— 客户换不掉，还挂着别人的观点。
-           现在标题走 corp.adv_N_t、正文走 corp.adv_N，一条都没有就整块不出。 */
         const rows = [1, 2, 3].map(n => ({
           t: A.o('adv_' + n + '_t', ''),
           d: A.o('adv_' + n, ''),
@@ -251,12 +233,7 @@ function singlePage(ctx, A) {
   const pic = it.cover ? `<figure class="sj-d-fig"><img src="${A.esc(it.cover)}" alt="${A.esc(it.title)}"></figure>` : '';
 
   const body = type === 'doc'
-    /* ★ 容器满宽，正文限行宽（2026-12-02 宽度一致性）
-       原来这里是 `sj-wrap sj-wrap-narrow`（680px 居中容器），
-       结果联系页/专页的内容区左边线是 397，而其他四主题是 37 —— 差 360px，
-       从列表页切到专页时整块内容横向跳。
-       ⇒ 容器一律 `sj-wrap`（= --wrap/-pad，五个主题同一档），
-         正文的可读宽度交给 .sj-doc-txt 的 max-width（38em），那是排版，不是容器。 */
+    
     ? `<section class="sj-doc"><div class="sj-wrap"><div class="sj-doc-txt">${A.md(it.content || '')}</div></div></section>`
     : `<section class="sj-d-b"><div class="sj-wrap sj-wrap-mid">${specs}
         <div class="sj-d-txt">${A.md(it.content || '')}</div>

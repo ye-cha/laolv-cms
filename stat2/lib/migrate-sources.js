@@ -14,7 +14,7 @@ function run(db) {
       WHERE src_name<>'' AND src_category IN ('search','ai','social','spam')`).all();
     const up = db.prepare('UPDATE sessions SET src_name=? WHERE src_name=? AND src_category=?');
     for (const p of pairs) {
-      if (!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(p.src_name)) continue;   // 已经是名字了
+      if (!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(p.src_name)) continue;   
       const r = A.classify({ ref: 'https://' + p.src_name + '/', ua: '', siteDomain: '' });
       if (r.name && r.name !== p.src_name) renamed += up.run(r.name, p.src_name, p.src_category).changes;
     }
@@ -25,7 +25,7 @@ function run(db) {
   const pairs = db.prepare(`SELECT src_name, src_category, COUNT(*) n FROM sessions
     WHERE src_name<>'' GROUP BY 1,2`).all();
 
-  const moves = [];   // { name, oldCat, newCat, newName }
+  const moves = [];   
   for (const p of pairs) {
     if (!looksHost(p.src_name)) continue;
     const r = A.classify({ ref: 'https://' + p.src_name + '/', ua: '', siteDomain: '' });

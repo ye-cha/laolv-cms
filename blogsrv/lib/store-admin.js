@@ -1,23 +1,5 @@
 'use strict';
-/* ============================================================================
-   茶客 · 门店后台（茶馆 / 茶楼 / 茶会所）（2026-12-07）
-   ----------------------------------------------------------------------------
-   六个页签，照着门店一天的动线排，不按"数据库表"排：
 
-     概览（台位看板）→ 预约 → 台单 → 台位 → 茶单 → 会员 → 日报
-
-   ★ 为什么"概览"是台位看板而不是数字大屏：
-     茶楼前台早上八点开门，第一件要做的事是"看哪张台空着"，
-     不是"看上个月卖了多少"。统计放最后一页（日报），
-     **开门第一个屏幕必须是能直接干活的东西**。
-
-   ★ 门店没有"删除"这个概念，只有"作废"：删掉一张台单等于钱不见了。
-     所以台单只能 void（撤销），不能 DELETE；茶单可以删（明细存了快照）。
-
-   ★ 所有写操作走 `/admin/shop/do`，一个端点 + op 分发 ——
-     六个页面各写一个 POST 端点，权限校验与 sameOrigin 就有六处，
-     迟早漏一处（那种漏是**静默**的）。
-   ========================================================================== */
 
 const S = require('./store');
 const { esc } = require('./md');
@@ -27,7 +9,7 @@ const money = (f) => '<b>' + yuan(f) + '</b> <span class="amuted" style="font-we
 
 const PAY_NAME = { cash: '现金', wx: '微信', alipay: '支付宝', stored: '储值卡', free: '免单' };
 
-/* 状态 → 中文 + atag 样式名 */
+
 const BK_ST = {
   booked: ['已约', 'pick'],
   seated: ['在店', 'publish'],
@@ -41,7 +23,7 @@ function fmtDate(d) {
   return s.length === 10 ? s.slice(5).replace('-', ' 月 ') + ' 日' : s;
 }
 
-/* ── 概览：台位看板 ─────────────────────────────────────────────────────── */
+
 function boardPage(ctx, date) {
   const dt = date || S.bjToday();
   const board = S.tableBoard(dt);
@@ -51,8 +33,7 @@ function boardPage(ctx, date) {
   const cards = board.map(t => {
     const od = t.order;
     const live = !!od;
-    /* 台位状态三档，**每档都写文字**，不只靠颜色 ——
-       色盲的服务员看到两块颜色差不多的卡片会开错台。 */
+    
     const st = live ? '在用' : (t.bookings.length ? '已预约' : '空闲');
     const stCls = live ? 'publish' : (t.bookings.length ? 'pick' : 'draft');
     const bk = t.bookings[0];
@@ -159,7 +140,7 @@ ${bks.length ? `<section class="acard">
   };
 }
 
-/* ── 台位 ───────────────────────────────────────────────────────────────── */
+
 function tablesPage(ctx) {
   const list = S.tables(false);
   const editId = Number(ctx.url.searchParams.get('edit') || 0);
@@ -250,7 +231,6 @@ function tablesPage(ctx) {
   };
 }
 
-/* ── 茶单 ───────────────────────────────────────────────────────────────── */
 function menusPage(ctx) {
   const list = S.menus(false);
   const editId = Number(ctx.url.searchParams.get('edit') || 0);
@@ -258,8 +238,6 @@ function menusPage(ctx) {
   const cats = [];
   list.forEach(m => { if (cats.indexOf(String(m.cat)) < 0) cats.push(String(m.cat)); });
 
-  /* 按分类分组显示：客人翻茶单是"先看分类再挑"，后台排成一张大平表
-     老板改价时要一行行找。 */
   const groups = cats.map(c => {
     const rows = list.filter(m => String(m.cat) === c).map(m => `<tr>
   <td><b>${esc(m.name)}</b>${m.desc ? `<div class="amuted" style="font-size:12px">${esc(m.desc)}</div>` : ''}</td>
@@ -332,7 +310,6 @@ function menusPage(ctx) {
   };
 }
 
-/* ── 预约 ───────────────────────────────────────────────────────────────── */
 function bookingsPage(ctx) {
   const dt = ctx.url.searchParams.get('date') || S.bjToday();
   const list = S.bookingsOf(dt);
@@ -424,12 +401,10 @@ function bookingsPage(ctx) {
   };
 }
 
-/* ── 台单（点单界面）─────────────────────────────────────────────────────── */
 function orderPage(ctx) {
   const id = Number(ctx.url.searchParams.get('id') || 0);
   const od = id ? S.orderById(id) : null;
   if (!od) {
-    /* 没指定就列开着的台单 */
     const open = S.tables(true).map(t => S.openOrderOf(t.id)).filter(Boolean);
     const rows = open.map(o => `<tr>
   <td class="anowrap"><b>${esc((S.tableById(o.table_id) || {}).name || '—')}</b></td>
@@ -481,8 +456,6 @@ ${open.length ? `<section class="acard"><div class="acard-b" style="padding:0;ov
 </tr>`;
   }).join('');
 
-  /* 茶单按钮：一个茶品一个 form，点一下就是加一泡。不用 JS ——
-     JS 被拦时整个点单功能就废了，那是门店最不能接受的事。 */
   const menuBlocks = cats.map(c => {
     const btns = ms.filter(m => String(m.cat) === c).map(m => `<form method="post" action="/admin/shop/do" style="margin:0">
   <input type="hidden" name="op" value="item_add"><input type="hidden" name="order" value="${Number(od.id)}">
@@ -558,9 +531,6 @@ ${isRoom ? `<section class="acard">
       ＝ 应收 <b style="font-size:17px">${yuan(od.total_fen)}</b> 元
     </p>
     ${(() => {
-      /* 最低消费进度（2026-12-07）：★ 一定要写"还差多少"，不能只写"没达到"。
-         前台在客人点单中途就要看到这句话，好提醒"再点一泡就到了"；
-         等到结账才告诉客人要补钱，那是吵架的起点。 */
       const tb = od.table_id ? S.tableById(Number(od.table_id)) : null;
       const mn = tb ? Math.round(Number(tb.min_fen) || 0) : 0;
       if (!mn) return '';
@@ -602,7 +572,6 @@ ${isRoom ? `<section class="acard">
   };
 }
 
-/* ── 会员 ───────────────────────────────────────────────────────────────── */
 function membersPage(ctx) {
   const kw = String(ctx.url.searchParams.get('q') || '');
   const list = S.members(kw);
@@ -623,8 +592,6 @@ function membersPage(ctx) {
     const k = String(w.kind);
     const label = k === 'recharge' ? '充值' : k === 'spend' ? '消费' : k === 'refund' ? '退卡' : '调整';
     const p = Number(w.principal_fen), g = Number(w.gift_fen);
-    /* 金额列：充值是 "+500 / +50"，消费是 "-300 / -0"。零值不显示，
-       否则一列全是 "+0" 看不出重点。 */
     const cell = (v) => (v ? (v > 0 ? '+' : '') + yuan(v) : '—');
     return `<tr>
   <td class="anowrap">${esc(String(w.created_at || '').slice(0, 16))}</td>
@@ -700,7 +667,6 @@ ${m ? `<section class="acard">
   };
 }
 
-/* ── 日报 ───────────────────────────────────────────────────────────────── */
 function reportPage(ctx) {
   const dt = ctx.url.searchParams.get('date') || S.bjToday();
   const r = S.dailyReport(dt);
@@ -719,8 +685,6 @@ function reportPage(ctx) {
   <td class="anowrap">${esc(PAY_NAME[String(o.pay_kind)] || o.pay_kind || '—')}</td>
 </tr>`).join('');
 
-  /* 月度柱状：纯 CSS 高度，不引图表库 —— 后台多引一个 300KB 的库
-     只为了画 30 根柱子，不值得。 */
   const bars = month.map(x => {
     const h = Math.max(2, Math.round(Number(x.total_fen) / maxV * 88));
     const day = String(x.date).slice(8);
@@ -779,7 +743,6 @@ ${month.length ? `<section class="acard">
   };
 }
 
-/* ── 路由 ───────────────────────────────────────────────────────────────── */
 const PAGES = {
   '': boardPage,
   tables: tablesPage,

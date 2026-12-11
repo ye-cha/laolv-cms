@@ -1,5 +1,5 @@
 'use strict';
-/* 插件 · 图集：一组图 + 说明。没有图/没有网址的数据行会被跳过，不留空框。 */
+
 const fs = require('fs'), path = require('path');
 const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const db = () => require('../../lib/admin-db').open();

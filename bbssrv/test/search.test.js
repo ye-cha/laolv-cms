@@ -1,16 +1,6 @@
 'use strict';
 
-/**
- * 搜索回归（P0-5，2026-11-25）
- *
- * 跑法：node test/search.test.js
- *
- * ★ 这一份守四件事，每件都是"不测就一定会错"的：
- *   ① 高亮**先转义后插标签** —— 顺序反了就是 XSS（`<img onerror>` 能进用户 profile）
- *   ② 片段以命中为中心 —— 截错位置时页面看着正常，只是"看不出为什么命中"
- *   ③ 可见性：删掉的、待审的搜不到 —— 删了还搜得到，用户会以为版主没删
- *   ④ 排序：标题命中排前面 —— 否则标题就叫这个名字的帖会掉到第 9 页
- */
+
 
 const os = require('os');
 const path = require('path');
@@ -30,7 +20,7 @@ function ok(name, cond, extra) {
 
 console.log('\n【1】拆词');
 ok('整串在前', JSON.stringify(S.terms('WAL 模式')) === JSON.stringify(['WAL 模式', 'WAL', '模式']), S.terms('WAL 模式'));
-/* 整串 + 分段：'SQLite sqlite' 会留下整串与 'SQLite' 两项（分段的 'sqlite' 与它大小写重复，被去掉） */
+
 ok('分段里大小写重复的被去掉', JSON.stringify(S.terms('SQLite sqlite')) === JSON.stringify(['SQLite sqlite', 'SQLite']), S.terms('SQLite sqlite'));
 ok('单字不拆出来（"的"会标满全页）', !S.terms('茶的用法').includes('茶'), S.terms('茶的用法'));
 ok('空查询得到空数组', S.terms('   ').length === 0);
@@ -40,8 +30,7 @@ const h1 = S.highlight('用 WAL 模式要加 busy_timeout', 'WAL');
 ok('命中被包成 mark', /<mark>WAL<\/mark>/.test(h1), h1);
 ok('不区分大小写', /<mark>wal<\/mark>/i.test(S.highlight('WAL', 'wal')));
 const h2 = S.highlight('<img src=x onerror=alert(1)> 里搜 img', 'img');
-/* ★ 不能断言 '&lt;img' 连续 —— 那个 img 会被高亮插进 <mark>，中间就断开了。
-   要断言的是"没有真的 <img 标签"，以及开头的 < 被转义了。 */
+
 ok('尖括号被转义（不是直接输出）', h2.startsWith('&lt;') && !/<img\s/.test(h2), h2);
 ok('onerror 也进不了标签（引号转了）', h2.includes('onerror=alert(1)&gt;'), h2);
 ok('转义后仍然高亮', /<mark>img<\/mark>/.test(h2), h2);
@@ -109,13 +98,12 @@ const rowBody = rows.find(r => r.id === tBody);
 ok('正文命中的行带出命中楼层（hit_body）', !!rowBody && /busy_timeout/.test(rowBody.hit_body || ''), rowBody && String(rowBody.hit_body).slice(0, 40));
 ok('正文命中的行自身标题不含该词（所以要靠片段解释）', !S.titleHit(rowBody.title, 'busy_timeout'));
 
-/* 楼层被删：只剩标题命中，不该再从正文漏出来 */
+
 db.prepare('UPDATE posts SET deleted_at=? WHERE topic_id=?').run(t0, tBody);
 const rows2 = S.query('busy_timeout');
 ok('命中楼层被删后，那条不再出现（可见性要筛两层）', !rows2.map(r => r.id).includes(tBody), rows2.map(r => r.id));
 
-/* ★ 种子数据里可能有带 % 的帖（"提升 30%"这种），所以不能断言"搜 % 返回 0"。
-   要断言的是：按**字面**匹配（每条都真含 %），而不是把 % 当通配符命中一切。 */
+
 const pct = S.query('%');
 ok('搜 % 按字面匹配（每条都真含 %）',
   pct.every(r => String(r.title).includes('%') || String(r.hit_body || '').includes('%')), pct.length);

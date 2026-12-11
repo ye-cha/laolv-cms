@@ -1,52 +1,24 @@
-/* ============================================================================
-   Markdown 编辑器 · 工具栏 + 图片本地化 + webp
-   ----------------------------------------------------------------------------
-   为什么图片转换放在浏览器：
-     服务器没有 cwebp / ImageMagick，而这套是零依赖，
-     纯 JS 实现 WebP 编码器不现实。浏览器 canvas.toBlob('image/webp') 原生支持，
-     画质可控、体积小，转完只上传结果 —— 服务端只管存。
 
-   为什么远程图片要走服务端代理：
-     前端 fetch 跨域图片会被 CORS 拦（对方没给 Access-Control-Allow-Origin）。
-     服务端抓不受同源策略限制。抓回来交给 canvas 转 webp 再上传。
 
-   两条链路都容错：转 webp 失败 → 退回原格式上传，不能因为一个格式就把写作卡住。
-   ========================================================================== */
 
-/** 图片工具：暴露给 admin.js 也用（媒体库上传走同一条路） */
 (function (global) {
   'use strict';
 
-  /**
-   * ★★ 2026-11-26 从 2560 降到 1600。
-   *
-   * 正文列在桌面上只有 **680 CSS px**（实测），DPR2 的屏幕最多需要 1360。
-   * 存 2560 意味着**每张图多占 2 倍像素**，而像素直接换算成字节：
-   * 原来最长边 2560、q0.86，单张 500KB~1.5MB 很常见，
-   * 一篇文章 5 张图就是 3.4MB —— 这是"图片加载久"的根源。
-   *
-   * 1600 = 680×2 再留 18% 余量：高分屏够锐，放大看也不糊，
-   * 而在 DPR1 的机器上最多只会下到 720 档（见 lib/img-deco.js 的 srcset）。
-   * ★ 长边而不是宽：竖拍的手机照也一起收敛，不会出现 1080×1920 里 1920 被留下的情况。
-   * ★ 画质 0.86→0.82：这两个数字在正文尺寸下肉眼分不出，体积差 15~20%。
-   */
+  
   const MAX_SIDE = 1600;
   const QUALITY = 0.82;
 
-  /**
-   * 任意图片（File / Blob）→ webp Blob
-   * @returns {Promise<Blob>} 失败时返回原 blob（宁可大一点，不能让用户传不上去）
-   */
+  
   async function toWebp(input) {
-    // GIF 不转：动图转 webp 会丢帧（浏览器只编单帧）
+    
     if (input.type === 'image/gif') return input;
-    if (input.type === 'image/svg+xml') return input;   // 矢量图不栅格化
+    if (input.type === 'image/svg+xml') return input;   
 
     let bmp;
     try {
       bmp = await createImageBitmap(input);
     } catch (e) {
-      return input;   // 浏览器解不开的格式（某些 webp/avif）就原样传
+      return input;   
     }
 
     const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
@@ -62,14 +34,14 @@
     if (bmp.close) bmp.close();
 
     const blob = await new Promise(res => cv.toBlob(res, 'image/webp', QUALITY));
-    // 有些浏览器（极老的 Safari）不支持 webp 编码，toBlob 会给 null 或 PNG
+    
     if (!blob || blob.type !== 'image/webp') return input;
-    // 转完比原图还大就用原图（小图转 webp 有时反而更大）
+    
     if (input.size && blob.size > input.size * 1.02) return input;
     return blob;
   }
 
-  /** 上传一个 blob，返回 { url, bytes, alt }。ctx = { alt, title } 决定文件名与 alt */
+  
   async function upload(blob, filename, ctx) {
     const q = new URLSearchParams({ name: filename || '' });
     if (ctx && ctx.alt) q.set('alt', ctx.alt);
@@ -85,7 +57,7 @@
     return j;
   }
 
-  /** 远程图 → 服务端代理抓 → canvas 转 webp → 上传。返回本地 URL */
+  
   async function localize(src) {
     const res = await fetch('/admin-api/proxy-image', {
       method: 'POST',
@@ -95,7 +67,7 @@
     });
     if (!res.ok) {
       let msg = '下载失败';
-      try { const j = await res.json(); msg = j.err || msg; } catch (e) { /* 二进制响应 */ }
+      try { const j = await res.json(); msg = j.err || msg; } catch (e) {  }
       throw new Error(msg);
     }
     const raw = await res.blob();
@@ -105,7 +77,7 @@
     return out;
   }
 
-  /** 数据地址（粘贴网页时经常带 base64 图）→ blob */
+  
   async function dataUrlToBlob(dataUrl) {
     const r = await fetch(dataUrl);
     return r.blob();
@@ -114,17 +86,15 @@
   global.MSImage = { toWebp, upload, localize, dataUrlToBlob, QUALITY, MAX_SIDE };
 })(window);
 
-/* ============================================================================
-   编辑器本体
-   ========================================================================== */
+
 (function () {
   'use strict';
 
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-  // ── 工具栏定义 ───────────────────────────────────────
-  // 分三组：行内样式 / 块级结构 / 插入。用 | 分隔
+  
+  
   const BTN = [
     { t: 'h2', label: 'H2', title: '二级标题', view: 'H2' },
     { t: 'h3', label: 'H3', title: '三级标题', view: 'H3' },
@@ -163,13 +133,13 @@
       'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + (SVG[name] || '') + '</svg>';
   }
 
-  /** 包出选区 */
+  
   function wrap(ta, before, after, placeholder) {
     const s = ta.selectionStart, e = ta.selectionEnd;
     const sel = ta.value.slice(s, e) || placeholder || '';
     const out = before + sel + after;
     ta.setRangeText(out, s, e, 'end');
-    // 有占位符时选中它，方便直接打字覆盖
+    
     if (!ta.value.slice(s, e - (e - s)) && placeholder) {
       ta.selectionStart = s + before.length;
       ta.selectionEnd = s + before.length + placeholder.length;
@@ -178,7 +148,7 @@
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  /** 给每一行加前缀（列表、引用） */
+  
   function prefixLines(ta, prefix, numbered) {
     const s = ta.selectionStart, e = ta.selectionEnd;
     const v = ta.value;
@@ -202,21 +172,13 @@
     ta.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  /**
-   * 从"这张图被插在哪"推出 alt —— 老吕 2026-11-24：「图片根据上下文意思，
-   * 全部要做好 alt 设置」。
-   *
-   * 顺序：光标所在行 → 往上最近一行有字的 → 文章标题。
-   * 为什么不弹窗让用户每次手填：写十张图要弹十次，第二次就开始乱点了；
-   * 而拖动图片的那一刻，光标旁边那句话本来就是这张图的上下文。
-   * 算错了也不怕 —— 插入后在正文里就是 `![文字](url)`，改起来比弹窗快。
-   */
+  
   function contextText(ta) {
     const v = String(ta.value || '');
     const s = ta.selectionStart || 0;
     const strip = t => t
-      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')          // 已有图片
-      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')        // 链接只留文字
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')          
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')        
       .replace(/^[\s>#]+/, '')
       .replace(/^\s*(?:[-*+]|\d+\.)\s+/, '')
       .replace(/[*_`\[\]{}#|~]/g, '')
@@ -230,7 +192,7 @@
     };
     const cur = lineAt(s);
     if (cur.length >= 2) return cur;
-    // 光标在空行（最常见：另起一行插图）→ 往上找最近一句有字的
+    
     let i = s;
     for (let n = 0; n < 6 && i > 0; n++) {
       const p = v.lastIndexOf('\n', i - 1);
@@ -250,7 +212,7 @@
     return { alt: ctx, title, name: (file && file.name) || '' };
   }
 
-  // ── 图片插入 ─────────────────────────────────────────
+  
   async function insertImage(ta, file) {
     const bar = ta.closest('.aeditor').querySelector('[data-bar]');
     const old = bar.style.opacity;
@@ -259,7 +221,7 @@
       const webp = await window.MSImage.toWebp(file);
       const ctx = imageContext(ta, file);
       const out = await window.MSImage.upload(webp, file.name || 'image', ctx);
-      // 用服务端清洗过的 alt（去标记、截 60 字），它一定非空
+      
       const alt = (out.alt || ctx.alt || ctx.title || '图片').replace(/[\[\]]/g, '');
       insertAt(ta, '\n![' + alt + '](' + out.url + ')\n');
     } catch (e) {
@@ -269,7 +231,7 @@
     }
   }
 
-  /** 把正文里的远程图片全部本地化（下载 → webp → 上传 → 替换 URL） */
+  
   async function localizeAll(ta, btn) {
     const re = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g;
     const list = [];
@@ -289,7 +251,7 @@
       btn.textContent = (i + 1) + '/' + list.length;
       try {
         const out = await window.MSImage.localize(it.url);
-        // 只替换这一张的确切地址（同一个 URL 出现多次一起换）
+        
         ta.value = ta.value.split(it.url).join(out.url);
         done++;
       } catch (e) {
@@ -302,7 +264,7 @@
     alert('完成：本地化 ' + done + ' 张' + (fail ? ('，失败 ' + fail + ' 张（地址未改动）') : ''));
   }
 
-  // ── 每个编辑器挂一套 ──────────────────────────────────
+  
   function mount(box) {
     const ta = box.querySelector('.aed-text');
     const bar = box.querySelector('[data-bar]');
@@ -360,7 +322,7 @@
       bar.appendChild(el);
     }
 
-    // 粘贴图片：从截图工具/网页直接 Ctrl+V
+    
     ta.addEventListener('paste', async e => {
       const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
       const imgs = items.filter(it => it.type && it.type.startsWith('image/'));
@@ -372,7 +334,7 @@
       }
     });
 
-    // 拖入图片
+    
     ta.addEventListener('dragover', e => { e.preventDefault(); });
     ta.addEventListener('drop', async e => {
       const files = Array.from((e.dataTransfer && e.dataTransfer.files) || [])
@@ -382,7 +344,7 @@
       for (const f of files) await insertImage(ta, f);
     });
 
-    // 快捷键
+    
     ta.addEventListener('keydown', e => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
@@ -391,7 +353,7 @@
       else if (k === 'k') { e.preventDefault(); wrap(ta, '[', '](https://)', '链接文字'); }
     });
 
-    // Tab 缩进（代码块里很常用）；Shift+Tab 反缩进
+    
     ta.addEventListener('keydown', e => {
       if (e.key !== 'Tab') return;
       e.preventDefault();

@@ -1,0 +1,80 @@
+'use strict';
+
+
+const path = require('path');
+const dbm = require('../lib/db');
+const T = require('../lib/time');
+
+const DB_FILE = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'stats.db');
+const BATCH = 300;
+
+const db = dbm.openDb(DB_FILE);   
+try { db.exec('PRAGMA busy_timeout = 10000'); } catch (e) {  }
+
+
+const tables = T.existingTables(db).slice().reverse();
+console.log('数据库:', DB_FILE);
+console.log('明细表（新→旧）:', tables.join(', ') || '(无)');
+
+if (!tables.length) {
+  console.log('没有任何明细表 —— 无从回填，退出。');
+  process.exit(0);
+}
+
+const todo = db.prepare("SELECT id, site_id FROM sessions WHERE host='' ORDER BY start_ts DESC").all();
+console.log('待回填会话:', todo.length, '条');
+if (!todo.length) {
+  console.log('没有需要回填的会话，退出。');
+  process.exit(0);
+}
+
+
+const bySite = new Map();
+for (const r of todo) {
+  if (!bySite.has(r.site_id)) bySite.set(r.site_id, []);
+  bySite.get(r.site_id).push(r.id);
+}
+
+const up = db.prepare('UPDATE sessions SET host=? WHERE id=?');
+let filled = 0, seen = 0;
+const t0 = Date.now();
+
+for (const [siteId, ids] of bySite) {
+  for (let k = 0; k < ids.length; k += BATCH) {
+    const chunk = ids.slice(k, k + BATCH);
+    const ph = chunk.map(() => '?').join(',');
+    
+    const got = new Map();
+    for (const t of tables) {
+      if (got.size >= chunk.length) break;
+      const rows = db.prepare(`SELECT session_id, host, ts FROM ${t}
+          WHERE site_id=? AND session_id IN (${ph}) AND host<>''
+          ORDER BY ts`).all(siteId, ...chunk);
+      for (const r of rows) {
+        const cur = got.get(r.session_id);
+        if (!cur || r.ts < cur.ts) got.set(r.session_id, r);
+      }
+    }
+    if (got.size) {
+      db.exec('BEGIN');
+      try {
+        for (const [sid, r] of got) { up.run(r.host, sid); filled++; }
+        db.exec('COMMIT');
+      } catch (e) {
+        try { db.exec('ROLLBACK'); } catch (e2) {  }
+        throw e;
+      }
+    }
+    seen += chunk.length;
+    if (seen % 3000 < BATCH) console.log(`  ${seen}/${todo.length} ...`);
+  }
+}
+
+console.log(`\n回填完成：${filled} 条会话拿到入口域名，耗时 ${Date.now() - t0}ms`);
+
+const dist = db.prepare(`SELECT host, COUNT(*) c FROM sessions
+    WHERE host<>'' GROUP BY 1 ORDER BY c DESC LIMIT 30`).all();
+console.log('回填后全库域名分布：');
+for (const r of dist) console.log('  ' + r.host + '  ' + r.c);
+const left = db.prepare("SELECT COUNT(*) c FROM sessions WHERE host=''").get().c;
+console.log('仍为空（明细已过期 / 上报时没带页面地址）:', left, '条');

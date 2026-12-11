@@ -30,7 +30,7 @@ for (const site of TARGETS) {
 
   if (check) {
     let cur = '';
-    try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) { /* 不存在 */ }
+    try { cur = fs.readFileSync(dest, 'utf8'); } catch (e) {  }
     if (cur !== out) {
       bad++;
       console.log(`  ✗ ${site}/lib/${NAME} 与 shared 不一致`);

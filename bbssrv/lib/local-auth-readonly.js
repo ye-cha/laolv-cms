@@ -1,19 +1,5 @@
 'use strict';
-/**
- * 本地账号只读适配（2026-11-30）
- * ---------------------------------------------------------------------------
- * bbssrv 在独立站上要读"本站的账号"（content.db 的 users + sessions），
- * 但**不能把 blogsrv 的 local-auth.js 整个 require 进来** —— 那是博客侧的模块，
- * 里面带着 bcrypt 和注册/改密逻辑，论坛一份都不需要，多引一次就多一个耦合点。
- *
- * 所以这里只做两件最小的事：
- *   · userOf(token)  —— 由 lvlsess 的 token 换用户（查 sessions → users）
- *   · byId(id)       —— 头像/昵称等资料
- *
- * ★ token 在 sessions 表里存的是 sha256，这个库不存明文。
- * ★ 库路径由 CONTENT_DB 指定（kangri 是 /opt/kangri-prod/data/content.db）。
- *   一定要**只读**打开：论坛不该写博客的库。
- */
+
 
 const crypto = require('node:crypto');
 const path = require('node:path');

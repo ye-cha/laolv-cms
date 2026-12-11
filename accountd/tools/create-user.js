@@ -1,23 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/**
- * 账号中心命令行工具 —— 服务器上没有浏览器时的后路。
- *
- * 为什么必须有这个：
- *   1. 老站 bcrypt 密码在「没有 PHP 的机器」上验不了，唯一解法是重置密码
- *   2. 把自己锁在外面（忘了超管密码 / 超管账号停用）时，得有个不经过 HTTP 的入口
- *   3. 新机器初始化，需要造第一个超管
- *
- * 用法：
- *   node tools/create-user.js --list
- *   node tools/create-user.js --new boss --pw 'xxx' --role admin
- *   node tools/create-user.js --reset laolv            # 自动生成强密码并打印一次
- *   node tools/create-user.js --reset laolv --pw 'xxx'
- *   node tools/create-user.js --approve 5
- *   node tools/create-user.js --role 5 admin
- *   node tools/create-user.js --disable 5   /  --enable 5
- *   node tools/create-user.js --delete 5
- */
+
 
 const crypto = require('crypto');
 const { openDb } = require('../lib/db');
@@ -62,10 +45,10 @@ function list() {
   console.log('PHP 校验器:', P.PHP_AVAILABLE() ? '可用' : '不可用 —— bcrypt 账号必须重置密码才能登录');
 }
 
-// ── 列表 ──
+
 if (has('list') || args.length === 0) { list(); process.exit(0); }
 
-// ── 新建 ──
+
 if (has('new')) {
   const username = val('new');
   if (!username) fail('--new 后面跟账号名');
@@ -95,7 +78,7 @@ if (has('new')) {
   process.exit(0);
 }
 
-// ── 重置密码 ──
+
 if (has('reset')) {
   const u = findUser(val('reset'));
   if (!u) fail('找不到这个账号');
@@ -111,7 +94,7 @@ if (has('reset')) {
   const t = now();
   db.prepare('UPDATE users SET pw_hash=?, pw_algo=?, updated_at=?, approved=1 WHERE id=?')
     .run(h.hash, h.algo, t, u.id);
-  // 重置密码后把所有旧会话踢掉
+  
   db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
   db.prepare('INSERT INTO audit (at,actor_id,actor,action,target_id,note) VALUES (?,?,?,?,?,?)')
     .run(t, 0, 'cli', 'cli_reset_password', u.id, u.username);
@@ -119,7 +102,7 @@ if (has('reset')) {
   process.exit(0);
 }
 
-// ── 改角色 ──
+
 if (has('role')) {
   const u = findUser(val('role'));
   if (!u) fail('找不到这个账号');
@@ -135,7 +118,7 @@ if (has('role')) {
   process.exit(0);
 }
 
-// ── 审核 / 停用 / 启用 / 删除 ──
+
 for (const [flag, field, value, label] of [
   ['approve', 'approved', 1, '已通过审核'],
   ['unapprove', 'approved', 0, '已驳回'],

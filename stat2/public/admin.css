@@ -1,45 +1,16 @@
 
-/* ============================================================================
-   ★ 2026-11-24 字号合规（chinese-frontend 规范）
-   ----------------------------------------------------------------------------
-   本文件里 9px–11.5px 的字号统一抬到 12px。依据：汉字笔画密度是拉丁的 3–5 倍，
-   12px 以下「氵」「糹」「言」「辶」糊成一团，「未/末」「己/已/巳」不可辨。
-   12px 是**数字与拉丁短标签**的下限；汉字标签另见 13px（按钮、可点动作）。
-   动的都是徽章 / 计数 / 时间戳，抬 0.5–2px 对布局影响极小，手机上差别一眼可见。
-   ============================================================================ */
-/* ============================================================================
-   老吕统计 · 后台样式（DeepBlue）
-   ----------------------------------------------------------------------------
-   【视觉来源】与 laolv.org 博客的 DeepBlue 主题同一套语言（Typecho SimpX 色系）：
-     · 满宽亮蓝顶栏 #3f81f0 + 白字（SimpX 的招牌）
-     · 白底页面 + #f9f9f9 "卡片" + #dfdfdf 边框（正文是纸、侧栏是卡片）
-     · 点线分隔 1px dotted #ddd
-     · 侧栏 hover/当前项：浅蓝底 + 左侧 3px 蓝实线 + 文字内缩
-     · 链接色 #1f6ad4（白底 5.2:1，够对比度）
 
-   【为什么不用 #3f81f0 做文字色】白底上只有 3.3:1，正文级文字必须 ≥4.5:1。
-   品牌蓝只做装饰（顶栏底、左边条、图标、进度条、焦点环），文字一律用 --brand-ink。
-   （这条与博客主题完全一致，改之前先看 themes/deepblue/theme.css 的对比度实算。）
 
-   【排版】汉字是等高墨块，所以：
-     · 只有 400 / 700 两档字重（微软雅黑实测只有这两档，500 会被渲染成 400）
-     · 后台是数据页，正文 14.5px / 1.7，表格 13px —— 比博客的 17px 密一档，
-       因为这里一屏要放几十行数字，不是读长文
-     · 数字一律 tabular-nums，行与行之间才对得齐
-     · 输入框 16px 起？后台桌面为主，表单用 13.5px，手机上单独抬到 16px 防 iOS 放大
-
-   【命名】全部 ms-* / pf-* 前缀，和博客的类名空间完全隔离，互不影响。
-   ========================================================================== */
 
 :root {
-  /* —— 底色与文字（取自 themes/deepblue） —— */
+  
   --bg:        #ffffff;
   --panel:     #ffffff;
-  --box:       #f9f9f9;   /* 卡片底 */
-  --ink:       #1f2328;   /* 白底 15.4:1 */
-  --ink2:      #4a5361;   /* 白底  7.9:1 */
-  --ink3:      #626c7a;   /* 白底  5.6:1 / #f9f9f9 上 5.3:1 */
-  --ink4:      #98a2b0;   /* 纯装饰 */
+  --box:       #f9f9f9;   
+  --ink:       #1f2328;   
+  --ink2:      #4a5361;   
+  --ink3:      #626c7a;   
+  --ink4:      #98a2b0;   
 
   --line:      #dddddd;
   --line-dot:  #dddddd;
@@ -47,24 +18,24 @@
   --line3:     #f2f2f2;
   --box-line:  #dfdfdf;
 
-  /* —— 品牌（SimpX #3f81f0） —— */
-  --brand:      #3f81f0;  /* 只做装饰 */
+  
+  --brand:      #3f81f0;  
   --brand-deep: #2f6fdc;
-  --brand-ink:  #1f6ad4;  /* 文字与链接，白底 5.2:1 */
+  --brand-ink:  #1f6ad4;  
   --brand-dim:  #eaf6fe;
   --brand-line: #cfe8fb;
 
-  /* —— 暖色（SimpX 标签米黄） —— */
+  
   --warm:      #b8420f;
   --warm-dim:  #fff9e8;
   --warm-line: #e8dcc0;
 
-  /* —— 语义色（后台需要，博客没有） —— */
+  
   --ok:       #0f7a45;  --ok-dim:   #e9f6ef;
   --warn:     #9a5b00;  --warn-dim: #fdf6e8;
   --bad:      #c02626;  --bad-dim:  #fdeceb;
-  --up:       #c02626;  /* 涨用红（国内口径） */
-  --down:     #0f7a45;  /* 跌用绿 */
+  --up:       #c02626;  
+  --down:     #0f7a45;  
 
   --r-sm: 3px;
   --r:    4px;
@@ -72,20 +43,11 @@
   --head-h: 56px;
   --side-w: 216px;
 
-  /* 容器宽度：**全屏**（2026-11-23 老吕："统计后台改回之前的全屏"）
-     后台是看数据的工具，不是阅读页 —— 屏越宽越想一次看全，限宽只会白扔两侧空间。
-     （博客那边 1600 是对的：它是三栏阅读页，正文列要控在 900 字宽以内。）
-
-     留白仍用博客的同一套 --pad：顶栏、侧栏、正文、页脚都在这个内边距里，
-     所以左边缘还是同一条竖线，只是不再有"最大宽度"这一层。 */
+  
   --wrap: 100%;
-  /* ★ 后台是全屏工具，不是阅读页（2026-11-23 老吕："左侧菜单栏要靠近左侧，
-     右侧要靠满右侧，左右都不需要留空"）。
-     所以 --pad 不跟博客那套 clamp(24,2.6vw,44)，收到固定的 12px ——
-     12px 是"文字不贴死在屏幕边缘"的呼吸量，不是留白。
-     侧栏背景、表格边框都贴到视口边缘，只有文字有 12px 内缩。 */
+  
   --pad:  12px;
-  /* 内容区左右内缩：与顶栏 logo、侧栏菜单文字同一条竖线 */
+  
   --pad-x: 12px;
 }
 
@@ -104,7 +66,7 @@ body {
   text-spacing-trim: space-first;
 }
 
-/* 后台没有 500/600 —— 微软雅黑会把它们渲染成 400/700，写了也是假的 */
+
 b, strong, th, h1, h2, h3, h4 { font-weight: 700; }
 
 a { color: var(--brand-ink); text-decoration: none; }
@@ -117,41 +79,24 @@ img { max-width: 100%; }
 ::selection { background: var(--brand-line); color: #0a2a45; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: var(--r-sm); }
 
-/* 数字等宽：日期、PV、占比对齐不跳 */
+
 time, .ms-num, table.ms-t td.num, table.ms-t th.num, .ms-kpi .v, .ms-bignum,
 .ms-rank-n, .ms-rank-pct, .ms-rank-no, .ms-td-cur, .ms-td-delta, .acc-kpi .v {
   font-variant-numeric: tabular-nums;
 }
 
-/* 页根滚动条：**彻底隐藏**，但必须能滚
-   ★★ 2026-11-24 改口径（老吕：「论坛又出现了拖动条」，顺带全站排查）：
-   原来这里留了 6px 的"极细条"，理由是"保留位置感"。两个问题：
-     ① Chrome 里被 `::-webkit-scrollbar{display:none}` 遮掉了，看着没事；
-        **Firefox 的 `scrollbar-width: thin` 是真会画的** —— 一台机器上正常、
-        另一台上看得见，这种 bug 最难被发现。
-     ② 「细」不等于「没有」：6px 灰条在纯白底上一眼就看见。
-   口径：除 textarea / pre / code 之外，任何地方都不许有可见滚动条。
-   ★ admin.css 在 tokens.css **之后**加载，同特异性下它胜 ——
-     所以 tokens.css 里那句 `html{scrollbar-width:none}` 一直被这里盖掉了。
-     两处必须写成一致，否则改了 tokens 也没用。 */
+
 html { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar { width: 0; height: 0; display: none; }
 body { scrollbar-width: none; -ms-overflow-style: none; }
 body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
-/* ============================================================================
-   顶栏：满宽亮蓝条（与 laolv.org 博客头部同一个高度、同一个色）
-   ----------------------------------------------------------------------------
-   三段式（左品牌 / 中站点 / 右动作），和博客的 .hd-in 一致。
-   站点选择放中间是刻意的：后台所有数字都属于"某一个站"，
-   放在视线中央、并且是顶栏里唯一的下拉，切站这个动作才找得到。
-   ========================================================================== */
+
 .ms-hd {
   position: sticky; top: 0; z-index: 30;
   background: var(--brand);
 }
-/* 蓝底满宽、内容限宽 —— 和博客 .hd / .hd-in 同一做法：
-   条子铺满是为了在滚动时形成连续的边，内容限宽是为了和下面的三栏对齐。 */
+
 .ms-hd-in {
   height: var(--head-h); padding: 0 var(--pad-x);
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
@@ -164,15 +109,12 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
   white-space: nowrap; text-decoration: none;
 }
 .ms-logo:hover { text-decoration: none; color: #fff; }
-/* ★ 品牌标识用**同一份 svg**（/mark-white.svg，30×30），不再自绘"吕"字方块。
-   2026-11-23 老吕指出"没仿完全"：博客头部是白色笔画图标 + 站名，
-   统计这边却是个白色圆角块里写个"吕"字 —— 两个界面并排就是两个品牌。
-   图标本身白色描边 + 透明底，压在蓝条上正好，不需要反白滤镜。 */
+
 .ms-logo img {
   display: block; width: 30px; height: 30px; flex: 0 0 auto;
 }
 
-/* 站点选择：蓝底上的半透明白输入框（和博客头部搜索框同一处理） */
+
 .ms-sitesel {
   justify-self: start;
   max-width: 340px; width: 100%; height: 34px;
@@ -180,7 +122,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
   border: 1px solid rgba(255, 255, 255, .45); border-radius: var(--r);
   background-color: rgba(255, 255, 255, .16);
   color: #fff; font-size: 13.5px;
-  /* 下拉箭头自己画：原生箭头在蓝底上是深色的，几乎看不见 */
+  
   appearance: none; -webkit-appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, rgba(255,255,255,.9) 50%),
                     linear-gradient(135deg, rgba(255,255,255,.9) 50%, transparent 50%);
@@ -193,7 +135,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .ms-sitesel:focus { outline: none; background-color: #fff; color: var(--ink); border-color: #fff; }
 .ms-sitesel option { color: var(--ink); background: #fff; }
 
-/* 只有一个站时，显示成一个白字标签（不需要下拉就别给下拉） */
+
 .ms-siteone {
   justify-self: start;
   display: inline-flex; align-items: center; gap: 7px;
@@ -208,9 +150,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
   background: #b7f5cf; flex: 0 0 auto;
 }
 
-/* 顶栏中段：站点选择 + 频道条（2026-11-24）
-   频道条由 shared/chrome.js 生成，与博客/论坛同一套 markup；
-   这里只负责"蓝底白字"的观感，和博客 .hd .mod-switch 的实测量值一致。 */
+
 .ms-hd-mid {
   display: flex; align-items: center; gap: 14px;
   min-width: 0; justify-self: start;
@@ -224,7 +164,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .mod-switch .ch-i.on { background: rgba(255, 255, 255, .22); color: #fff; font-weight: 700; }
 .mod-switch .ch-sep { display: none; }
 
-/* 右侧动作区：白线图标，hover 才给一层白雾 */
+
 .ms-topacts { display: flex; align-items: center; gap: 3px; justify-self: end; }
 .ms-topact {
   position: relative;
@@ -236,11 +176,11 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 }
 .ms-topact:hover { background: rgba(255, 255, 255, .2); color: #fff; text-decoration: none; }
 .ms-topact svg { display: block; }
-/* 当前项：白底蓝字（SimpX 导航 current 就是这个样子） */
+
 .ms-topact.on { background: #fff; color: var(--brand-deep); }
 .ms-topact.on:hover { background: var(--brand-dim); }
 
-/* 语言下拉：锚在顶栏右侧，向下展开 */
+
 .ms-langdd { position: relative; flex: 0 0 auto; }
 .ms-langdd > summary { list-style: none; margin: 0; }
 .ms-langdd > summary::-webkit-details-marker { display: none; }
@@ -260,14 +200,10 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .ms-langitem.on { background: var(--brand-dim); color: var(--brand-ink); font-weight: 700; }
 .ms-langitem svg { flex: 0 0 auto; color: var(--brand); }
 
-/* ============================================================================
-   主体：左侧菜单 + 右侧内容
-   ========================================================================== */
+
 .ms-shell {
   display: flex; align-items: flex-start;
-  /* 零内边距：侧栏背景一路贴到视口左边，主体一路贴到右边。
-     "对齐"靠各自内部的行内 padding（侧栏菜单项、顶栏 logo、正文都缩进 --pad-x），
-     所以左边缘还是同一条竖线，但两侧没有一整条空白。 */
+  
   width: 100%;
   min-height: calc(100vh - var(--head-h));
 }
@@ -279,19 +215,16 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
   height: calc(100vh - var(--head-h));
   display: flex; flex-direction: column;
   overflow-y: auto; overflow-x: hidden;
-  /* 可以滚，但不显示滚动条：一条常驻灰条压在菜单右边比"能滚"更碍眼 */
+  
   scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain;
 }
 .ms-side::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
 
-.ms-brandrow { display: none; }   /* 品牌已上移到顶栏，这个容器保留给老结构兼容 */
+.ms-brandrow { display: none; }   
 
 .ms-nav { padding: 8px 0 10px; flex: 1 1 auto; }
 
-/* 分组标题：小字 + 点线上边（SimpX 靠点线分区，不靠色块）
-   ★ 2026-11-24：一级项（含分组标题）左边统一挂一个 15px 线性图标。
-     对齐基准因此从"文字"换成"图标"：图标落在 12px（与顶栏 logo 同一条竖线），
-     文字跟着图标走。三级层级靠三件事区分：有无图标 / 缩进 / 字号与灰度。 */
+
 .ms-nav-t {
   position: relative;
   display: flex; align-items: center; gap: 9px;
@@ -309,8 +242,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 }
 .ms-nav-grp.open .ms-arr { transform: rotate(90deg); }
 
-/* 图标：静态用 --ink3（比文字浅一档，不抢标题）；hover / 当前项转品牌色。
-   固定 15px、不参与压缩（flex:0 0 auto）—— 压窄时先截断文字，图标不许变形。 */
+
 .ms-ni { flex: 0 0 auto; color: var(--ink3); transition: color .12s; }
 .ms-nl {
   flex: 1 1 auto; min-width: 0;
@@ -319,22 +251,18 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .ms-nav-body { display: none; position: relative; }
 .ms-nav-grp.open .ms-nav-body { display: block; }
-/* 子项导引线：一条极淡虚线，从一级图标的中心竖着下来。
-   它不是装饰 —— 有它才看得出"这几行属于上面那一项"，
-   光靠缩进在深色底或高分辨率屏上经常差 10px 看不出来。 */
+
 .ms-nav-body::before {
   content: ''; position: absolute; left: 19px; top: 2px; bottom: 8px;
   border-left: 1px dotted var(--line-dot);
 }
 
-/* 菜单项：当前项浅蓝底 + 左侧 3px 蓝实线（SimpX 侧栏的标志做法） */
+
 .ms-nav a {
   position: relative;
   display: flex; align-items: center; gap: 9px;
   height: 36px;
-  /* 3px 蓝条压在 x=0（贴视口左边），图标要落在 12px —— 与顶栏 logo 同一条竖线。
-     ★ padding 要写 9px 不是 12px：那 3px 是 border-left 占掉的宽度，
-       写成 12 会让图标落在 15px，跟 logo 差 3px（实测差 2px，肉眼刚好看得出不齐）。 */
+  
   padding: 0 12px 0 9px;
   color: var(--ink); font-size: 13.5px; cursor: pointer;
   border-left: 3px solid transparent;
@@ -345,8 +273,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .ms-nav a.on { background: var(--brand-dim); color: var(--brand-ink); border-left-color: var(--brand); font-weight: 700; }
 .ms-nav a.on .ms-ni { color: var(--brand); }
 
-/* 子项：无图标，左缩到 50px（一级文字在 36px，再进 14px）+ 小一号字 + 次级灰度。
-   ★ 三样一起上才算"看得出层级"：只缩进不换字号，会被当成"缩进错了的一级项"。 */
+
 .ms-nav-body a {
   height: 32px; padding-left: 47px;
   font-size: 13px; color: var(--ink2);
@@ -354,9 +281,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .ms-nav-body a:hover, .ms-nav-body a.on { padding-left: 47px; }
 .ms-nav-body a.on { color: var(--brand-ink); }
 
-/* 平台管理：单独一条，用分隔线与上面 29 个"看数据"的面板隔开。
-   它不是面板（是另一层级的管理页），混在列表里会误点，所以给一条点线 + 品牌色字重。
-   注意选择器要能同时命中"侧栏里的直链"和窄屏横排时的形态。 */
+
 .ms-nav-sep {
   height: 0; margin: 8px 12px 6px;
   border-top: 1px dotted var(--line-dot);
@@ -376,10 +301,10 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .ms-side-foot a { color: var(--ink2); flex: 0 0 auto; }
 .ms-side-foot a:hover { color: var(--brand-ink); }
 
-/* ---------- 右区 ---------- */
+
 .ms-main { flex: 1 1 auto; min-width: 0; padding: 0 0 40px; }
 
-/* 工具条：站点状态 + 时间档 + 自定义日期。贴着顶栏吸顶（所以在它下面） */
+
 .ms-top {
   position: sticky; top: var(--head-h); z-index: 20;
   display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
@@ -389,12 +314,12 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
   border-bottom: 1px solid var(--line-dot);
 }
 
-/* 当前站点：一个小圆点 + 名字，缺数据时点变灰 */
+
 .ms-cur { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--ink); font-weight: 700; }
 .ms-cur i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
 .ms-cur.off i { background: #c9ced6; }
 
-/* 分段控件：时间档位 / 指标切换 / 页签都用它 */
+
 .ms-seg {
   display: inline-flex; align-items: center; gap: 2px;
   padding: 2px; border: 1px solid var(--line); border-radius: var(--r);
@@ -404,11 +329,10 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
   border: 0; background: transparent; border-radius: var(--r-sm);
   padding: 5px 11px; font-size: 13px; color: var(--ink2);
   transition: background .12s, color .12s;
-  /* 手机上「今日/昨日/最近 30 天」曾被压成两个汉字一行竖排（2026-11-24 实测 390px）。
-     按钮文字永远不换行；容器不够宽就让外面的 flex-wrap 换行，不许压字。 */
+  
   white-space: nowrap;
 }
-/* 时间档整组不许被旁边的日期框压缩：一压缩就是逐字竖排 */
+
 .ms-top .ms-seg, .ms-top .ms-dates { flex: 0 0 auto; }
 .ms-seg button:hover { background: var(--brand-dim); color: var(--brand-ink); }
 .ms-seg button.on { background: var(--brand); color: #fff; font-weight: 700; }
@@ -434,7 +358,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 }
 .ms-h2 small { font-weight: 400; color: var(--ink3); font-size: 12.5px; }
 
-/* 卡片：#f9f9f9 底 + #dfdfdf 边 + 4px 圆角 —— 与博客侧栏卡片一模一样 */
+
 .ms-card {
   background: var(--box); border: 1px solid var(--box-line); border-radius: var(--r);
   padding: 16px 18px; margin: 0 0 12px;
@@ -444,7 +368,7 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 .ms-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 
-/* KPI：白底压在灰卡片上（信息层级：数字最亮） */
+
 .ms-kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); }
 .ms-kpi {
   background: #fff; border: 1px solid var(--box-line); border-radius: var(--r);
@@ -453,17 +377,12 @@ body::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .ms-kpi .k { font-size: 12.5px; color: var(--ink3); margin-bottom: 2px; }
 .ms-kpi .v { font-size: 23px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
 .ms-kpi .s { font-size: 12px; color: var(--ink3); margin-top: 1px; }
-/* 主指标卡：左侧 3px 蓝条（不是整块渐变，渐变在灰底上显脏） */
+
 .ms-kpi.accent { border-left: 3px solid var(--brand); padding-left: 12px; }
 
 .ms-bignum { font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: var(--ink); }
 
-/* ============================================================================
-   表格
-   ----------------------------------------------------------------------------
-   表头浅底、行间 1px #ececec（不是点线：数据行用点线会碎，眼睛跟不住列）。
-   点线留给"内容列表"（博客文章列表那种），表格用实线。
-   ========================================================================== */
+
 table.ms-t { border-collapse: collapse; width: 100%; font-size: 13px; }
 table.ms-t th, table.ms-t td {
   padding: 9px 12px; border-bottom: 1px solid var(--line2);
@@ -485,14 +404,14 @@ table.ms-t tfoot td {
 table.ms-t tfoot .ms-sum-l { color: var(--ink2); }
 table.ms-t tfoot .na { color: var(--ink4); font-weight: 400; }
 
-/* 宽表（来路汇总 25 列）给卡片自己滚，别撑破页面 */
+
 .ms-card { overflow: hidden; }
 .ms-card > table.ms-t { display: block; overflow-x: auto; white-space: nowrap; }
 .ms-card > table.ms-t thead, .ms-card > table.ms-t tbody, .ms-card > table.ms-t tfoot { display: table; width: 100%; }
 .ms-tablewrap { overflow-x: auto; }
 .ms-tablewrap table.ms-t { min-width: 100%; }
 
-/* 环比三列 */
+
 table.ms-t-cmp th { font-size: 12px; padding: 8px 10px; }
 table.ms-t-cmp .ms-th-cur { text-align: right; }
 table.ms-t-cmp .ms-th-delta { text-align: right; color: var(--ink3); font-weight: 400; min-width: 64px; }
@@ -510,7 +429,7 @@ table.ms-t-cmp td { padding: 8px 10px; }
 }
 .ms-empty b { display: block; color: var(--ink2); margin-bottom: 4px; }
 
-/* 占比条：静止态就能看出大小 */
+
 .ms-bar { display: flex; align-items: center; gap: 8px; min-width: 120px; }
 .ms-bar i {
   display: block; height: 8px; border-radius: 2px;
@@ -518,7 +437,7 @@ table.ms-t-cmp td { padding: 8px 10px; }
 }
 .ms-bar span { font-size: 12px; color: var(--ink3); }
 
-/* 徽标：语义色，形状统一（SimpX 标签是 3px 圆角 + 细边） */
+
 .ms-tag {
   display: inline-block; padding: 1px 7px; border-radius: var(--r-sm);
   font-size: 12px; line-height: 1.7; white-space: nowrap;
@@ -531,7 +450,7 @@ table.ms-t-cmp td { padding: 8px 10px; }
 .ms-tag.botai { background: #f4eefe; border-color: #e2d5f8; color: #6d28d9; }
 .ms-tag.live { background: var(--ok-dim); border-color: #cfe8d8; color: var(--ok); }
 
-/* 行内链接：常驻下划线，静止态就看出能点 */
+
 a.ms-link {
   color: var(--brand-ink);
   text-decoration: underline;
@@ -541,20 +460,17 @@ a.ms-link {
 }
 a.ms-link:hover { text-decoration-color: currentColor; color: var(--brand-deep); }
 
-/* 来路是"哪一页"：跟在域名后面的一小段灰字（/thread-24757273-1.html）。
-   不用下划线、不用主色 —— 它不是可点的东西，只是让人点之前知道会去哪。
-   截到 28 字，长路径不许把表格撑宽（表格是 fixed 布局，撑的是整列）。 */
+
 .ms-refpath {
   display: block; margin-top: 1px; max-width: 100%;
   font-size:12px; line-height: 1.5;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--ink3);
-  /* 单行省略，不许折行：窄屏上 /thread-24757273-1.html 被 break-all 拆成
-     "…-1.htm" + "l"，看着像排版坏了。完整地址在 title 里。 */
+  
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
-/* 次要入口「重搜」：真实来路点不开时的退路，字重和颜色都要明显低于主链接 */
+
 a.ms-link-sub {
   margin-left: 5px; font-size:12px; color: var(--ink3);
   text-decoration: underline; text-decoration-color: rgba(98, 108, 122, .45);
@@ -562,7 +478,7 @@ a.ms-link-sub {
 }
 a.ms-link-sub:hover { color: var(--brand-ink); text-decoration-color: currentColor; }
 
-/* 访客标识：等宽、能看全、能复制 */
+
 a.ms-vid {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px; color: var(--ink2);
@@ -573,7 +489,7 @@ a.ms-vid {
 a.ms-vid:hover { color: var(--brand-ink); text-decoration-color: var(--brand-ink); }
 a.ms-vid.short { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
-/* 访客详情头 */
+
 .ms-visitor-head {
   background: var(--box); border: 1px solid var(--box-line);
   border-left: 3px solid var(--brand);
@@ -590,7 +506,7 @@ a.ms-vid.short { max-width: 150px; overflow: hidden; text-overflow: ellipsis; wh
 .ms-note { font-size: 12.5px; color: var(--ink3); margin: 8px 0 0; line-height: 1.8; }
 .ms-note b { color: var(--ink2); }
 
-/* 提示条：暖色（SimpX 米黄），左侧色条标出"这是要你看的" */
+
 .ms-alert {
   background: var(--warm-dim); border: 1px solid var(--warm-line);
   border-left: 3px solid var(--warm); border-radius: var(--r);
@@ -602,7 +518,7 @@ a.ms-vid.short { max-width: 150px; overflow: hidden; text-overflow: ellipsis; wh
   padding: 1px 5px; font-family: ui-monospace, Menlo, Consolas, monospace;
 }
 
-/* 代码块 */
+
 code.ms-code {
   display: block; background: #fff; border: 1px solid var(--box-line);
   border-radius: var(--r); padding: 10px 12px;
@@ -610,7 +526,7 @@ code.ms-code {
   font-size: 12.5px; word-break: break-all; color: var(--ink2);
 }
 
-/* 表单控件：3px 圆角（SimpX 几乎直角），焦点环用品牌蓝 */
+
 .ms-in {
   font: inherit; font-size: 13px; height: 30px; padding: 0 9px;
   border: 1px solid var(--line); border-radius: var(--r);
@@ -629,9 +545,7 @@ code.ms-code {
 .ms-btn.primary:hover { background: var(--brand-deep); border-color: var(--brand-deep); color: #fff; }
 .ms-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-/* ============================================================================
-   筛选栏（时间档 + 条件 + 查询/重置）
-   ========================================================================== */
+
 .ms-filters {
   background: #fff; border: 1px solid var(--box-line); border-radius: var(--r);
   padding: 12px 16px; margin: 0 0 12px;
@@ -652,7 +566,7 @@ code.ms-code {
 
 .ms-fl { display: inline-flex; gap: 6px; align-items: center; }
 
-/* 筛选生效提示条 */
+
 .ms-filter-chip {
   background: var(--brand-dim); border: 1px solid var(--brand-line); color: var(--ink2);
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -665,7 +579,7 @@ code.ms-code {
   border-bottom: 1px dashed currentColor;
 }
 .ms-chip-clear:hover { border-bottom-style: solid; text-decoration: none; }
-/* 收窄提示用暖色：这是一条"我们替你调整了范围"的告知，不是普通信息 */
+
 .ms-clamp-tip {
   flex-basis: 100%; margin-top: 8px; padding-top: 8px;
   border-top: 1px dotted var(--line-dot);
@@ -673,7 +587,7 @@ code.ms-code {
 }
 .ms-clamp-tip b { color: #5f3d05; }
 
-/* 分页 */
+
 .ms-pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 12px 2px 2px; }
 .ms-pager-info { font-size: 12px; color: var(--ink3); margin-right: auto; }
 .ms-pager .ms-in { height: 28px; padding: 0 6px; }
@@ -686,16 +600,14 @@ code.ms-code {
   font-size: 13px; color: var(--ink2);
 }
 
-/* ============================================================================
-   图表布局：三栏 / 两栏（窄屏退两列 → 一列）
-   ========================================================================== */
+
 .ms-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
 .ms-row > .ms-card { margin: 0; }
 .ms-row-wide { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
 .ms-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 canvas.ms-chart { display: block; width: 100%; }
 
-/* 实时看板：每列内纵向堆卡片 */
+
 .ms-board3 {
   display: grid; gap: 12px; align-items: start; margin: 0 0 12px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -704,7 +616,7 @@ canvas.ms-chart { display: block; width: 100%; }
 .ms-bcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .ms-bcol > .ms-card { margin: 0; }
 
-/* 榜单行：NO + 名称 + 数量 + 占比 */
+
 .ms-rank { display: flex; flex-direction: column; }
 .ms-rank-row {
   position: relative; display: grid; align-items: center; gap: 8px;
@@ -718,7 +630,7 @@ canvas.ms-chart { display: block; width: 100%; }
 .ms-rank-pct { position: relative; z-index: 1; font-size: 12px; color: var(--ink3); text-align: right; }
 .ms-rank-bar { position: absolute; left: 0; top: 0; bottom: 0; opacity: .12; border-radius: var(--r-sm); pointer-events: none; }
 
-/* 访问明细顶部：三个活跃数 + 说明/开关 */
+
 .ms-active3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .ms-active3 > div {
   background: #fff; border: 1px solid var(--box-line); border-radius: var(--r);
@@ -729,7 +641,7 @@ canvas.ms-chart { display: block; width: 100%; }
 
 .ms-visitnote { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 2px 12px; }
 .ms-visitnote .ms-note { flex: 1 1 320px; }
-/* 开关用原生 checkbox + 外观色，别自绘（自绘的开关键盘与读屏器都不认） */
+
 .ms-switch { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink2); cursor: pointer; user-select: none; flex: 0 0 auto; }
 .ms-switch input { width: 15px; height: 15px; accent-color: var(--brand); cursor: pointer; margin: 0; }
 
@@ -744,9 +656,7 @@ canvas.ms-chart { display: block; width: 100%; }
 }
 .ms-vf-export:hover { text-decoration-color: currentColor; }
 
-/* ============================================================================
-   登录 / 注册（.ms-auth 老结构，页面已改用 auth.css，这里保留兜底）
-   ========================================================================== */
+
 .ms-auth { max-width: 360px; margin: 9vh auto; background: #fff; border: 1px solid var(--box-line); border-radius: var(--r-lg); padding: 26px 24px; }
 .ms-auth h1 { margin: 0 0 4px; font-size: 19px; }
 .ms-auth p { margin: 0 0 18px; color: var(--ink3); font-size: 13px; }
@@ -757,16 +667,7 @@ canvas.ms-chart { display: block; width: 100%; }
 .ms-msg.err { color: var(--bad); }
 .ms-msg.ok { color: var(--ok); }
 
-/* ============================================================================
-   页脚（深蓝 + 顶部品牌蓝线）
-   ----------------------------------------------------------------------------
-   ★ 2026-11-23 老吕指出"底部的色系也不一致"。
-   原来后台根本没有页脚，用户中心只有一行灰字；而博客页脚是 `#1a56b8` 深蓝 +
-   顶部 3px 品牌蓝线。两套界面并排看，上面是同一个蓝、下面是白的，像两个站。
-   现在统一：底色 #1a56b8、顶部 3px var(--brand)、内容限宽 var(--wrap)、
-   一行链接 + 一行版权（版权里的名字链到博客的关于页）。
-   高度控制在 96px 以内 —— 博客的教训是页脚一旦超过 120px 就"头轻脚重"。
-   ========================================================================== */
+
 .ms-ft {
   background: #1a56b8;
   border-top: 3px solid var(--brand);
@@ -791,10 +692,10 @@ canvas.ms-chart { display: block; width: 100%; }
   margin-top: 10px; padding-top: 9px;
   border-top: 1px solid rgba(255, 255, 255, .22);
   display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center;
-  /* 深色底上的正文不用半透明到底：.8 混色后约 5:1，13px 偏暗 */
+  
   font-size: 13px; color: rgba(255, 255, 255, .9);
 }
-/* 版权行里的名字是链接：100% 白 + 常驻半透明下划线（静止态看得出能点） */
+
 .ms-ft-btm a {
   color: #fff;
   text-decoration: underline;
@@ -803,17 +704,11 @@ canvas.ms-chart { display: block; width: 100%; }
 }
 .ms-ft-btm a:hover { text-decoration-color: currentColor; }
 
-/* ============================================================================
-   平台管理（/platform）：独立页
-   ----------------------------------------------------------------------------
-   它没有统计侧栏，所以主体直接铺满。这里补几个只在这一页出现的零件。
-   ========================================================================== */
+
 .ms-shell-flat { display: block; }
 .ms-shell-flat .ms-main { width: 100%; }
 
-/* 用户与网站主表：一个用户占几行，左侧单元格跨行（rowspan）。
-   行与行之间不画粗线，只在"下一个用户"处加一条稍深的线 ——
-   否则一屏几十条横线，眼睛找不到"这里换人了"。 */
+
 .pf-ut { border-collapse: collapse; }
 .pf-ut tbody tr.pf-uroot > td { border-top: 1px solid var(--line); }
 .pf-ut tbody tr:first-child > td { border-top: 0; }
@@ -830,7 +725,7 @@ canvas.ms-chart { display: block; width: 100%; }
 .pf-user-acts { margin-top: 8px; }
 .pf-user-acts .ms-seg { height: 24px; line-height: 22px; padding: 0 8px; font-size: 12px; }
 
-/* 待开通提醒里的一排人：点一下就开通，不用再进表里找 */
+
 .pf-pending { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .pf-pending .ms-seg {
   display: inline-flex; flex-direction: column; align-items: flex-start;
@@ -838,24 +733,20 @@ canvas.ms-chart { display: block; width: 100%; }
 }
 .pf-pending .ms-seg small { font-size:12px; opacity: .72; font-weight: 400; }
 
-/* 顶栏上的平台管理图标：与其它白线图标同样式，但给一点点强调 */
+
 .ms-topact-admin { position: relative; }
 .ms-topact-admin::after {
   content: ''; position: absolute; right: 4px; top: 4px;
   width: 5px; height: 5px; border-radius: 50%; background: #7ee0a8;
 }
 
-/* ============================================================================
-   抽屉（访客详情 / 录屏详情）
-   ========================================================================== */
+
 .ms-drawer { position: fixed; inset: 0; background: rgba(16, 24, 40, .42); z-index: 80; display: none; }
 .ms-drawer.on { display: block; }
 .ms-drawer > div {
   position: absolute; right: 0; top: 0; bottom: 0; width: min(720px, 94vw);
   background: #fff; box-shadow: -8px 0 28px rgba(16, 24, 40, .14);
-  /* 抽屉是最容易露滚动条的地方：它是 fixed 全高 + overflow-y:auto，
-     一有内容就顶出一条贴右边界的条，正好压在卡片边上最难看。
-     隐藏轨道、保留滚动（2026-11-24 全站排查）。 */
+  
   overflow-y: auto; padding: 20px 22px;
   scrollbar-width: none; -ms-overflow-style: none;
 }
@@ -868,9 +759,7 @@ canvas.ms-chart { display: block; width: 100%; }
 }
 .ms-close:hover { background: var(--brand-dim); color: var(--brand-ink); border-color: var(--brand-line); }
 
-/* ============================================================================
-   平台管理（超管）
-   ========================================================================== */
+
 .pf-tabs { display: flex; gap: 2px; margin: 0 0 18px; border-bottom: 1px solid var(--line); }
 .pf-tabs a {
   padding: 9px 15px; font-size: 13.5px; color: var(--ink2);
@@ -891,11 +780,7 @@ button.ms-seg.primary:hover { background: var(--brand-deep); color: #fff; }
 button.ms-seg.danger { color: var(--bad); border-color: #f0d6d6; }
 button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad); color: var(--bad); }
 
-/* ── 顶部工具条：一条横排，输入框定宽、动作靠左、合计靠右 ────────────────
-   2026-11-24 老吕：「右侧这些做好规范布局管理，现在有点不美观」。
-   原来这一条是行内 style 拼的（每个页面各自写一遍 height/padding/min-width），
-   于是「用户」页和「网站」页的搜索框宽度、按钮高度都不一样，右端合计还被挤掉。
-   现在统一成一个类：宽度、高度、间距、对齐只看这一处。 */
+
 .pf-bar {
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   margin: 0 0 14px;
@@ -904,7 +789,7 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
   height: 32px; padding: 0 10px; box-sizing: border-box;
   border: 1px solid var(--line); border-radius: var(--r);
   font: inherit; font-size: 13.5px; color: var(--ink); background: #fff;
-  /* 定宽 240：跟着页面宽度伸展的搜索框会让"搜索"按钮每次都换位置 */
+  
   width: 240px; max-width: 100%;
 }
 .pf-bar input:focus { outline: 0; border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-line); }
@@ -916,10 +801,10 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
   font-size: 13px; color: var(--ink2); cursor: pointer;
 }
 .pf-check input { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
-/* 合计靠右：auto 外边距是唯一的定位手段，别用 position 硬挪 */
+
 .pf-total { margin-left: auto; font-size: 12.5px; color: var(--ink3); }
 
-/* 排序：一行小字链接，与工具条同一套间距 */
+
 .pf-sorts {
   display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
   margin: -4px 0 12px;
@@ -927,27 +812,19 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
 .pf-sorts-lb { font-size: 12.5px; color: var(--ink3); }
 .pf-sorts .ms-note { margin: 0; }
 
-/* 表格：容器负责横向滚动，页面本身永远不横向滚动。
-   ★ 这一条是 iframe 模式的关键 —— 平台页被博客后台嵌着时，
-     页面一旦横向滚动，右侧那列就被 iframe 边缘切掉（线上截图那样）。 */
+
 .pf-scroll { overflow-x: auto; }
 .pf-scroll > table { min-width: 720px; }
 
 .pf-newbox {
   background: #fff; border: 1px dashed var(--line); border-radius: var(--r); margin: 0 0 14px;
-  /* ★ 限宽 980：宽屏（iframe 内宽 1400）时表单会被拉成三根 440px 的空长条，
-     看着散。表单不是表格，不需要铺满 —— 与 WP 给输入框定宽同一个道理。
-     限宽后三列各约 300px，右侧留白清清楚楚。 */
+  
   max-width: 980px;
 }
 .pf-newbox summary { cursor: pointer; padding: 10px 14px; font-size: 13.5px; color: var(--brand-ink); }
 .pf-newbox[open] summary { border-bottom: 1px dotted var(--line-dot); }
 
-/* ── 新增表单：一个网格，不再是三行 flex ─────────────────────────────────
-   ★ 固定 3 列而不是 auto-fit：字段是 5 个，auto-fit 在宽容器会排出 5 列
-     → 最后一行只剩一个孤零零的输入框。3 列正好是「账号/昵称/密码」
-     与「站名/域名」两组，无论容器多宽都是这个读法。
-     窄屏两档断点降成 2 列、1 列（minmax(0,1fr) 的下限是 0，不会被 input 顶破）。 */
+
 .pf-newform {
   display: grid; gap: 14px 16px; padding: 16px 14px 14px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -955,7 +832,7 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
 }
 .pf-newform label {
   display: flex; flex-direction: column; gap: 5px;
-  min-width: 0;                       /* 少这个，网格子项会被 input 的固有宽度顶破 */
+  min-width: 0;                       
   font-size: 12.5px; color: var(--ink2);
 }
 .pf-newform input[type=text] {
@@ -964,15 +841,14 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
   font: inherit; font-size: 13.5px; color: var(--ink); background: #fff;
 }
 .pf-newform input[type=text]:focus { outline: 0; border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-line); }
-/* 动作行占满整行：按钮 + 勾选 + 一句说明，从左到右读 */
+
 .pf-newacts {
   grid-column: 1 / -1;
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
   padding-top: 2px;
 }
 .pf-newacts .ms-seg.primary { height: 34px; padding: 0 18px; }
-/* 勾选格：与输入框同一行、同一底线（贴在网格第 6 格，第二行就满了，
-   不会留一个缺口）。要压过 .pf-newform label 的 column 布局 → 特异性 0,2,0。 */
+
 .pf-newform .pf-checkcell {
   flex-direction: row; align-items: center; gap: 6px;
   align-self: end; height: 34px; font-size: 13px; color: var(--ink2); cursor: pointer;
@@ -984,22 +860,18 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
 }
 @media (max-width: 560px) {
   .pf-newform { grid-template-columns: 1fr; }
-  /* 手机上「合计」独占一行，跟在筛选动作下面读 */
+  
   .pf-total { flex: 1 0 100%; margin-left: 0; }
 }
 
-/* ============================================================================
-   热力图（真实页面底图 + 坐标叠加）
-   ========================================================================== */
+
 .ms-heat-wrap { border: 1px solid var(--box-line); border-radius: var(--r); overflow: hidden; background: #fff; }
 .ms-heat-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; background: var(--box); border-bottom: 1px solid var(--box-line); }
 .ms-heat-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink2); cursor: pointer; user-select: none; }
 .ms-heat-toggle input { width: 14px; height: 14px; margin: 0; accent-color: var(--brand); }
 .ms-heat-stage { position: relative; max-height: 72vh; min-height: 320px; overflow: auto; background: var(--line3); padding: 10px; }
 .ms-heat-fit { position: relative; margin: 0 auto; transform-origin: top left; background: #fff; box-shadow: 0 1px 8px rgba(16, 24, 40, .08); }
-/* pointer-events:none 是热力图能对齐的关键：滚轮必须落到 .ms-heat-stage，
-   由外层统一滚动，SVG 叠加层和底图才会一起动。允许 iframe 自己接收滚轮的话，
-   它内部一滚、热区就停在原地 —— 看起来就是"热力图不跟随页面"。 */
+
 .ms-heat-frame { display: block; border: 0; transform-origin: top left; background: #fff; pointer-events: none; user-select: none; }
 .ms-heat-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .ms-heat-svg .hc { fill: #ff3b30; transform-box: fill-box; transform-origin: center; }
@@ -1015,20 +887,15 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
 .ms-heat-snap iframe { border: 0; display: block; pointer-events: none; background: #fff; }
 .ms-heat-snap .replayer-wrapper { transform: none !important; }
 
-/* 屏幕回放 */
+
 .ms-rec { background: var(--box); border: 1px solid var(--box-line); border-radius: var(--r); padding: 10px; min-height: 200px; }
 .ms-rec .rr-player { border-radius: var(--r); overflow: hidden; margin: 0 auto; box-shadow: 0 2px 12px rgba(16, 24, 40, .1); }
 .ms-rec .rr-player__frame { border-radius: 0; }
 .ms-rec-act { font-size: 12px; color: var(--ink2); white-space: nowrap; }
 .ppill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size:12px; font-weight: 700; }
 
-/* ============================================================================
-   响应式：≤1180 收图表列 → ≤860 侧栏改成横滑 → ≤640 单列
-   ========================================================================== */
-/* 频道条铺满七项后（2026-11-24 老吕定：不再收「更多」），
-   861~1180 这一段会跟站点选择框挤在一起 —— 900 实测横向溢出 53px。
-   收窄频道项的字号与内边距，同时给站点选择框封顶；
-   860 及以下整条频道条收进三横菜单，不再参与排布。 */
+
+
 @media (max-width: 1180px) {
   .mod-switch .ch-i { padding: 2px 6px; font-size: 12.5px; }
   .ms-sitesel, .ms-siteone { max-width: 220px; }
@@ -1044,10 +911,7 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
 @media (max-width: 820px) { .ms-board3 { grid-template-columns: 1fr; } }
 
 @media (max-width: 860px) {
-  /* 窄屏：顶栏两行（品牌 + 动作 / 站点选择占满一行），侧栏变横滑菜单。
-     ★ 2026-11-24 修：原来写在 .ms-hd 上，但 .ms-hd 不是 grid 容器
-       （grid 在 .ms-hd-in 上），那三行 grid-template-* 一直是死声明。
-       顺手改成 .ms-hd-in，并把中段包成 .ms-hd-mid。 */
+  
   .ms-hd { height: auto; }
   .ms-hd-in {
     height: auto; padding: 8px var(--pad-x) 10px;
@@ -1058,8 +922,7 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
   .ms-topacts { grid-area: acts; }
   .ms-hd-mid { grid-area: mid; width: 100%; }
   .ms-sitesel, .ms-siteone { max-width: none; width: 100%; }
-  /* 频道条在窄屏隐藏 —— 频道入口在三横菜单里（与博客/论坛同一处理，
-     否则顶栏同时出现「频道条」和「菜单里的频道」两个入口） */
+  
   .d-only { display: none !important; }
   .ms-shell { display: block; }
   .ms-side {
@@ -1077,22 +940,19 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
   .ms-nav a:hover, .ms-nav a.on { border-left: 0; border-bottom-color: var(--brand); padding-left: 12px; }
   .ms-side-foot { display: none; }
   .ms-top { top: 0; }
-  /* 全屏：shell 不再加左右 padding（横向滚动的菜单需要从边缘开始） */
+  
   .ms-shell { padding: 0; }
   .ms-body { padding: 14px var(--pad-x) 24px; }
   .ms-ft-in { padding: 14px 16px 12px; }
   .ms-ft-row { flex-direction: column; gap: 4px; }
-  .ms-ft-sub { display: none; }        /* 手机上每一像素都宝贵，副标题在首页与关于页已有 */
+  .ms-ft-sub { display: none; }        
   .ms-ft-links { gap: 2px 18px; }
   .ms-ft-links a { min-height: 30px; padding: 4px 0; }
   .ms-ft-btm { margin-top: 8px; padding-top: 8px; }
-  /* 输入框 16px 起：低于它 iOS 聚焦会放大整页 */
+  
   .ms-in, .ms-seg button, .ms-qbtn, .ms-dates input, .ms-filters select { font-size: 16px; }
 
-  /* 自定义日期在窄屏必须换行 + 输入框可压缩。
-     ★ 踩过：两个 <input type=date> 各有浏览器给的最小宽度（≈110px），
-       加上「~」和「查看」按钮，一行 379px 塞进 366px 的容器 → 横向溢出 1px。
-       页面只多 1px 也会出现横向拖动条，手机上看着像布局坏了。 */
+  
   .ms-dates { width: 100%; flex-wrap: wrap; }
   .ms-dates input { flex: 1 1 0; min-width: 0; }
   .ms-dates .ms-btn { flex: 0 0 auto; }
@@ -1107,10 +967,7 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
   .ms-kpi .v, .ms-bignum { font-size: 26px; }
 }
 
-/* ===== 站内搜索（/search，2026-11-24）=======================================
-   WAP 三横菜单里的搜索入口落在这一页：搜站点名 / 域名。
-   本站点名的颜色必须是链接色（--brand-ink）：这一整行都是可点的，
-   静止态就要看得出来，不能只靠 hover 变蓝（老吕定的硬规范）。 */
+
 .sr-list { display: grid; gap: 8px; margin: 12px 0 0; }
 .sr-i {
   display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
@@ -1122,46 +979,20 @@ button.ms-seg.danger:hover { background: var(--bad-dim); border-color: var(--bad
 .sr-i:hover .sr-n { text-decoration: underline; }
 .sr-d { font-size: 13px; color: var(--ink3); }
 @media (max-width: 860px) {
-  /* 手机上站点名与域名各占一行：并排会挤成两截被截断的字符串 */
+  
   .sr-i { flex-direction: column; gap: 3px; }
 }
 
-/* ===== iframe 嵌入模式（2026-11-24）=========================================
-   博客后台 /admin/platform 用 <iframe> 嵌 /platform?embed=1。
-   嵌入时这一页不再输出自己的顶栏，边距交给父页（博客后台的 .amain）——
-   否则会看到"顶上一条蓝条 + 里面还有一圈内边距"，像页中页。 */
-/* ★★ 2026-11-24 修（老吕截图：统计右侧显示有问题）：
-   原来 embed 时把 .ms-main / .ms-body 的 padding 全归零 ——
-   本意同样是"父页已有留白"，但父页那个 iframe 只有 1px 边框、没有内边距，
-   于是表格直接贴死右边缘。现在保留一层内边距（18/20），父页不加，只有这一层。 */
+
+
 .ms-embed .ms-shell-flat { min-height: 0; }
 .ms-embed .ms-main { padding: 18px 20px 20px; }
 .ms-embed .ms-body { padding: 0; }
 
-/* ============================================================================
-   ★ 2026-11-24 输入框 16px（chinese-frontend CN013）
-   ----------------------------------------------------------------------------
-   iOS Safari 对 font-size <16px 的 input/select/textarea 会在聚焦时把整页放大，
-   而且缩不回去 —— 用户会发现"点一下输入框屏幕变大了"。
-   后台是高频工作表：桌面上 16px 会把每行撑高 4px、表格密度明显变松，
-   所以**按设备分流**，不做一刀切：
 
-     · 桌面（精确指针，鼠标）→ 保持 13px 紧凑密度，这是给眼睛快速扫表的
-     · 触摸设备 / 窄屏          → 16px，避免 iOS 放大
-
-   这不算"绕过规范"：规范要防的是手机上打字突然全屏，桌面上不存在这个行为。 */
 @media (pointer: coarse), (max-width: 860px) {
   .ms-in, input, select, textarea { font-size: 16px; }
   .ms-in { height: 34px; padding: 0 10px; }
 }
 
-/* ============================================================================
-   ★ 规范检查器会在这里报 CN013（输入框 <16px）—— **已确认可忽略**。
-   ----------------------------------------------------------------------------
-   本文件末尾有 @media (pointer: coarse), (max-width: 860px) 把输入框抬到 16px。
-   audit_cn.py 只做静态扫描，不认媒体查询里的覆盖，所以桌面的 13px 仍被报出来。
 
-   为什么不干脆全站 16px：后台/表单是高频工作表，桌面上 16px 会把每行撑高 4px，
-   一屏少看两行；而规范要防的是**手机打字时整页被放大**，桌面上不存在这个行为。
-   真机验证（tmp/check-input-font.js，iPhone UA + 390 宽）：可见输入框 8 个全部 16px。
-   ============================================================================ */

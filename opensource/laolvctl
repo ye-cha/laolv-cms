@@ -1,340 +1,43 @@
-#!/usr/bin/env node
-'use strict';
-/* ══════════════════════════════════════════════════════════════════════════════
-   laolvctl —— 全家桶的运维命令（P1-8）
-   ----------------------------------------------------------------------------
-   文档 §7.2 P1-8 原文：「`laolvctl backup --all` 四库同一时间点」，
-   归在「安全与信任」：一个开源产品敢让你装，就得让你能把数据完整搬走。
+#!/bin/sh
+# laolvctl —— 入口。逻辑在 laolvctl.js，这里只负责"本机有没有 node"。
+#
+# 为什么要有这一层：这是给 Docker 主机用的包，主机上不保证有 node。
+# 有 node 就直接跑；没有就用镜像里那份 node 跑，
+# 这样「解包 → ./laolvctl init → docker compose up」三步在任何装了 Docker 的机器上都能走通。
+set -e
 
-   ★★ 为什么"四库同一时间点"必须说清楚它能做到什么、做不到什么：
-      四个站是四个独立的 SQLite 文件，**没有跨库事务** —— 严格意义上的"同一时刻"
-      对四个文件是不存在的。真话是：一个备份窗口（毫秒级）+ 明确的窗口大小 +
-      每库各自的快照时刻。把这个窗口写进 manifest，比吹"完全一致"有用：
-      真出事的时候，人要判断的是"这几毫秒里有没有正在写的东西"。
+D=$(cd "$(dirname "$0")" && pwd)
+VER=1.1.0
+UIDG=$(id -u):$(id -g)
 
-   ★ 用 `VACUUM INTO` 而不是 `cp`：
-      `cp` 一个正在写的 SQLite（WAL 模式下还有 -wal/-shm）会拿到**半截事务**，
-      恢复时 `integrity_check` 报一堆错，而那一刻你只有这一份备份。
-      `VACUUM INTO` 走的是数据库自己的读事务，拿到的一定是**一致快照**，
-      而且顺手整理碎片（体积往往比原库小）。
+if command -v node >/dev/null 2>&1; then
+  exec node "$D/laolvctl.js" "$@"
+fi
 
-   ★ 每个备份都当场验：`integrity_check` + 关键表行数。
-     备份没验 = 不知道有没有备份。等到要恢复才发现文件是坏的，那是最坏的时机。
+if ! command -v docker >/dev/null 2>&1; then
+  echo "这台机器上既没有 node 也没有 docker —— 这个包需要 Docker 才能装。" >&2
+  exit 2
+fi
 
-   用法：
-     laolvctl backup --all                  # 四个库都备
-     laolvctl backup --db blog              # 只备一个（account|blog|bbs|stat|corp）
-     laolvctl backup --all --keep 7         # 备完只留最近 7 份
-     laolvctl backup --all --gzip
-     laolvctl list                          # 列出已有备份
-     laolvctl --version
-   ══════════════════════════════════════════════════════════════════════════════ */
+CMD=${1:-help}
+case "$CMD" in
+  init|backup|list|--version|-v|help|"")
+    # 只在文件系统上干活，不需要 docker 命令：用 app 镜像里的 node
+    exec docker compose -f "$D/compose.tools.yml" run --rm --no-deps \
+      --entrypoint node --user "$UIDG" -e LAOLV_HOME_HOST="$D" tools /w/laolvctl.js "$@"
+    ;;
+esac
 
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
-const zlib = require('zlib');
+# 其余命令要调 docker（起容器、看状态），只有安装器镜像里同时有 node 与 docker cli
+if ! docker image inspect "laolv-installer:$VER" >/dev/null 2>&1; then
+  echo "本机没有 node。这条命令需要安装器镜像里那份 node + docker cli：" >&2
+  echo "  docker compose -f compose.install.yml build installer" >&2
+  echo "（或者在这台机器上装一个 node 22，之后 ./laolvctl 会直接用本机的）" >&2
+  exit 2
+fi
 
-const VERSION = '1.0.0';
-
-/* 四个壳的数据目录 → 库文件名。★ 唯一真源：加一个壳只改这张表。 */
-const DBS = [
-  { key: 'account', label: '统一账号中心', dir: 'accountd', file: 'account.db', tables: ['users'] },
-  /* ★ 表名照**真实库**写（content.db 里没有 posts 这张表，那是论坛的）：
-     这一列不是装饰，它是"备份里到底有没有内容"的判据 ——
-     写错表名会让闸门永远打印 posts=null，看着像"库是空的"。 */
-  { key: 'blog', label: '博客（laolvblog）', dir: 'blog', file: 'content.db', tables: ['blogs', 'contents', 'options'] },
-  { key: 'corp', label: '企业站（laolvcom）', dir: 'corp', file: 'content.db', tables: ['poly_contents', 'content_models'] },
-  { key: 'stat', label: '统计（laolvstat）', dir: 'stat', file: 'stats.db', tables: ['sites', 'events'] },
-  { key: 'bbs', label: '论坛（laolvforum）', dir: 'bbs', file: 'bbs.db', tables: ['topics', 'posts'] },
-];
-
-function arg(name, dflt) {
-  const i = process.argv.indexOf('--' + name);
-  if (i < 0) return dflt;
-  const v = process.argv[i + 1];
-  return v && !v.startsWith('--') ? v : true;
-}
-const flag = name => process.argv.includes('--' + name);
-
-function dataRoot() {
-  return path.resolve(claim(process.env.LAOLV_DATA) || path.join(__dirname, 'data'));
-}
-function claim(v) { return typeof v === 'string' ? v : ''; }
-
-function stamp(d) {
-  const p = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-}
-
-function sha256(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-}
-
-/* 一个库的备份：VACUUM INTO + 当场 integrity_check + 行数 */
-function backupOne(spec, root, outDir, opt) {
-  const src = path.join(root, spec.dir, spec.file);
-  const rec = { key: spec.key, label: spec.label, src, ok: false };
-  if (!fs.existsSync(src)) {
-    rec.skipped = '库文件不存在（这个壳可能没装）';
-    return rec;
-  }
-  const { DatabaseSync } = require('node:sqlite');
-  const dst = path.join(outDir, `${spec.key}-${spec.file}`);
-
-  const t0 = Date.now();
-  let db = null;
-  try {
-    /* readOnly 打开源库：备份是只读行为，不许在备份期间改任何东西。
-       ★ 但 `VACUUM INTO` 需要**读事务**，readOnly 连接可以执行它。 */
-    db = new DatabaseSync(src, { readOnly: true });
-    const before = {};
-    for (const t of spec.tables) {
-      try { before[t] = db.prepare(`SELECT COUNT(*) c FROM "${t}"`).get().c; } catch (e) { before[t] = null; }
-    }
-    try { fs.rmSync(dst, { force: true }); } catch (e) {}
-    db.exec(`VACUUM INTO '${dst.replace(/'/g, "''")}'`);
-    rec.rows = before;
-  } catch (e) {
-    rec.err = String((e && e.message) || e);
-    return rec;
-  } finally {
-    try { if (db) db.close(); } catch (e) {}
-  }
-  rec.ms = Date.now() - t0;
-  rec.snapshot_at = new Date(t0).toISOString();
-
-  /* 当场验这份文件：没验的备份等于没有备份 */
-  let chk = null;
-  try {
-    const v = new DatabaseSync(dst, { readOnly: true });
-    const integ = v.prepare('PRAGMA integrity_check').get();
-    chk = { integrity: String(Object.values(integ || {})[0] || 'unknown'), rows: {} };
-    for (const t of spec.tables) {
-      try { chk.rows[t] = v.prepare(`SELECT COUNT(*) c FROM "${t}"`).get().c; } catch (e) { chk.rows[t] = null; }
-    }
-    v.close();
-  } catch (e) {
-    rec.err = '备份文件打不开：' + String((e && e.message) || e);
-    return rec;
-  }
-  rec.verify = chk;
-  const sameRows = spec.tables.every(t => chk.rows[t] === rec.rows[t] || rec.rows[t] === null);
-  if (chk.integrity !== 'ok') { rec.err = 'integrity_check = ' + chk.integrity; return rec; }
-  if (!sameRows) { rec.err = '备份里的行数跟源库不一致（备份不可信）'; return rec; }
-
-  rec.bytes = fs.statSync(dst).size;
-  rec.sha256 = sha256(dst);
-  if (opt.gzip) {
-    const gz = dst + '.gz';
-    fs.writeFileSync(gz, zlib.gzipSync(fs.readFileSync(dst), { level: 9 }));
-    rec.gzip_bytes = fs.statSync(gz).size;
-    fs.rmSync(dst, { force: true });
-    rec.file = path.basename(gz);
-  } else {
-    rec.file = path.basename(dst);
-  }
-  rec.ok = true;
-  return rec;
-}
-
-function cmdBackup() {
-  const root = dataRoot();
-  if (!fs.existsSync(root)) {
-    console.error(`找不到数据目录：${root}（用 LAOLV_DATA 指定）`);
-    process.exit(2);
-  }
-  const only = arg('db', '');
-  let list = DBS;
-  if (only && only !== true) {
-    list = DBS.filter(d => d.key === String(only));
-    if (!list.length) {
-      console.error(`没有这个库：${only}（可选：${DBS.map(d => d.key).join(' / ')}）`);
-      process.exit(2);
-    }
-  } else if (!flag('all')) {
-    console.error('要么 --all，要么 --db <account|blog|corp|stat|bbs>');
-    process.exit(2);
-  }
-
-  const t0 = new Date();
-  const outDir = path.join(root, 'backups', stamp(t0));
-  fs.mkdirSync(outDir, { recursive: true });
-
-  console.log(`── 备份 ${list.length} 个库 → ${outDir} ──`);
-  const recs = [];
-  for (const spec of list) {
-    const r = backupOne(spec, root, outDir, { gzip: flag('gzip') });
-    recs.push(r);
-    if (r.ok) {
-      console.log(`  ✔ ${r.key.padEnd(7)} ${(r.bytes / 1024).toFixed(0)}KB  ${r.ms}ms  integrity=ok  `
-        + Object.entries(r.rows).map(([k, v]) => `${k}=${v}`).join(' '));
-    } else if (r.skipped) {
-      console.log(`  – ${r.key.padEnd(7)} ${r.skipped}`);
-    } else {
-      console.log(`  ✘ ${r.key.padEnd(7)} ${r.err}`);
-    }
-  }
-  const t1 = new Date();
-
-  const manifest = {
-    tool: 'laolvctl',
-    version: VERSION,
-    kind: 'backup',
-    /* ★ 这句话是给人看的，不是免责声明：出事时人要判断"窗口里有没有正在写" */
-    consistency: '每个库各自是一致快照（VACUUM INTO）。四库之间没有跨库事务，'
-      + '只保证落在同一个备份窗口内 —— 窗口大小见 window_ms 与每库的 snapshot_at。',
-    window_ms: t1 - t0,
-    started_at: t0.toISOString(),
-    finished_at: t1.toISOString(),
-    data_root: root,
-    dbs: recs,
-  };
-  fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-
-  const bad = recs.filter(r => !r.ok && !r.skipped);
-  console.log(`  窗口 ${manifest.window_ms}ms；manifest.json 已写入`);
-  if (bad.length) { console.log(`判决：FAIL（${bad.length} 个库失败）`); process.exit(1); }
-  console.log('判决：PASS');
-
-  if (arg('keep', '')) prune(root, Number(arg('keep')) || 0);
-}
-
-function prune(root, keep) {
-  if (!keep) return;
-  const bdir = path.join(root, 'backups');
-  const all = fs.readdirSync(bdir, { withFileTypes: true })
-    .filter(d => d.isDirectory() && /^\d{8}-\d{6}$/.test(d.name))
-    .map(d => d.name).sort();
-  const drop = all.slice(0, Math.max(0, all.length - keep));
-  for (const d of drop) {
-    fs.rmSync(path.join(bdir, d), { recursive: true, force: true });
-    console.log(`  清掉旧备份 ${d}（--keep ${keep}）`);
-  }
-}
-
-function cmdList() {
-  const bdir = path.join(dataRoot(), 'backups');
-  if (!fs.existsSync(bdir)) { console.log('还没有备份。'); return; }
-  const rows = fs.readdirSync(bdir, { withFileTypes: true })
-    .filter(d => d.isDirectory()).map(d => d.name).sort();
-  if (!rows.length) { console.log('还没有备份。'); return; }
-  for (const name of rows) {
-    const mf = path.join(bdir, name, 'manifest.json');
-    let info = '（没有 manifest）';
-    if (fs.existsSync(mf)) {
-      try {
-        const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
-        const okN = (m.dbs || []).filter(d => d.ok).length;
-        info = `${okN} 个库 · 窗口 ${m.window_ms}ms · ${m.finished_at}`;
-      } catch (e) { info = '（manifest 坏了）'; }
-    }
-    console.log(`  ${name}  ${info}`);
-  }
-}
-
-/* ── init：把 .env.example 变成能直接 up 的 .env ────────────────────────────
-   ★ 为什么要有这一条（2026-12-11 实测出来的）：
-     compose 里三个密钥用的是 `${X:?...}` —— 故意不给默认值，防止有人拿默认密钥上线。
-     代价是 `cp .env.example .env` 之后**第一条 up 命令就报错**：
-       error while interpolating ... CHANNEL_ADMIN_KEY is missing a value
-     对"2 分钟能跑起来"这条标准来说，让用户在第一步就撞墙是不可接受的。
-     所以这里把"生成三个随机串 + 把 LAOLV_SRC 指向仓库根"合成一条命令。
-
-   ★ 长度用 24 字节（48 位 hex），与 README 写的 `openssl rand -hex 24` 一致。
-     代码侧没有任何长度校验（只是字符串比对），所以改了也不会出问题。
-   ★ 不打印密钥值：终端里滚过的密钥会被 shell history / 截图带走。 */
-function cmdInit() {
-  const dir = path.resolve(__dirname);              /* opensource/ */
-  const src = path.join(dir, '.env.example');
-  const dst = path.join(dir, '.env');
-
-  if (!fs.existsSync(src)) {
-    console.error('找不到 ' + src + ' —— 这个目录不完整，重新解压发行包。');
-    process.exit(1);
-  }
-  if (fs.existsSync(dst) && !flag('force')) {
-    console.error('.env 已经存在（' + dst + '）。');
-    console.error('要重新生成请加 --force —— 注意：会覆盖现有密钥，已经跑起来的站会对不上。');
-    process.exit(1);
-  }
-
-  let txt = fs.readFileSync(src, 'utf8');
-  const made = [];
-
-  for (const k of ['CHANNEL_ADMIN_KEY', 'BBS_ADMIN_KEY', 'STAT_SALT']) {
-    const v = crypto.randomBytes(24).toString('hex');
-    const re = new RegExp('^' + k + '=.*$', 'm');
-    if (re.test(txt)) { txt = txt.replace(re, k + '=' + v); made.push(k); }
-    else { txt += '\n' + k + '=' + v + '\n'; made.push(k + '(追加)'); }
-  }
-
-  /* LAOLV_SRC 必须指向仓库根（含 blogsrv/ bbssrv/ stat2/ accountd/），
-     也就是 opensource/ 的上一级。示例里写的是相对 `../..`，
-     只有在 opensource 位于 src/opensource 这种两层结构下才对。
-     这里直接写绝对路径，省掉一类"路径猜错"的启动失败。 */
-  /* ★★ 为什么容器里必须显式给 LAOLV_SRC（2026-12-11 端到端闸门抓出来的真故障）：
-     在容器里跑 `node ./laolvctl init` 时 __dirname 是 `/w/opensource`，
-     算出来写进 .env 的 LAOLV_SRC=/w —— 那是**容器内**的路径，宿主机上不存在。
-     接着 `docker compose up` 会把宿主机一个空目录挂成 `/app:ro`，再往 `/app/data`
-     挂第二次，报：
-       make mountpoint "/app/data": mkdirat ... read-only file system
-     这个报错完全看不出跟路径有关，能查一整天。
-
-     ★ 注意：**不能**用"这个目录底下有没有 blogsrv/ 四个目录"来判真假 ——
-       容器内 /w 底下四个目录都在（就是同一个仓库），判据永远为真。
-       在容器里没法验证宿主机路径，所以只能要求人显式给，不给就停下来。 */
-  const envSrc = (process.env.LAOLV_SRC || '').trim();
-  const inDocker = fs.existsSync('/.dockerenv');
-  if (inDocker && !envSrc) {
-    console.error('检测到在 Docker 容器里运行：没法自动判断宿主机上的仓库根在哪。');
-    console.error('  现在算出来的会是容器内路径（比如 /w），写进 .env 后宿主机上不存在，');
-    console.error('  接下来 `docker compose up` 会报 make mountpoint "/app/data": read-only file system。');
-    console.error('');
-    console.error('  加一个环境变量告诉它就行：  -e LAOLV_SRC="$(cd .. && pwd)"');
-    process.exit(1);
-  }
-
-  const root = envSrc || path.dirname(dir);
-  if (!inDocker) {
-    /* 宿主机上可以真去对账：仓库根必须含这四个目录，缺一个就别把错值写进文件 */
-    const missing = ['blogsrv', 'bbssrv', 'stat2', 'accountd'].filter(function (d) {
-      return !fs.existsSync(path.join(root, d));
-    });
-    if (missing.length) {
-      console.error('LAOLV_SRC 指向的目录不像仓库根：' + root);
-      console.error('  缺：' + missing.join(' / '));
-      console.error('  正常情况它应该是 opensource/ 的上一级，里面直接就有这四个目录。');
-      process.exit(1);
-    }
-  }
-
-  if (/^LAOLV_SRC=/m.test(txt)) txt = txt.replace(/^LAOLV_SRC=.*$/m, 'LAOLV_SRC=' + root);
-  else txt += '\nLAOLV_SRC=' + root + '\n';
-
-  fs.writeFileSync(dst, txt, { mode: 0o600 });
-
-  console.log('已生成 ' + dst);
-  console.log('  密钥（随机，未打印）: ' + made.join(' / '));
-  console.log('  LAOLV_SRC = ' + root);
-  console.log('');
-  console.log('下一步：');
-  console.log('  docker compose --profile core --profile blog up -d');
-  console.log('  然后打开 http://127.0.0.1:8082/install 建第一个账号');
-}
-
-function main() {
-  if (flag('version') || process.argv.includes('-v')) { console.log(VERSION); return; }
-  const cmd = process.argv[2] || '';
-  if (cmd === 'init') return cmdInit();
-  if (cmd === 'backup') return cmdBackup();
-  if (cmd === 'list') return cmdList();
-  console.log('laolvctl ' + VERSION);
-  console.log('  laolvctl init                          # 生成 .env 并填好三个随机密钥');
-  console.log('  laolvctl backup --all [--gzip] [--keep N]');
-  console.log('  laolvctl backup --db <account|blog|corp|stat|bbs>');
-  console.log('  laolvctl list');
-  console.log('  laolvctl --version');
-}
-
-main();
+exec docker run --rm -i --user "$UIDG" --entrypoint node \
+  -v "$D:$D" -w "$D" \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -e LAOLV_HOME_HOST="$D" \
+  "laolv-installer:$VER" "$D/laolvctl.js" "$@"

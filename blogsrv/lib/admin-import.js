@@ -22,7 +22,7 @@ function tmpDir() {
       const p = path.join(TMP_DIR, f);
       if (now - fs.statSync(p).mtimeMs > 2 * 3600 * 1000) fs.unlinkSync(p);
     }
-  } catch (e) { /* 清理失败不影响上传 */ }
+  } catch (e) {  }
   return TMP_DIR;
 }
 
@@ -232,7 +232,7 @@ async function handleApply(req, res, me) {
     const pkg = I.read(fs.readFileSync(file));
     const pl = I.plan(pkg);
     const r = I.apply(pkg, pl, { authorId: me && me.id ? Number(me.id) : 1 });
-    try { fs.unlinkSync(file); } catch (e) { /* 删不掉也没关系，下次自动清 */ }
+    try { fs.unlinkSync(file); } catch (e) {  }
     console.log(`[blogsrv] import ok by ${me && me.username}: ${r.contents} 篇 / ${r.comments} 评 / ${r.aliases} 链接`);
     return { redirect: enc(r) };
   } catch (e) {

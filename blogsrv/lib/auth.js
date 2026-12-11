@@ -5,12 +5,10 @@ const https = require('https');
 const { esc } = require('./md');
 const T = require('./theme');
 const L = require('./layout');
-/* 静态资源版本：拿不到构建号就退回 1（URL 带 v= 只是为了让 CDN/浏览器换缓存） */
+
 const SITE_VERSION = String(process.env.BUILD_ID || '1');
 
-/* 登录页的站名与图标跟着站点配置走（2026-11-30）：
-   以前写死「老吕」，学茶网/抗战记忆这些站登录时顶着别人的名字。
-   db 读不到（安装向导、账号服务自检）时退回老值，不让登录页因为配置缺失而崩。 */
+
 const SITE = (() => {
   try {
     const D = require('./db');
@@ -19,18 +17,12 @@ const SITE = (() => {
   } catch (e) { return '老吕'; }
 })();
 
-/* ★ WAP 三横菜单的样式在 chrome.js 的 css() 里（CH.css），
-   而登录/注册页原来只引了 tokens.css + shell.css + theme。
-   结果：手机上打开菜单，菜单项是**浏览器默认蓝**压在深色页头上（1.76:1，看不见）。
-   （2026-11-30 对比度闸门抓出来的。） */
+
 const CH = require('./chrome');
 
 const pathCache = new Map();
 
-/* ★ 转发给账号服务时要告诉它"我是哪个站"（2026-11-26）
-   账号服务按这个头上配 cookie 的 Domain。不带的话它只能用自己的默认域
-   （.laolv.org）—— 学茶网在 xuecha.org 上就收不到登录 cookie，登录静默失效。
-   用本机的 PUBLIC_ORIGIN，不是 accountd 的内网地址。 */
+
 const SITE_HOST = String(process.env.PUBLIC_ORIGIN || '')
   .replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
 
@@ -57,7 +49,7 @@ function postForm(base, path, body, cookie) {
       res.on('data', c => { d += c; });
       res.on('end', () => {
         let j = null;
-        try { j = JSON.parse(d); } catch (e) { /* 非 JSON */ }
+        try { j = JSON.parse(d); } catch (e) {  }
         resolve({ status: res.statusCode, headers: res.headers, body: j, raw: d });
       });
     });
@@ -82,10 +74,7 @@ async function forward(kind, fields, accountd, reqCookie) {
       const ok = r.status >= 200 && r.status < 300 && r.body && r.body.ok !== false;
       return {
         ok,
-        /* ★ 把上游状态码透出来（2026-12-11 登录限流）：
-           调用方要区分 401（密码真错，计入失败）与 429（accountd 已按账号锁上，
-           不该再加一道）。不透 status 的话这两个分支在调用方长得一模一样，
-           `r.status !== 429` 会永远成立 —— 于是被锁的人要同时等两个计时器。 */
+        
         status: r.status,
         setCookie: Array.isArray(setCookie) ? setCookie : [setCookie],
         err: ok ? '' : ((r.body && r.body.err) || ('登录服务返回 ' + r.status)),
@@ -99,8 +88,6 @@ async function forward(kind, fields, accountd, reqCookie) {
 
 const CSS = `
 :root{
-/* 色 token 全部来自当前色系（palettes.css 的 [data-palette]），
-   没有选色系时退回平台蓝 —— 登录页以前是硬编码蓝，换成纸墨/茶绿站就格格不入。 */
 --lblue:var(--brand,#3f81f0);--ldeep:var(--head-bg,var(--brand-deep,#2f6fdc));
 --link:var(--ink,#14181d);--link2:var(--ink2,var(--ink-2,#454d57));
 --link3:var(--ink3,var(--ink-3,#616a75));--lline:var(--line,#dfe3e9);
@@ -114,7 +101,6 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;
 background:var(--lbg);color:var(--link);font-size:16px;line-height:1.7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
 -webkit-font-smoothing:antialiased}
-/* .top 已移除（2026-11-30）：登录页改用平台页头 .sh-hd，两套顶部不能同时存在 */
 .wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:32px 16px 56px}
 .card{width:100%;max-width:392px;background:var(--lcard);border:1px solid var(--lline);
 border-radius:10px;box-shadow:0 10px 28px -14px rgba(20,32,42,.22);padding:28px 28px 24px}
@@ -139,11 +125,7 @@ border:1px solid #f3c9c5;color:#8e1f19;font-size:13.5px}
 function page(o) {
   const isReg = o.kind === 'register';
   const title = isReg ? '注册' : '登录';
-  /* ★ 论坛首页「你的名字 .chake.org [开通]」把名字带过来（2026-12-04 茶客）。
-     账号只许 [a-z0-9_-]，所以先把中文名字转成**空**、昵称保留原名 ——
-     中文子域在 DNS 上要 punycode，P1 的子域校验会明确拒掉，
-     这里不假装它能用，只把名字放进昵称（评论时显示的那个）。
-     ★ 只在注册页预填；登录页收这个参数没有任何意义。 */
+  
   const sub = isReg ? String(o.sub || '').trim().slice(0, 20) : '';
   const subAsUser = /^[a-zA-Z0-9_-]{3,20}$/.test(sub) ? sub : '';
   const subAsNick = subAsUser ? '' : sub;

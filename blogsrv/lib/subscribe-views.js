@@ -1,26 +1,10 @@
 'use strict';
 
-/**
- * 邮件订阅的前台三页（2026-12-12，P1-7）
- * ===========================================================================
- *   /subscribe            订阅表单（GET 显示、POST 提交）
- *   /subscribe/confirm    确认信里的链接落点
- *   /unsubscribe          退订（打开即生效）
- *
- * ★ 三页都是**纯服务端渲染、无 JS 也完整可用**：邮件客户端里点开的链接，
- *   经常在内置浏览器里、甚至预渲染环境里打开，JS 不一定在。
- *   一个"点开一片空白"的确认页，会让订户认为这个站在钓鱼。
- *
- * ★ 三页共用一个 `shell()`：一个标题 + 一段说明 + 一个主体块。
- *   分开写三遍的后果是三个页面长得不一样 —— 而这三页是同一个流程的三步，
- *   读者会连续看到，风格不一致就像被骗到了另一个站。
- */
+
 
 const S = require('./subscribe');
 
-/* ★ 颜色一律带 fallback：`var(--ink)` 指向未定义变量时**整条声明作废**（不是回落），
-   而这个文件要同时服务 laolv / teadoc / kangri / jianbai 四套主题 ——
-   它们的变量名不完全一致。写 fallback 之后，变量在就用主题色，不在就是这套灰。 */
+
 const CSS = `
 .sub-wrap{max-width:560px;margin:0 auto;padding:8px 0 40px}
 .sub-h1{font-size:24px;line-height:1.35;margin:0 0 10px;color:var(--ink,#1f2328)}
@@ -43,7 +27,6 @@ const CSS = `
 .sub-bad{background:#fdf1ef;border:1px solid #f3cfc8;color:#8a3a2c}
 .sub-acts{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}
 
-/* 文章页底部的订阅条（读完的那一刻在，不打断阅读） */
 .art-sub{border:1px solid var(--line,#ddd);border-radius:8px;background:var(--box,#f9f9f9);
   padding:16px 18px;margin:26px 0 6px}
 .art-sub-t{font-size:15px;font-weight:600;color:var(--ink,#1f2328);margin:0 0 6px}
@@ -63,10 +46,7 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-/**
- * 三页共用的外壳。
- * @param {{title:string, lead?:string, msg?:string, msgKind?:'ok'|'bad', body:string}} o
- */
+
 function shell(o) {
   const kind = o.msgKind === 'bad' ? 'sub-bad' : 'sub-ok';
   return `<div class="sub-wrap">
@@ -77,7 +57,7 @@ function shell(o) {
 </div>`;
 }
 
-/* 提示文案（服务端出，不用 JS 弹） */
+
 const DONE = {
   'new': { k: 'ok', m: '还差一步：确认信已经发到你的邮箱，点开里面的按钮才算订阅成功。' },
   'resent': { k: 'ok', m: '确认信已重新发出。上一封可能进了垃圾箱，翻一下「垃圾邮件」文件夹。' },
@@ -88,10 +68,7 @@ const DONE = {
   'err': { k: 'bad', m: '提交没成功，请稍后再试一次。' },
 };
 
-/**
- * /subscribe
- * @param {{lang:string, me:object|null, done:string, origin:string, blogName:string}} ctx
- */
+
 function page(ctx) {
   const c = ctx || {};
   const done = DONE[String(c.done || '')] || null;
@@ -126,13 +103,12 @@ function page(ctx) {
     pageType: 'subscribe',
     noSide: true,
     css: CSS,
-    /* ★ 确认/退订这类页面不进搜索索引：它们是一人一次的凭证页，
-       收录进去只会让搜索结果里出现一堆"已退订"。 */
+    
     noindex: true,
   };
 }
 
-/** /subscribe/confirm?t= */
+
 function confirmPage(ctx) {
   const r = S.confirm((ctx || {}).token);
   if (r.ok) {
@@ -161,11 +137,7 @@ function confirmPage(ctx) {
   };
 }
 
-/**
- * /unsubscribe?t=
- * ★ 打开即生效（决定 2）。页面上给「重新订阅」的出口 —— 退订必须是可逆的，
- *   不然手滑点一下就再也没法回来，人只能换个邮箱再订一次，名单里就多一个死地址。
- */
+
 function unsubPage(ctx) {
   const r = S.unsubscribe((ctx || {}).token);
   if (r.ok) {
@@ -193,12 +165,7 @@ function unsubPage(ctx) {
   };
 }
 
-/**
- * 文章页底部的订阅条。
- * ★ 只在**真的**能发信时出现（没配 SMTP → 空串）。
- *   理由见 subscribe.js 文件头：一个点了必然失败的按钮比没有更伤。
- * ★ 位置在正文末尾、评论区之前：读者刚读完，是"还想看更多"的唯一时刻。
- */
+
 function bar(ctx) {
   if (!S.enabled()) return '';
   const c = ctx || {};

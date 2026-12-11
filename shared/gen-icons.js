@@ -16,15 +16,11 @@ const FILES = [
   ['apple-touch-icon.png', '/apple-touch-icon.png', 'image/png'],
   ['icon-192.png', '/icon-192.png', 'image/png'],
   ['icon-512.png', '/icon-512.png', 'image/png'],
-  ['mark-white.svg', '/mark-white.svg', 'image/svg+xml'],   // 蓝底顶栏用
-  ['mark-blue.svg', '/mark-blue.svg', 'image/svg+xml'],     // 白底用
+  ['mark-white.svg', '/mark-white.svg', 'image/svg+xml'],   
+  ['mark-blue.svg', '/mark-blue.svg', 'image/svg+xml'],     
   ['icon-blue.svg', '/icon-blue.svg', 'image/svg+xml'],
   ['icon-black.svg', '/icon-black.svg', 'image/svg+xml'],
-  /* 茶客品牌（2026-12-04）：LOGO = 六条线的茶盏，色系 tea。
-     ★ 加在这里而不是让 bbs 直接读 public/ —— bbssrv 的静态资源是
-       **编译进 icons.js 的 base64 表**（一个文件都不落盘），
-       新名字不加进这张表，BBS_MARK 指过去就是 404，而页面上只表现为
-       "顶栏没有图标"，不会报错。 */
+  
   ['mark-chake.svg', '/mark-chake.svg', 'image/svg+xml'],
   ['icon-chake.svg', '/icon-chake.svg', 'image/svg+xml'],
   ['icon-chake-180.png', '/icon-chake-180.png', 'image/png'],
@@ -53,12 +49,10 @@ const HEAD = `/* AUTO-GENERATED from blogsrv/public (${hash}) — 不要直接�
 
 const body = `
 'use strict';
-/** 图标与品牌标记（生成物，见文件头）。\n *  key = 对外路径，value = [Content-Type, base64]\n */
 const FILES = ${JSON.stringify(payload, null, 2)};
 
 const cache = new Map();
 
-/** 取二进制（首次访问解码，之后常驻） */
 function get(p) {
   const hit = FILES[p];
   if (!hit) return null;
@@ -67,11 +61,6 @@ function get(p) {
   return { type: hit[0], body: buf };
 }
 
-/** 所有图标 <link> —— 四站 head 里必须是同一份，手机加到桌面的图标才会一样 */
-/* ★ 带 ?v= 是必须的：图标是固定路径，浏览器和 CDN 都会长期缓存。
-   2026-11-24 换图标时，统计站的 /favicon.ico 被边缘节点按旧的 max-age=604800
-   一直发旧的（返回的还是 svg），用户看到的仍是错图标。带版本号等于换了个新地址，
-   两层缓存都绕开。 */
 const V = '${hash}';
 const HEAD_LINKS = [
   '<link rel="icon" href="/favicon.ico?v=' + V + '" sizes="48x48">',
@@ -80,10 +69,6 @@ const HEAD_LINKS = [
   '<meta name="theme-color" content="#1690ff">',
 ].join('\\n');
 
-/**
- * 接管图标请求：命中返回 true（已写出响应），未命中返回 false 让调用方继续路由。
- * 各站调用点放在静态资源分支最前面一行即可。
- */
 function serve(res, pathname) {
   const f = get(pathname);
   if (!f) return false;
@@ -91,7 +76,6 @@ function serve(res, pathname) {
   const h = {
     'Content-Type': f.type,
     'Content-Length': f.body.length,
-    // 换图时文件名不变，用 ETag + 一周缓存兜住；带 ?v= 时视为永久
     'ETag': etag,
     'Cache-Control': 'public, max-age=604800',
   };

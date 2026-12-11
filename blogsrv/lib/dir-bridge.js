@@ -19,7 +19,7 @@ function get(pathname) {
         res.on('data', d => { b += d; if (b.length > 512 * 1024) req.destroy(); });
         res.on('end', () => {
           let j = null;
-          try { j = JSON.parse(b); } catch (e) { /* 非 JSON：多半是反向代理回的错误页 */ }
+          try { j = JSON.parse(b); } catch (e) {  }
           if (!j) return finish({ ok: false, err: 'HTTP ' + res.statusCode });
           finish(j);
         });

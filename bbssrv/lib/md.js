@@ -38,7 +38,7 @@ function render(src) {
   const out = [];
   let i = 0;
   let para = [];
-  let list = null;   // { tag:'ul'|'ol', items:[] }
+  let list = null;   
   let quote = [];
 
   const flushPara = () => {
@@ -63,7 +63,7 @@ function render(src) {
       const buf = [];
       i++;
       while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
-      i++; // 跳过结束 ```
+      i++; 
       out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
       continue;
     }

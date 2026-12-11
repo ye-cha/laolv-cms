@@ -1,6 +1,6 @@
 'use strict';
-// M1 核心口径验收：跨月 / 时区 / 会话切分 / 新老访客 / 聚合一致性
-// 这四条是全系统的地基，这里错了后面全是错的
+
+
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -15,13 +15,13 @@ const sess = require('../lib/session');
 
 const db = dbm.openDb(DB);
 
-const TZ = 480; // 东八区
+const TZ = 480; 
 const SITE = { id: 'sitea', tz_offset: TZ, domain: 'example.com' };
 db.prepare('INSERT INTO users (id,email,pw_hash,created_at) VALUES (1,?,?,?)').run('t@x.com', 'x', 1);
 db.prepare('INSERT INTO sites (id,name,domain,tz_offset,created_at) VALUES (?,?,?,?,?)')
   .run(SITE.id, '测试站', SITE.domain, TZ, 1);
 
-// 造一条 pv 记录
+
 let seq = 0;
 function pv(ts, opt = {}) {
   return {
@@ -39,15 +39,15 @@ function pv(ts, opt = {}) {
   };
 }
 
-// 东八区某时刻 -> UTC 秒
+
 const L = (s) => Date.parse(s + '+08:00') / 1000;
 
 const lines = [];
 const ok = (m) => lines.push('  ✔ ' + m);
 
-// ─────────────────────────────────────────────
-// 1. 跨月：9/10/11 三个月的表都要被枚举到（旧实现只取首尾）
-// ─────────────────────────────────────────────
+
+
+
 {
   dbm.clearStmtCache();
   const months = [
@@ -70,9 +70,9 @@ const ok = (m) => lines.push('  ✔ ' + m);
   ok(`跨月枚举: ${tables.length} 张表, 90 天共 ${got} 条 (旧实现会漏 202609/202610)`);
 }
 
-// ─────────────────────────────────────────────
-// 2. 时区：东八区 23:30 与 00:30 必须分属两天（旧实现按 UTC 会算成同一天）
-// ─────────────────────────────────────────────
+
+
+
 {
   dbm.clearStmtCache();
   db.prepare('DELETE FROM agg_day').run();
@@ -82,7 +82,7 @@ const ok = (m) => lines.push('  ✔ ' + m);
   assert.notStrictEqual(T.localDay(a, TZ), T.localDay(b, TZ), 'localDay 未按站点时区分天');
   assert.strictEqual(T.localDay(a, TZ), '2026-11-20');
   assert.strictEqual(T.localDay(b, TZ), '2026-11-21');
-  // 对照组：按 UTC 算是同一天，证明这个测试真能抓出 bug
+  
   assert.strictEqual(new Date(a * 1000).toISOString().slice(0, 10), '2026-11-20');
   assert.strictEqual(new Date(b * 1000).toISOString().slice(0, 10), '2026-11-20', 'UTC 下确实同天');
 
@@ -94,17 +94,17 @@ const ok = (m) => lines.push('  ✔ ' + m);
   ok(`时区分桶: 23:30 -> 11-20, 00:30 -> 11-21 (UTC 下同为 11-20，已对照证明)`);
 }
 
-// ─────────────────────────────────────────────
-// 3. 会话切分：<=30 分钟同会话，>30 分钟新会话
-// ─────────────────────────────────────────────
+
+
+
 {
   sess.clearSessionCache();
   const t0 = L('2026-11-18 09:00');
   const vid = 'sv1';
   ingest(db, [pv(t0, { vid, path: '/a' })], SITE);
-  ingest(db, [pv(t0 + 1799, { vid, path: '/b' })], SITE);          // +29:59 -> 同会话
-  ingest(db, [pv(t0 + 3599, { vid, path: '/c' })], SITE);          // 距上一条 1800 -> 同会话（边界）
-  ingest(db, [pv(t0 + 5400, { vid, path: '/d' })], SITE);          // 距上一条 1801 -> 新会话
+  ingest(db, [pv(t0 + 1799, { vid, path: '/b' })], SITE);          
+  ingest(db, [pv(t0 + 3599, { vid, path: '/c' })], SITE);          
+  ingest(db, [pv(t0 + 5400, { vid, path: '/d' })], SITE);          
   const rows = db.prepare('SELECT * FROM sessions WHERE site_id=? AND vid=? ORDER BY start_ts').all(SITE.id, vid);
   assert.strictEqual(rows.length, 2, `应 2 个会话, 实际 ${rows.length}`);
   assert.strictEqual(rows[0].pv, 3, `会话1 应 3 页, 实际 ${rows[0].pv}`);
@@ -116,16 +116,16 @@ const ok = (m) => lines.push('  ✔ ' + m);
   ok(`会话切分: 1799s/1800s 同会话(3 页/3599s), 1801s 新会话 (边界值精确)`);
 }
 
-// ─────────────────────────────────────────────
-// 4. 新老访客 + 会话首触归因不被站内跳转覆盖
-// ─────────────────────────────────────────────
+
+
+
 {
   sess.clearSessionCache();
   const t0 = L('2026-11-17 10:00');
   const vid = 'nv1';
   ingest(db, [pv(t0, { vid, cat: 'ai', name: 'chatgpt' })], SITE);
   ingest(db, [pv(t0 + 60, { vid, cat: 'internal', name: 'internal', path: '/next' })], SITE);
-  ingest(db, [pv(t0 + 7200, { vid, cat: 'search', name: 'baidu', term: '统计' })], SITE); // 新会话
+  ingest(db, [pv(t0 + 7200, { vid, cat: 'search', name: 'baidu', term: '统计' })], SITE); 
   const rows = db.prepare('SELECT * FROM sessions WHERE site_id=? AND vid=? ORDER BY start_ts').all(SITE.id, vid);
   assert.strictEqual(rows.length, 2);
   assert.strictEqual(rows[0].is_new, 1, '首个会话应标新访客');
@@ -136,16 +136,16 @@ const ok = (m) => lines.push('  ✔ ' + m);
   ok('新老访客 + 首触归因: 同会话 2 页仍算 chatgpt，第二条会话标老访客且来路为 baidu');
 }
 
-// ─────────────────────────────────────────────
-// 5. 聚合与明细必须严格相等；bot 分开计
-// ─────────────────────────────────────────────
+
+
+
 {
   dbm.clearStmtCache();
   sess.clearSessionCache();
   db.prepare('DELETE FROM agg_day').run();
   db.prepare('DELETE FROM sessions').run();
   const t = L('2026-11-19 12:00');
-  // 5 条真人 + 2 条爬虫
+  
   for (let i = 0; i < 5; i++) ingest(db, [pv(t + i, { vid: 'agg' + i })], SITE);
   ingest(db, [pv(t + 10, { vid: 'bot1', ua: 'GPTBot/1.0', cat: 'bot_ai', name: 'GPTBot' })], SITE);
   ingest(db, [pv(t + 11, { vid: 'bot2', ua: 'Googlebot/2.1', cat: 'bot_search', name: 'Googlebot' })], SITE);
@@ -154,7 +154,7 @@ const ok = (m) => lines.push('  ✔ ' + m);
   const tables = T.monthsInRange(db, lo, hi, TZ);
   const detail = db.prepare(`SELECT count(*) c FROM ${T.unionOf(tables)} v
     WHERE v.event='pv' AND v.site_id=? AND v.ts>=? AND v.ts<?`).get(SITE.id, lo, hi).c;
-  // 聚合/会话是累计表，需按同窗口过滤
+  
   const aggAll = db.prepare(`SELECT COALESCE(sum(pv),0) a, COALESCE(sum(pv_bot),0) b FROM agg_day
     WHERE site_id=? AND dim='category'`).get(SITE.id);
   const sesSum = db.prepare(`SELECT COALESCE(sum(pv),0) s, count(*) n FROM sessions
@@ -167,9 +167,9 @@ const ok = (m) => lines.push('  ✔ ' + m);
   ok(`三方一致: 明细 7(含爬虫) = 聚合 5 真人 + 2 爬虫 = 会话 5 页 / 5 会话`);
 }
 
-// ─────────────────────────────────────────────
-// 6. 空区间不崩、跨年边界正确
-// ─────────────────────────────────────────────
+
+
+
 {
   assert.deepStrictEqual(T.monthsInRange(db, 0, 0, TZ), [], '空区间应返回空数组');
   assert.strictEqual(T.unionOf([]), null, '空表列表应返回 null');
@@ -180,11 +180,11 @@ const ok = (m) => lines.push('  ✔ ' + m);
   ok('边界: 空区间/空表列表/跨年月份/年末月初分属不同月表');
 }
 
-// ─────────────────────────────────────────────
-// 7. 时区字段缺失必须报错（不能静默按 UTC 分桶）
-//    踩过的坑：调用方传 { tz: 480 } 而 ingest 读 site.tz_offset，
-//    undefined | 0 = 0，整库按 UTC 分桶，界面上完全看不出异常。
-// ─────────────────────────────────────────────
+
+
+
+
+
 {
   const before = db.prepare('SELECT COUNT(*) c FROM agg_hour').get().c;
   let threw = null;
@@ -196,7 +196,7 @@ const ok = (m) => lines.push('  ✔ ' + m);
   const after = db.prepare('SELECT COUNT(*) c FROM agg_hour').get().c;
   assert.strictEqual(after, before, '抛错时不许写入半条数据');
 
-  // 传错字段名(tz)也不行
+  
   let threw2 = null;
   try {
     ingest(db, [pv(L('2026-11-16 10:00'), { vid: 'tzmiss2' })], { id: SITE.id, domain: SITE.domain, tz: TZ });
@@ -208,6 +208,6 @@ const ok = (m) => lines.push('  ✔ ' + m);
 console.log(lines.join('\n'));
 console.log(`\n全部通过: 7 组核心口径断言`);
 
-// 清理
+
 db.close();
 for (const f of [DB, DB + '-wal', DB + '-shm']) { try { fs.rmSync(f, { force: true }); } catch {} }

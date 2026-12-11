@@ -1,6 +1,4 @@
 #!/bin/sh
-# mini-stats v2 每日备份：VACUUM INTO 一致性快照 -> integrity_check -> gzip -> 保留 14 天
-# 由 /etc/cron.d/mini-stats-backup 每日 04:15 调用；手动执行同样安全
 set -eu
 DIR=${DATA_DIR:-/opt/mini-stats/data}
 CONTAINER=${CONTAINER:-mini-stats}

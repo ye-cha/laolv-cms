@@ -11,15 +11,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node test/all.js",
-    "verify:heat": "node tools/check-heat-rec.js",
-    "verify:sidebar": "node tools/check-sidebar.js",
-    "verify:platform": "node tools/check-platform.js",
-    "verify:account": "node tools/check-account.js",
-    "i18n": "node tools/i18n-scan.js --keys",
-    "sec": "node test/security.test.js",
-    "bench": "node tools/bench.js",
-    "check:scripts": "node tools/check-scripts.js",
-    "check:theme": "node tools/verify-theme.js"
+    "sec": "node test/security.test.js"
   },
   "devDependencies": {
     "playwright-core": "^1.65.1"
