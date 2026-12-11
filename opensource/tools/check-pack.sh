@@ -6,6 +6,8 @@ BASE="${BASE:-/opt/laolv-open/gate}"
 MIN_AVAIL_MB="${MIN_AVAIL_MB:-350}"
 DEADLINE="${DEADLINE:-90}"
 DOCKER="${DOCKER:-docker}"
+TMP="${BASE}/.gp"
+mkdir -p "$BASE" 2>/dev/null || true
 
 say() { printf '%s\n' "$*"; }
 avail() { awk '/MemAvailable/{printf "%d", $2/1024}' /proc/meminfo; }
@@ -23,7 +25,7 @@ trap cleanup EXIT
 probe() {
   local port="$1" path="$2" want="$3" i code
   for ((i = 0; i < DEADLINE; i += 3)); do
-    code=$(curl -s -o /tmp/gp.body -w '%{http_code}' --max-time 8 "http://127.0.0.1:$port$path" 2>/dev/null)
+    code=$(curl -s -o $TMP.body -w '%{http_code}' --max-time 8 "http://127.0.0.1:$port$path" 2>/dev/null)
     if [ "$code" = "$want" ]; then
       echo ok
       return 0
@@ -62,22 +64,34 @@ for k in blog forum stat corp; do
 
   rm -rf "$BASE/$k"
   mkdir -p "$BASE/$k"
-  if ! tar xzf "$ASSETS/laolv-$k-1.1.0.tgz" -C "$BASE/$k" --strip-components=1 2>/tmp/gp.tar; then
+  if ! tar xzf "$ASSETS/laolv-$k-1.1.0.tgz" -C "$BASE/$k" --strip-components=1 2>$TMP.tar; then
     add "$k" "结论" "FAIL"
-    add "$k" "原因" "解包失败：$(tail -1 /tmp/gp.tar)"
+    add "$k" "原因" "解包失败：$(tail -1 $TMP.tar)"
     continue
   fi
-  ( cd "$BASE/$k" && ./laolvctl init >/tmp/gp.init 2>&1 )
+  if [ ! -f "$BASE/$k/README.md" ]; then
+    add "$k" "结论" "FAIL"
+    add "$k" "原因" "包内没有 README.md"
+    continue
+  fi
+  u=$(grep -c 'undefined' "$BASE/$k/README.md" 2>/dev/null || true)
+  if [ "${u:-0}" != "0" ]; then
+    add "$k" "结论" "FAIL"
+    add "$k" "原因" "README 里有 ${u} 处 undefined —— 模板变量没填，用户照抄会失败"
+    continue
+  fi
+  add "$k" "README" "ok"
+  ( cd "$BASE/$k" && ./laolvctl init >$TMP.init 2>&1 )
   if [ ! -f "$BASE/$k/.env" ]; then
     add "$k" "结论" "FAIL"
-    add "$k" "原因" "init 没生成 .env：$(tail -1 /tmp/gp.init)"
+    add "$k" "原因" "init 没生成 .env：$(tail -1 $TMP.init)"
     continue
   fi
 
-  ( cd "$BASE/$k" && $DOCKER compose up -d >/tmp/gp.up 2>&1 )
+  ( cd "$BASE/$k" && $DOCKER compose up -d >$TMP.up 2>&1 )
   if [ $? -ne 0 ]; then
     add "$k" "结论" "FAIL"
-    add "$k" "原因" "compose up 失败：$(tail -2 /tmp/gp.up | tr '\n' ' ')"
+    add "$k" "原因" "compose up 失败：$(tail -2 $TMP.up | tr '\n' ' ')"
     continue
   fi
 
@@ -95,8 +109,8 @@ for k in blog forum stat corp; do
     add "$k" "$path" "$r"
   done
 
-  code=$(curl -s -o /tmp/gp.html -w '%{http_code}' --max-time 8 "http://127.0.0.1:${P1%%:*}/" 2>/dev/null)
-  b=$(brand_check /tmp/gp.html)
+  code=$(curl -s -o $TMP.html -w '%{http_code}' --max-time 8 "http://127.0.0.1:${P1%%:*}/" 2>/dev/null)
+  b=$(brand_check $TMP.html)
   add "$k" "brand" "$b"
   [ "$b" = "ok" ] || ok=0
 

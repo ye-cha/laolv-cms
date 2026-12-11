@@ -285,7 +285,7 @@ function readmeFor(ch) {
   L.push('## 一分钟装起来');
   L.push('');
   L.push('```bash');
-  L.push('tar xzf ' + ch.dirName + '-' + VERSION + '.tgz && cd ' + ch.dirName + '-' + VERSION);
+  L.push('tar xzf laolv-' + ch.key + '-' + VERSION + '.tgz && cd laolv-' + ch.key + '-' + VERSION);
   L.push('cp .env.example .env');
   L.push('./laolvctl init            # 填三个随机密钥 + 安装目录，权限 600');
   L.push('docker compose up -d       # 只起本频道需要的服务');
