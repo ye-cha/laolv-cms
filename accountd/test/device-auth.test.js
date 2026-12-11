@@ -1,5 +1,9 @@
 'use strict';
 
+// 测试站点的对外地址：devices.js 现在从 PUBLIC_ORIGIN 推 RP_ID 与允许源，
+// 所以必须在 require 之前设好（下面所有 origin 都从这个值来）。
+process.env.PUBLIC_ORIGIN = process.env.PUBLIC_ORIGIN || 'https://laolv.org';
+
 
 const crypto = require('crypto');
 const assert = require('assert');

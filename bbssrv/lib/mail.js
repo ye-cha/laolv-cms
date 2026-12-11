@@ -16,7 +16,7 @@ const CFG = {
   pass: String(process.env.SMTP_PASS || ''),
   secure: String(process.env.SMTP_SECURE || '').toLowerCase(),   
   from: String(process.env.SMTP_FROM || '').trim(),
-  fromName: String(process.env.SMTP_FROM_NAME || '老吕论坛').trim(),
+  fromName: String(process.env.SMTP_FROM_NAME || process.env.BBS_SITE_NAME || '论坛').trim(),
   origin: String(process.env.PUBLIC_ORIGIN || 'https://bbs.laolv.org').replace(/\/$/, ''),
 };
 

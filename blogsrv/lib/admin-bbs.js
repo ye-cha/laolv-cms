@@ -3,7 +3,7 @@
 const TIME = require('./time');   
 
 
-const FORUM = (process.env.BBS_WEB || 'https://bbs.laolv.org').replace(/\/$/, '');
+const FORUM = (process.env.BBS_WEB || '').replace(/\/$/, '');
 const { esc } = require('./md');
 
 const REASON = { ad: '广告/拉群', spam: '垃圾刷屏', abuse: '人身攻击', other: '其它' };

@@ -1,4 +1,4 @@
-/* AUTO-GENERATED from shared/nav.json (0ce81bd1c64d) + shared/chrome.js (bce061a4de3b) — 不要直接改这个文件，改 shared/nav.json / shared/chrome.js 后跑 node shared/gen-nav.js */
+/* AUTO-GENERATED from shared/nav.json (0ce81bd1c64d) + shared/chrome.js (fa1750927040) — 不要直接改这个文件，改 shared/nav.json / shared/chrome.js 后跑 node shared/gen-nav.js */
 'use strict';
 
 const CHANNELS = require('./nav.data.json').channels;
@@ -300,7 +300,7 @@ function searchTabs(o) {
     return out;
   })();
   const searchBase = (ch) => (SEARCH_AT[ch.key] ? baseOf({ href: SEARCH_AT[ch.key] }) : baseOf(ch));
-  const blogBase = searchBase(LIST.find(c => c.key === 'blog') || { href: 'https://laolv.org/' });
+  const blogBase = searchBase(LIST.find(c => c.key === 'blog') || { href: '/' });
   const rows = [{ key: 'all', label: lang === 'en' ? 'All' : '全部', href: `${blogBase}search?q=${qq}&ch=all` }];
   for (const ch of LIST) {
     if (allowed.indexOf(ch.key) < 0) continue;

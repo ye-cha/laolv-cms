@@ -71,7 +71,7 @@ function read(buffer) {
   const warnings = [];
 
   if (!files['meta.json']) {
-    throw new Error('这个包里没有 meta.json。需要 laolv.org 搬家工具生成的包（WordPress / Typecho 导出的原始 .xml 请先到 /migrate 转换）。');
+    throw new Error('这个包里没有 meta.json。需要本站搬家工具生成的包（WordPress / Typecho 导出的原始 .xml 请先到 /migrate 转换）。');
   }
   let meta = {};
   try { meta = JSON.parse(files['meta.json'].toString('utf8')); }

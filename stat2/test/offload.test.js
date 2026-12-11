@@ -198,7 +198,7 @@ const postJSON = (p, obj, extra) => {
     assert.strictEqual(r.code, 200, `后台页面要能打开，实际 ${r.code}`);
     
     assert.ok(/ms-side/.test(r.body), '页面应是后台骨架而不是登录页');
-    assert.ok(/老吕统计/.test(r.body), '后台要有品牌名');
+    assert.ok(/网站统计|Analytics/.test(r.body), '后台要有站名（不再是作者的名字）');
     ok(`后台 SSR 走 worker: ${ms}ms，页面正常`);
   }
 

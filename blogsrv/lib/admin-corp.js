@@ -128,7 +128,7 @@ function overviewTab(ctx) {
 <section class="acard">
   <div class="acard-h">
     <h2>这里能改什么</h2>
-    <span class="amuted">前台 <a href="/" target="_blank" rel="noopener">company.laolv.org</a> 上的每一句话都在这里改，保存立刻生效。</span>
+    <span class="amuted">前台<a href="/" target="_blank" rel="noopener">企业站域名</a>上的每一句话都在这里改，保存立刻生效。</span>
   </div>
   <div class="acard-b">
     <div class="acols" style="margin-bottom:18px">

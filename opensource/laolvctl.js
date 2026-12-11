@@ -488,6 +488,87 @@ function cmdWebInstall() {
 }
 
 
+function hostVars() {
+  const out = [];
+  try {
+    const c = fs.readFileSync(path.join(__dirname, 'Caddyfile'), 'utf8');
+    const re = /\{\$([A-Z_]+_HOST):([^}]*)\}/g;
+    let m;
+    while ((m = re.exec(c))) out.push({ key: m[1], dflt: m[2] });
+  } catch (e) { /* 没有 Caddyfile 就当没有域名要求 */ }
+  return out;
+}
+
+function isPlaceholder(v) {
+  const s = String(v || '').trim();
+  if (!s) return true;
+  return /^([a-z0-9-]+\.)*example\.(com|org|net)$/i.test(s) || /^(localhost|127\.0\.0\.1)$/i.test(s);
+}
+
+function cmdProxy() {
+  const sub = process.argv[3] || 'status';
+  const base = ['--project-directory', __dirname, '-p', projectName(), '-f', 'compose.yml', '-f', 'compose.proxy.yml'];
+
+  if (sub === 'off') {
+    dc(base.concat(['rm', '-sf', 'caddy']));
+    console.log('Caddy 已停止并移除容器。证书与数据留在 data/caddy/，下次 proxy on 不用重新签。');
+    return;
+  }
+  if (sub === 'status') {
+    dc(base.concat(['ps', 'caddy']));
+    const env = readEnv();
+    for (const h of hostVars()) {
+      const v = String(env[h.key] || '').trim();
+      console.log(h.key + ' = ' + (v || '（.env 里没有，会退回占位 ' + h.dflt + '）') + (isPlaceholder(v) ? '   ← 还是占位，签不出证书' : ''));
+    }
+    return;
+  }
+  if (sub !== 'on') {
+    console.error('用法：./laolvctl proxy on|off|status');
+    process.exit(2);
+  }
+
+  if (!fs.existsSync(path.join(__dirname, 'compose.proxy.yml'))) {
+    console.error('包里没有 compose.proxy.yml，这个版本不支持 proxy。');
+    process.exit(2);
+  }
+  const env = readEnv();
+  if (!Object.keys(env).length) { console.error('还没有 .env，先跑 ./laolvctl init'); process.exit(2); }
+
+  const bad = hostVars().filter(h => isPlaceholder(env[h.key]));
+  if (bad.length) {
+    console.error('先填域名，别让 Caddy 去给 example.com 签证书：');
+    for (const h of bad) console.error('  改 .env 里的 ' + h.key + '（现在是 ' + (env[h.key] || '没填') + '）');
+    console.error('');
+    console.error('  例：sed -i \'s/^' + bad[0].key + '=.*/' + bad[0].key + '=blog.你的域名.com/\' .env');
+    process.exit(2);
+  }
+
+  console.log('起 Caddy（80 / 443，自动申请证书）…');
+  const r = dc(base.concat(['up', '-d', 'caddy']));
+  if (r.status !== 0) {
+    console.error('');
+    console.error('起不来。最常见的原因是 80 或 443 已经被别的程序（nginx / apache / 别人家的 caddy）占着：');
+    console.error('  ss -ltnp | grep -E \':(80|443) \'');
+    console.error('占着就先停掉它，再跑一次 ./laolvctl proxy on。');
+    process.exit(1);
+  }
+
+  const st = require('child_process').spawnSync('docker', ['inspect', '-f',
+    '{{.State.Status}} {{.RestartCount}}', 'laolv-caddy'], { encoding: 'utf8' });
+  const info = String(st.stdout || '').trim();
+  if (/restarting|exited/i.test(info)) {
+    console.error('Caddy 起来了但没稳住（状态：' + info + '），证书大概没签成。最近日志：');
+    console.error('');
+    require('child_process').spawnSync('docker', ['logs', '--tail', '25', 'laolv-caddy'], { stdio: 'inherit' });
+    console.error('');
+    console.error('常见原因：DNS 还没指过来、80 端口被占、域名写错。');
+    process.exit(1);
+  }
+  console.log('好了（状态：' + (info || '未取到') + '）。打开 https://' + String(env[hostVars()[0].key] || hostVars()[0].dflt) + ' 试试。');
+  console.log('查看状态：./laolvctl proxy status    关掉：./laolvctl proxy off');
+}
+
 function main() {
   if (flag('version') || process.argv.includes('-v')) { console.log(VERSION); return; }
   const cmd = process.argv[2] || '';
@@ -497,6 +578,7 @@ function main() {
   if (cmd === 'status') return cmdStatus();
   if (cmd === 'channel') return cmdChannel();
   if (cmd === 'web-install') return cmdWebInstall();
+  if (cmd === 'proxy') return cmdProxy();
   console.log('laolvctl ' + VERSION);
   console.log('  laolvctl init                          # 生成 .env 并填好三个随机密钥');
   console.log('  laolvctl status                        # 服务与频道一览');
@@ -504,6 +586,7 @@ function main() {
   console.log('  laolvctl channel add <blog|forum|stat|corp>');
   console.log('  laolvctl channel remove <key>          # 停容器，不删数据');
   console.log('  laolvctl web-install on|off            # 后台一键安装（挂 docker socket）');
+  console.log('  laolvctl proxy on|off|status           # 上公网：Caddy 自动签 HTTPS 证书');
   console.log('  laolvctl backup --all [--gzip] [--keep N]');
   console.log('  laolvctl backup --db <account|blog|corp|stat|bbs>');
   console.log('  laolvctl list');

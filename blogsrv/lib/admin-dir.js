@@ -2,9 +2,28 @@
 
 const { esc } = require('./md');
 
-const BLOG = (process.env.BLOG_PUBLIC_ORIGIN || 'https://blog.laolv.org').replace(/\/$/, '');
+// 博客集在另一个站上时用 BLOG_PUBLIC_ORIGIN 指过去。没配就说明本站没有博客集，
+// 不嵌 iframe（也不许退回作者的域名）。
+const BLOG = String(process.env.BLOG_PUBLIC_ORIGIN || '').replace(/\/$/, '');
+const originOf = (u) => { try { return new URL(u).origin; } catch (e) { return u; } };
 
 function page(ctx) {
+  if (!BLOG) {
+    const body = `<div class="ahead">
+  <h1 class="ah1">博客集</h1>
+</div>
+<section class="acard">
+  <div class="acard-b">
+    <p class="amuted" style="margin:0;line-height:1.75">
+      本站没有装「博客集」（它是独立的一个站，负责收录别人的博客）。
+      如果已经在别处装了，在宿主机 <code>.env</code> 里写
+      <code>BLOG_PUBLIC_ORIGIN=https://那个站</code>，重启后这一页会变成嵌入视图。
+    </p>
+  </div>
+</section>`;
+    return { title: '博客集', active: 'dir', body };
+  }
+
   const src = `${BLOG}/review?embed=1`;
 
   const body = `<div class="apf">
@@ -19,13 +38,10 @@ function page(ctx) {
 <script>(function () {
   var f = document.getElementById('dirFrame');
   if (!f) return;
+  var WANT = '${esc(originOf(BLOG))}';
   function allow(o) {
     if (!o) return false;
-    try {
-      var u = new URL(o);
-      if (u.hostname === 'blog.laolv.org' || u.hostname === 'laolv.org') return true;
-      return u.hostname === '127.0.0.1' || u.hostname === 'localhost';
-    } catch (e) { return false; }
+    try { return new URL(o).origin === WANT; } catch (e) { return false; }
   }
   window.addEventListener('message', function (e) {
     var d = e.data;

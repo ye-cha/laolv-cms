@@ -2,7 +2,10 @@
 
 const { esc } = require('./md');
 
-const STAT = (process.env.STAT_PUBLIC_ORIGIN || 'https://stat.laolv.org').replace(/\/$/, '');
+// 统计站装在别的域名上时用 STAT_PUBLIC_ORIGIN 指过去；没配就不嵌 iframe，
+// 也不许退回作者的域名（那等于让用户去访问别人的站）。
+const STAT = String(process.env.STAT_PUBLIC_ORIGIN || '').replace(/\/$/, '');
+const originOf = (u) => { try { return new URL(u).origin; } catch (e) { return u; } };
 
 const TABS = [
   ['users', '用户'],
@@ -12,6 +15,21 @@ const TABS = [
 ];
 
 function page(ctx) {
+  if (!STAT) {
+    const body = `<div class="ahead">
+  <h1 class="ah1">统计管理</h1>
+</div>
+<section class="acard">
+  <div class="acard-b">
+    <p class="amuted" style="margin:0;line-height:1.75">
+      本站没有装统计，或者统计装在另一个域名上（这一页要嵌入它的管理台）。
+      在宿主机 <code>.env</code> 里写 <code>STAT_PUBLIC_ORIGIN=https://统计站</code>，重启后这一页可用。
+    </p>
+  </div>
+</section>`;
+    return { title: '统计管理', active: 'platform', body };
+  }
+
   const q = ctx.url.searchParams;
   const raw = String(q.get('tab') || '');
   const tab = TABS.some(([k]) => k === raw) ? raw : 'users';
@@ -29,13 +47,10 @@ function page(ctx) {
 <script>(function () {
   var f = document.getElementById('pfFrame');
   if (!f) return;
+  var WANT = '${esc(originOf(STAT))}';
   function allow(o) {
     if (!o) return false;
-    try {
-      var u = new URL(o);
-      if (u.hostname === 'stat.laolv.org' || u.hostname === 'laolv.org') return true;
-      return u.hostname === '127.0.0.1' || u.hostname === 'localhost';
-    } catch (e) { return false; }
+    try { return new URL(o).origin === WANT; } catch (e) { return false; }
   }
   window.addEventListener('message', function (e) {
     var d = e.data;

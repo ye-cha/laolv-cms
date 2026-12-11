@@ -44,7 +44,7 @@ function page(ctx) {
   <h1 class="ah1">导入</h1>
 </div>
 <p class="asmall amuted" style="margin:-6px 0 16px;max-width:60em;line-height:1.7">
-  把 WordPress / Typecho 的博客搬过来。上传 laolv.org 生成的搬家包（<code>.zip</code>），
+  把 WordPress / Typecho 的博客搬过来。上传本站生成的搬家包（<code>.zip</code>），
   先看一遍会发生什么，确认之后才写库。${alias ? `已经建过 <b>${alias}</b> 条老地址跳转。` : ''}
 </p>
 ${body}`,

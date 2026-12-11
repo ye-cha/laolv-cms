@@ -1547,11 +1547,16 @@ function sessionRaw(req) {
   });
 }
 
-const BACK_HOSTS = new Set([
-  'laolv.org', 'www.laolv.org',
-  'stat.laolv.org', 'bbs.laolv.org', 'mycode.laolv.org',
-  'blog.laolv.org', 'wordpress.laolv.org', 'typecho.laolv.org',
-]);
+// 回跳白名单：默认只认「本站自己的域名」（PUBLIC_ORIGIN 的 host）与同根域的子域。
+// 还要放行别的域名时，用逗号分隔写在 BACK_HOSTS 里 —— 不再把作者的域名写死在代码里。
+const BACK_HOSTS = new Set(
+  String(process.env.BACK_HOSTS || '')
+    .split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+);
+const OWN_HOST = (() => {
+  try { return new URL(String(process.env.PUBLIC_ORIGIN || '')).hostname.toLowerCase(); }
+  catch (e) { return ''; }
+})();
 
 
 function safeBack(raw, fallback) {
@@ -1564,6 +1569,7 @@ function safeBack(raw, fallback) {
     if (u.protocol !== 'https:') return fb;
     const h = u.hostname.toLowerCase();
     if (BACK_HOSTS.has(h)) return u.toString();
+    if (OWN_HOST && h === OWN_HOST) return u.toString();
     const base = String(BH.baseDomain() || '');
     if (base && h.endsWith('.' + base)) return u.toString();
     if (base && h === base) return u.toString();
@@ -2288,7 +2294,6 @@ async function handle(req, res) {
       ...((r && r.setCookie) || []),
       'lvsess=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
       `lvsess=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${dom ? '; Domain=' + dom : ''}`,
-      'lvsess=; Path=/; Domain=.laolv.org; Max-Age=0; HttpOnly; SameSite=Lax',
       'lvsess=; Path=/account-api; Max-Age=0; HttpOnly; SameSite=Lax',
     ];
     res.writeHead(302, heads);
@@ -3488,8 +3493,8 @@ async function handle(req, res) {
 
 async function searchBbs(q, lang) {
   
-  const ch = (CH.channelsOf() || []).find(c => c.key === 'bbs')
-    || { href: 'https://bbs.laolv.org/', name: {} };
+  const ch = (CH.channelsOf() || []).find(c => c.key === 'bbs');
+  if (!ch) return { ok: false };
   const base = CH.baseOf(ch);
   const more = `${base}search?q=${encodeURIComponent(q)}`;
   const ctl = new AbortController();

@@ -8,7 +8,7 @@ const DB_PATH = String(process.env.CONTENT_DB || '').trim()
   || path.join(__dirname, '..', '..', 'blogsrv', 'data', 'content.db');
 
 
-const ORIGIN = (String(process.env.BLOG_ORIGIN || '').trim() || 'https://laolv.org').replace(/\/+$/, '');
+const ORIGIN = (String(process.env.BLOG_ORIGIN || '').trim() || String(process.env.PUBLIC_ORIGIN || '').trim()).replace(/\/+$/, '');
 const TENANT = (function () {
   const t = String(process.env.BLOG_TENANT || '').trim();
   if (t) return t.replace(/^https?:\/\//, '').replace(/\/+$/, '');

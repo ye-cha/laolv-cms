@@ -3,12 +3,22 @@
 const crypto = require('crypto');
 const WA = require('./webauthn');
 
-const RP_ID = process.env.WEBAUTHN_RP_ID || 'laolv.org';
-const RP_NAME = process.env.WEBAUTHN_RP_NAME || 'laolv.org';
+// Passkey 的 RP_ID / 允许源全部从本站的 PUBLIC_ORIGIN 推，不再写死作者域名
+// （写死的话，别人把站装到自己域名上，一开 DEVICE_AUTH 就必然 origin_mismatch）。
+const PUBLIC_ORIGIN = String(process.env.PUBLIC_ORIGIN || '').trim();
+const hostOf = (u) => { try { return new URL(u).hostname || ''; } catch (e) { return ''; } };
+const isIp = (h) => /^[\d.]+$/.test(h) || h.includes(':');
 
-const ORIGINS = (process.env.WEBAUTHN_ORIGINS
-  || 'https://laolv.org,https://account.laolv.org,https://bbs.laolv.org,https://stat.laolv.org,https://blog.laolv.org')
-  .split(',').map(s => s.trim()).filter(Boolean);
+const RP_ID = String(process.env.WEBAUTHN_RP_ID || '').trim() || (() => {
+  const h = hostOf(PUBLIC_ORIGIN);
+  return (h && !isIp(h) && h !== 'localhost') ? h : 'localhost';
+})();
+const RP_NAME = String(process.env.WEBAUTHN_RP_NAME || '').trim() || RP_ID;
+
+const ORIGINS = (String(process.env.WEBAUTHN_ORIGINS || '').trim()
+  || PUBLIC_ORIGIN
+  || 'http://localhost:8081')
+  .split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean);
 
 const CHALLENGE_TTL = 300;
 const VERIFIED_TTL = 300;

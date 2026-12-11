@@ -1,7 +1,8 @@
 # 页面规范 · 四个壳的页面长什么样
 
 这份文档定义「四个壳的页面必须一致的东西」。判据是
-`opensource/tools/check-g1d-page-spec.py`（四壳首页 head 字段全齐才算过）。
+`opensource/tools/check-pack-pages.sh`（四壳首页 head 字段全齐、canonical 是本站才算过）。
+它已经接进 `check-pack.sh`，每包 `docker compose up` 之后自动跑。
 
 ## 为什么需要成文
 
@@ -72,14 +73,20 @@
 
 | 变量 | 作用 | 默认 |
 |---|---|---|
-| `BBS_SITE_NAME` | 论坛站名 | `老吕论坛`（生产靠它，不改默认值；开源版由 compose 传 `论坛`） |
-| `STAT_SITE_NAME` | 统计站名 | `老吕统计`（同上，compose 传 `网站统计`） |
+| `BBS_SITE_NAME` | 论坛站名（页头 / 标题 / 页脚 / RSS / 邮件发件人） | 没设时 `老吕论坛` |
+| `STAT_SITE_NAME` | 统计站名（标题 / logo / 页脚） | 没设时 `老吕统计` |
 | `PUBLIC_ORIGIN` | canonical / og:url / 邮件链接的根 | `http://127.0.0.1:<port>` |
 | `SITE_CHANNELS` | 顶栏频道条 | 开源版 `off` |
+| `BACK_HOSTS` | 登录后回跳白名单（逗号分隔） | 空 = 只认本站域名与其子域 |
 
-**默认值故意保留作者的值**，因为生产站没设这些变量、靠默认值运行。
-把默认值改成中性的，等于给生产站改名。开源版在 `docker-compose.yml` 里显式传值，
-生产不走 compose，两边互不影响。这是这套东西能"既开源又不动生产"的关键。
+**站名两个变量是「覆盖」而不是「新增」**：读法统一为 `process.env.X_SITE_NAME || 老作者默认值`。
+生产站没设这两个变量，所以页面上还是原来的名字；开源包在 `compose.yml` 里显式传
+`论坛` / `网站统计`，用户看到的是中性名。两边互不影响 —— 这是"既开源又不动生产"的做法。
+
+> 注意：1.1.0 修掉了几处**绕开变量**的硬编码（`t('老吕统计')` 这种把作者名字当翻译键的写法、
+> 论坛 RSS 的 `<title>`、iframe 的 postMessage 白名单、passkey 的 RP_ID）。
+> 这些不看变量、也不看页面字段，只有「打页面找字符串」才能发现 —— 所以判据里有
+> 一条是 `grep laolv.org|老吕`。
 
 ## 六、唯一的例外：统计壳首页
 
@@ -92,11 +99,22 @@
 ## 七、判据
 
 ```bash
-BASE=/path/to/base python3 opensource/tools/check-g1d-page-spec.py
+# 单个包（容器已经在跑）
+bash opensource/tools/check-pack-pages.sh /path/to/laolv-blog-1.1.0 blog
+
+# 四包端到端（自己起、自己停、自己判）
+bash opensource/tools/check-pack.sh /path/to/assets
 ```
 
-逐个起四个壳（一次只起一个），打首页，检查上表 8 个字段 + canonical 的 host。
-每壳跑完 `down -v`，不留容器。
+`check-pack-pages.sh` 对每个对外端口（compose.yml 里的 `127.0.0.1:${X_PORT:-NNNN}`，
+排除账号中心）打首页，检查上表 8 个字段、canonical 的 host 必须是本站
+（`localhost` / `127.0.0.1` / `PUBLIC_ORIGIN` 的 host）、页面里不许出现
+`laolv.org` / `老吕` / `undefined-`；再对 `/admin` 查「未登录不放行」
+（302 到登录页，或 200 但渲染的是登录表单）。任一项不过退出码非 0。
 
 判据只认页面输出，不看代码 —— "代码里传了" 和 "页面上有" 是两件事：
 `layout.js` 的 `ctx.canonical` 有值，但如果调用方没传，页面上就是没有。
+
+> 历史：1.0.x 用的是 `check-g1*` 系列（`.py` / `.sh`），它们按「单 compose + `--profile`」
+> 的模型写死，1.1.0 改成每包一份 compose 之后全都跑不了，已移到 `devtools/opensource/`
+> 只作历史存档，**不要再拿它们当验收依据**。

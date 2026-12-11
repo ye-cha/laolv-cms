@@ -95,11 +95,11 @@ async function adminResetPassword(username, newPw, cookie) {
   const list = await call('GET', 'admin_users', ['/api/admin/users'], null, cookie);
   if (list.status === 0) return { ok: false, down: true, err: '账号服务暂时不可用' };
   if (list.status === 401 || list.status === 403) {
-    return { ok: false, err: '需要你在 laolv.org 也是管理员才能重置别人的密码（统一账号中心的权限）' };
+    return { ok: false, err: '需要你在账号中心也是管理员才能重置别人的密码（统一账号中心的权限）' };
   }
   const rows = (list.json && (list.json.users || list.json.list || list.json.rows)) || [];
   const hit = rows.find(u => String(u.username || '').toLowerCase() === String(username).toLowerCase());
-  if (!hit) return { ok: false, err: '账号中心里没有这个账号（对方还没在 laolv.org 登录过）' };
+  if (!hit) return { ok: false, err: '账号中心里没有这个账号（对方还没在账号中心登录过）' };
 
   const r = await call('PATCH', 'admin_patch:' + hit.id, ['/api/admin/users/' + hit.id], { pw: newPw }, cookie);
   if (r.status === 0) return { ok: false, down: true, err: '账号服务暂时不可用' };

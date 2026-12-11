@@ -5,7 +5,15 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.resolve(__dirname, '..');
+// 这个脚本在 devtools/opensource/ 下，而文档站在 opensource/ 下 ——
+// 按「哪一层有 opensource 目录」两路解析，别再把 devtools/ 当仓库根。
+const ROOT = (() => {
+  const up1 = path.resolve(__dirname, '..', '..');
+  for (const c of [path.join(up1, 'opensource'), up1]) {
+    if (fs.existsSync(path.join(c, 'docs-en')) || fs.existsSync(path.join(c, 'README.en.md'))) return c;
+  }
+  return path.resolve(__dirname, '..', '..', 'opensource');
+})();
 const DOCS = path.join(ROOT, 'docs-en');
 
 const pass = [], fail = [];
@@ -190,18 +198,13 @@ const en = read(path.join(ROOT, 'README.en.md'));
 
 
 {
-  
-  const pairs = [['README.en.md', 'README.en.md'], ['README.md', 'README.zh.md']];
-  const drift = [];
-  for (const [src, copy] of pairs) {
-    const a = read(path.join(ROOT, src));
-    const b = read(path.join(DOCS, copy));
-    if (a === null || b === null) { drift.push(copy + ' 读不到'); continue; }
-    if (a !== b) drift.push(copy + ' 与根目录 ' + src + ' 不一致');
-  }
-  drift.length === 0
-    ? ok('D10', '站内两份 README 副本与根目录逐字节一致（不会漂移）')
-    : no('D10', drift.join('，'));
+  // 英文文档站里不许放 README 副本：同一份文件摆在两个目录，
+  // 相对链接不可能同时对（副本里的 docs-en/index.html 会解析成 docs-en/docs-en/…），
+  // 只能是「要么链接坏、要么与根目录漂移」。链接用根目录那份就够。
+  const ghosts = ['README.en.md', 'README.zh.md'].filter(n => fs.existsSync(path.join(DOCS, n)));
+  ghosts.length === 0
+    ? ok('D10', '文档站里没有 README 副本（不会漂移、不会产生相对链接死链）')
+    : no('D10', '文档站里有 README 副本：' + ghosts.join('、') + '（删掉，用根目录那份）');
 }
 
 

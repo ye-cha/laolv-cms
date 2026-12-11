@@ -43,6 +43,7 @@ const PLUGINS = require('./lib/plugins');
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT || 3400);
 const ORIGIN = (process.env.PUBLIC_ORIGIN || 'http://127.0.0.1:3400').replace(/\/$/, '');
+const SITE_NAME = String(process.env.BBS_SITE_NAME || '').trim() || '论坛';
 const BLOG = (process.env.BLOG_ORIGIN || 'https://laolv.org').replace(/\/$/, '');
 const ACCOUNTD = AUTH.ACCOUNTD;
 
@@ -1812,7 +1813,7 @@ function rss(res, lang) {
 </item>`).join('');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
-<title>老吕论坛</title><link>${ORIGIN}/</link>
+<title>${esc(SITE_NAME)}</title><link>${ORIGIN}/</link>
 <description>程序讨论社区</description><language>zh-CN</language>
 ${items}
 </channel></rss>`;

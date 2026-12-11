@@ -1,6 +1,6 @@
 # laolv CMS · 1.1.0
 
-[中文](README.md) · **English**
+[Chinese](README.md) · **English** · [English docs](docs-en/index.html)
 
 Four Chinese-language site programs that install separately and share one core and one admin panel:
 
@@ -32,7 +32,7 @@ Open `http://127.0.0.1:8082/`; the first run creates the administrator account.
 Everything else is managed from that single admin panel.
 
 - No Node on the host is fine: `laolvctl` falls back to the Node inside the app image, so Docker is the only requirement.
-- Public hosting: set your domain in `.env`, then `docker compose --profile proxy up -d` to run Caddy with automatic certificates.
+- Public hosting: set your domain in `.env`, then `./laolvctl proxy on` to run Caddy with automatic certificates (it layers `compose.proxy.yml`).
 
 ## Add another channel
 

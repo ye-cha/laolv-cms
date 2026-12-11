@@ -287,7 +287,7 @@ function migrateV4() {
     ['gustwriter', 'GustWriter 简记 · 写作', '本地优先的 Markdown 写作工具：双栏预览、回收站、多格式导出', '✍️', 2],
     ['laolvblog', 'laolvblog 博客系统', '服务端渲染、零依赖、SQLite 单文件，一条命令跑起来的博客', '📄', 3],
     ['laolvforum', 'laolvforum 论坛系统', '小社区够用的论坛：版块、审核、举报、通知，不用管服务器', '🧩', 4],
-    ['stat', '老吕统计', '自建网站统计：实时在线、AI 来路归因、点击热区；不写 Cookie', '📊', 5],
+    ['stat', '网站统计', '自建网站统计：实时在线、AI 来路归因、点击热区；不写 Cookie', '📊', 5],
   ];
   const insCat = db.prepare('INSERT OR IGNORE INTO categories (slug,name,descr,icon,sort,topic_count,post_count,last_at) VALUES (?,?,?,?,?,0,0,0)');
   for (const c of CATS) insCat.run(...c);
@@ -300,7 +300,7 @@ function migrateV4() {
       db.prepare('DELETE FROM categories WHERE id=?').run(old.id);
     } else {
       db.prepare("UPDATE categories SET slug='stat', name=?, descr=?, icon=?, sort=? WHERE id=?")
-        .run('老吕统计', '自建网站统计：实时在线、AI 来路归因、点击热区；不写 Cookie', '📊', 5, old.id);
+        .run('网站统计', '自建网站统计：实时在线、AI 来路归因、点击热区；不写 Cookie', '📊', 5, old.id);
     }
   }
 
@@ -386,7 +386,7 @@ function seed() {
   insCat.run('gustwriter', 'GustWriter 简记 · 写作', '本地优先的 Markdown 写作工具：双栏预览、回收站、多格式导出', '✍️', 2);
   insCat.run('laolvblog', 'laolvblog 博客系统', '服务端渲染、零依赖、SQLite 单文件，一条命令跑起来的博客', '📄', 3);
   insCat.run('laolvforum', 'laolvforum 论坛系统', '小社区够用的论坛：版块、审核、举报、通知，不用管服务器', '🧩', 4);
-  insCat.run('stat', '老吕统计', '自建网站统计：实时在线、AI 来路归因、点击热区；不写 Cookie', '📊', 5);
+  insCat.run('stat', '网站统计', '自建网站统计：实时在线、AI 来路归因、点击热区；不写 Cookie', '📊', 5);
   insCat.run('chat', '灌水与站务', '随便聊；公告、版务、意见建议也放这里', '💬', 6);
 
   const cat = slug => db.prepare('SELECT id FROM categories WHERE slug=?').get(slug).id;

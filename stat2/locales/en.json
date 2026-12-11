@@ -981,5 +981,6 @@
   "只删 GA 那部分，我们自己采集的数据一条都不动": "Removes the GA part only; not a single row of our own data is touched.",
   "只有每日汇总": "Daily summary only",
   "最近一次导入": "Last import",
-  "GA4：报告 → 获取 → 流量获取概览，右上角选「导出」→「CSV」，日期维度只保留「日期」一个，别加页面或其他维度。": "GA4: Reports → Acquisition → Traffic acquisition, then Export → CSV at the top right. Keep Date as the only dimension — do not add page or anything else."
+  "GA4：报告 → 获取 → 流量获取概览，右上角选「导出」→「CSV」，日期维度只保留「日期」一个，别加页面或其他维度。": "GA4: Reports → Acquisition → Traffic acquisition, then Export → CSV at the top right. Keep Date as the only dimension — do not add page or anything else.",
+  "网站统计": "Analytics"
 }

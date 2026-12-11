@@ -4,7 +4,7 @@ const H = require('./html');
 const { BLOG, STAT: STAT_ORIGIN_RAW } = require('../lib/origins');
 
 
-const SITE_NAME = String(process.env.STAT_SITE_NAME || '').trim() || '老吕统计';
+const SITE_NAME = String(process.env.STAT_SITE_NAME || '').trim() || '网站统计';
 const ORIGIN = String(STAT_ORIGIN_RAW || '').replace(/\/+$/, '');
 const i18n = require('../lib/i18n');
 const { t } = i18n;
@@ -297,7 +297,6 @@ ${hpNav({
     </ol>
   </section>
 
-  <!-- 免费额度（2026-11-25 老吕问：「统计额度免费多少，是只网站统计么？前100名」）-->
   <section class="hp-sec" id="quota">
     <div class="hp-sec-head">
       <h2>${esc(t('免费，前 100 个站点'))}</h2>

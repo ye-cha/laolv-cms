@@ -1,6 +1,6 @@
 # laolv CMS · 1.1.0
 
-**中文** · [English](README.en.md)
+**中文** · [English](README.en.md) · [英文文档站](docs-en/index.html)
 
 四个能单独安装的中文站点程序，共用一个内核和一个后台：
 
@@ -31,7 +31,7 @@ docker compose up -d
 起来后打开 `http://127.0.0.1:8082/`，第一次会引导建管理员账号。之后所有管理都在这一个后台里。
 
 - 本机没有 node 也能初始化：`laolvctl` 会用镜像里那份 node 跑，只需要 Docker。
-- 上公网：域名写进 `.env`，`docker compose --profile proxy up -d` 起 Caddy 自动签证书。
+- 上公网：域名写进 `.env`，`./laolvctl proxy on` 起 Caddy 自动签证书（等价于叠加 `compose.proxy.yml`）。
 
 ## 再加别的频道
 

@@ -33,8 +33,8 @@ function baseOf(key, fallback) {
   return (ch ? CH.baseOf(ch) : fallback).replace(/\/$/, '');
 }
 
-const BBS_WEB = baseOf('bbs', 'https://bbs.laolv.org');
-const STAT_WEB = baseOf('stat', 'https://stat.laolv.org');
+const BBS_WEB = baseOf('bbs', '');
+const STAT_WEB = baseOf('stat', '');
 
 async function getJson(url, headers) {
   const ctl = new AbortController();

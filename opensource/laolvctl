@@ -40,4 +40,5 @@ exec docker run --rm -i --user "$UIDG" --entrypoint node \
   -v "$D:$D" -w "$D" \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -e LAOLV_HOME_HOST="$D" \
+  -e CHANNELS_BASE \
   "laolv-installer:$VER" "$D/laolvctl.js" "$@"

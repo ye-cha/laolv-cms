@@ -27,6 +27,7 @@ const UA = {
   CHANNEL_ADMIN_KEY: '${CHANNEL_ADMIN_KEY:?先在 .env 里设一个随机串}',
   SITE_CONFIG: '/shell/site.config.js',
   SITE_CHANNELS: '${SITE_CHANNELS:-off}',
+  BACK_HOSTS: '${BACK_HOSTS:-}',
 };
 
 const CHANNELS = {
@@ -69,7 +70,7 @@ const CHANNELS = {
     env: [
       ['BLOG_ORIGIN', 'http://localhost:8082', '博客对外地址（前台链接、canonical、邮件里的回跳都读它）'],
       ['BLOG_PORT', '8082', '本机回环端口（只在 127.0.0.1 上开）'],
-      ['BLOG_HOST', 'blog.example.com', '上公网时的域名（只有起 Caddy 才读）'],
+      ['BLOG_HOST', 'blog.example.com', '上公网时的域名（./laolvctl proxy on 读它；没起 Caddy 就只在本机用）'],
     ],
     doc: {
       what: '一个完整的独立博客：文章 / 分类标签 / 页面 / 评论 / 邮件订阅 / 媒体库 / 主题色系 / 导入导出。',
@@ -149,8 +150,8 @@ const CHANNELS = {
       ['FORUM_ORIGIN', 'http://localhost:8084', '统一后台对外地址（管理员登录用）'],
       ['BBS_PORT', '8083', '论坛前台本机端口'],
       ['FORUM_PORT', '8084', '统一后台本机端口'],
-      ['BBS_HOST', 'bbs.example.com', '论坛前台域名'],
-      ['FORUM_HOST', 'forum.example.com', '统一后台域名'],
+      ['BBS_HOST', 'bbs.example.com', '论坛前台域名（./laolvctl proxy on 读它）'],
+      ['FORUM_HOST', 'forum.example.com', '统一后台域名（./laolvctl proxy on 读它）'],
       ['BBS_SITE_NAME', '论坛', '站名（页头 / title / 页脚 / 邮件一起变）'],
       ['BBS_LOCAL_PAGES', '1', '关于 / 隐私政策 / 条款走站内三页（1）还是外链（0）'],
     ],
@@ -228,7 +229,7 @@ const CHANNELS = {
       ['STAT_PORT', '8085', '统计服务本机端口'],
       ['STAT_ADMIN_PORT', '8087', '统一后台本机端口'],
       ['STAT_ADMIN_ORIGIN', 'http://localhost:8087', '统一后台对外地址（管理员登录用）'],
-      ['STAT_HOST', 'stat.example.com', '统计站点域名'],
+      ['STAT_HOST', 'stat.example.com', '统计站点域名（./laolvctl proxy on 读它）'],
       ['STAT_SALT', '', '访客哈希盐：生成一次，之后永不改动（换了历史访客全部变新人）'],
       ['STAT_SITE_NAME', '网站统计', '站名'],
     ],
@@ -277,7 +278,7 @@ const CHANNELS = {
     env: [
       ['CORP_ORIGIN', 'http://localhost:8086', '企业站对外地址'],
       ['CORP_PORT', '8086', '本机回环端口'],
-      ['CORP_HOST', 'www.example.com', '企业站域名'],
+      ['CORP_HOST', 'www.example.com', '企业站域名（./laolvctl proxy on 读它）'],
     ],
     doc: {
       what: '官网 / 产品 / 案例 / 专页 / 留言表单 / 招聘资料 / 门店商城，五套版式，后台 26 项。',

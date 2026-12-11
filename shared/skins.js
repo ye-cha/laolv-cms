@@ -40,7 +40,7 @@ const SKINS = {
 
   bbs: {
     key: 'bbs',
-    name: '老吕论坛',
+    name: process.env.BBS_SITE_NAME || '老吕论坛',
     tagline: '程序讨论社区',
     intro: '聊程序、聊茶、聊做过的东西。有问题在这里问，写完了在这里说一声。',
     icon: 'board',
@@ -114,7 +114,7 @@ const SKINS = {
 
   stat: {
     key: 'stat',
-    name: '老吕统计',
+    name: process.env.STAT_SITE_NAME || '老吕统计',
     tagline: '自建的网站统计系统',
     intro: '数据在自己的服务器上。不写 Cookie、不存明文 IP、无第三方追踪。',
     icon: 'chart',

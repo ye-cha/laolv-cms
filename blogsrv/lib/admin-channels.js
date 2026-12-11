@@ -4,9 +4,31 @@ const fs = require('fs');
 const path = require('path');
 const { esc } = require('./md');
 
-const DIR = (process.env.DIR_PUBLIC_ORIGIN || 'https://blog.laolv.org').replace(/\/$/, '');
+// 主题站装在别的域名上时，用 DIR_PUBLIC_ORIGIN 指过去；没配就说明本站没有独立主题站，
+// 不嵌 iframe（嵌自己会递归、嵌作者域名等于把用户导到别人的站）。
+const DIR = String(process.env.DIR_PUBLIC_ORIGIN || '').replace(/\/$/, '');
+const originOf = (u) => { try { return new URL(u).origin; } catch (e) { return u; } };
 
 function themePage(ctx) {
+  if (!DIR) {
+    const body = `<div class="ahead">
+  <h1 class="ah1">主题站</h1>
+</div>
+<section class="acard">
+  <div class="acard-b">
+    <p class="amuted" style="margin:0 0 14px;line-height:1.75">
+      本站没有单独的「主题站」进程 —— 主题就在这里管：<a href="/admin/appearance">外观</a>。
+      上传、切换、改配色都在那一页。
+    </p>
+    <p class="amuted" style="margin:0;line-height:1.75">
+      如果主题站装在另一个域名上，在宿主机 <code>.env</code> 里写
+      <code>DIR_PUBLIC_ORIGIN=https://你的主题站</code>，重启后这一页就变成嵌入视图。
+    </p>
+  </div>
+</section>`;
+    return { title: '主题站', active: 'theme', body, currentPath: '/admin/theme' };
+  }
+
   const src = `${DIR}/admin/theme?embed=1`;
 
   const body = `<div class="apf">
@@ -21,13 +43,10 @@ function themePage(ctx) {
 <script>(function () {
   var f = document.getElementById('themeFrame');
   if (!f) return;
+  var WANT = '${esc(originOf(DIR))}';
   function allow(o) {
     if (!o) return false;
-    try {
-      var u = new URL(o);
-      return u.hostname === 'blog.laolv.org' || u.hostname === 'laolv.org'
-        || u.hostname === '127.0.0.1' || u.hostname === 'localhost';
-    } catch (e) { return false; }
+    try { return new URL(o).origin === WANT; } catch (e) { return false; }
   }
   window.addEventListener('message', function (e) {
     var d = e.data;

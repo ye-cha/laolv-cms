@@ -8,6 +8,7 @@ DEADLINE="${DEADLINE:-90}"
 DOCKER="${DOCKER:-docker}"
 TMP="${BASE}/.gp"
 mkdir -p "$BASE" 2>/dev/null || true
+export DOCKER
 
 say() { printf '%s\n' "$*"; }
 avail() { awk '/MemAvailable/{printf "%d", $2/1024}' /proc/meminfo; }
@@ -109,6 +110,20 @@ for k in blog forum stat corp; do
     add "$k" "$path" "$r"
   done
 
+  # 页面级判据：head 八字段 / canonical 是本站 / 无作者域名 / /admin 未登录不放行
+  PTOOL="$(cd "$(dirname "$0")" && pwd)/check-pack-pages.sh"
+  if [ ! -f "$PTOOL" ]; then
+    add "$k" "页面" "FAIL 缺 check-pack-pages.sh（脚本不在，等于这项没跑）"
+    ok=0
+  else
+    pr=$(bash "$PTOOL" "$BASE/$k" "$k" 2>&1)
+    while IFS='|' read -r lbl item res; do
+      [ -n "${item:-}" ] || continue
+      add "$k" "$item" "$res"
+      case "$res" in ok*) ;; *) ok=0 ;; esac
+    done <<<"$pr"
+  fi
+
   code=$(curl -s -o $TMP.html -w '%{http_code}' --max-time 8 "http://127.0.0.1:${P1%%:*}/" 2>/dev/null)
   b=$(brand_check $TMP.html)
   add "$k" "brand" "$b"
@@ -118,6 +133,27 @@ for k in blog forum stat corp; do
   add "$k" "容器" "$cnt 个"
   [ "$cnt" -ge 2 ] || ok=0
 
+  # 在线装频道只验一次（在博客包上装统计）：真的装、等容器稳、打它的页面
+  if [ "$k" = "blog" ]; then
+    ITOOL="$(cd "$(dirname "$0")" && pwd)/check-pack-install.sh"
+    if [ ! -f "$ITOOL" ]; then
+      add "$k" "在线装频道" "FAIL 缺 check-pack-install.sh（脚本不在，等于这项没跑）"
+      ok=0
+    else
+      ir=$(bash "$ITOOL" "$BASE/$k" "$ASSETS" 2>&1)
+      while IFS='|' read -r lbl item res; do
+        [ -n "${item:-}" ] || continue
+        add "$k" "在线装·$item" "$res"
+        case "$res" in ok*) ;; *) ok=0 ;; esac
+      done <<<"$ir"
+    fi
+    # 装过频道的包，down 要连带频道容器一起（它们在 channels/*/compose.yml 里）
+    ( cd "$BASE/$k" && for cf in channels/*/compose.yml; do
+        [ -f "$cf" ] || continue
+        $DOCKER compose -f compose.yml -f "$cf" down -v --remove-orphans >/dev/null 2>&1
+      done )
+  fi
+
   ( cd "$BASE/$k" && $DOCKER compose down -v >/dev/null 2>&1 )
   add "$k" "结论" "$([ "$ok" = 1 ] && echo PASS || echo FAIL)"
 done
@@ -126,8 +162,8 @@ say ""
 say "包 | 项 | 结果"
 for r in "${ROWS[@]}"; do say "$r" | tr '|' '\t'; done
 
-fails=$(printf '%s\n' "${ROWS[@]}" | awk -F'|' '$NF=="FAIL"' | wc -l)
-passes=$(printf '%s\n' "${ROWS[@]}" | awk -F'|' '$2=="结论" && $NF=="PASS"' | wc -l)
+fails=$(printf '%s\n' "${ROWS[@]}" | awk -F'|' '$3 ~ /^FAIL/' | wc -l)
+passes=$(printf '%s\n' "${ROWS[@]}" | awk -F'|' '$2=="结论" && $3=="PASS"' | wc -l)
 say ""
 say "四包结论 PASS ${passes}/4，失败行 ${fails} 项"
 if [ "$fails" = 0 ] && [ "$passes" = 4 ]; then

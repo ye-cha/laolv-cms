@@ -299,7 +299,7 @@ function searchTabs(o) {
     return out;
   })();
   const searchBase = (ch) => (SEARCH_AT[ch.key] ? baseOf({ href: SEARCH_AT[ch.key] }) : baseOf(ch));
-  const blogBase = searchBase(LIST.find(c => c.key === 'blog') || { href: 'https://laolv.org/' });
+  const blogBase = searchBase(LIST.find(c => c.key === 'blog') || { href: '/' });
   const rows = [{ key: 'all', label: lang === 'en' ? 'All' : '全部', href: `${blogBase}search?q=${qq}&ch=all` }];
   for (const ch of LIST) {
     if (allowed.indexOf(ch.key) < 0) continue;

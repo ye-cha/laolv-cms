@@ -9,6 +9,10 @@ const BRAND = require('../lib/icons');
 const T = require('../lib/theme');   
 const { t } = i18n;
 
+// 站名：配了 STAT_SITE_NAME 就用它，否则跟随语言（中文「网站统计」/ 英文 Analytics）。
+// 这里以前是 t('老吕统计') —— 中文环境会把作者的名字印到每个页面的标题与 logo 上。
+const SITE_NAME = (locale) => String(process.env.STAT_SITE_NAME || '').trim() || t('网站统计');
+
 const MENU = [
   { p: 'overview', t: '概况', i: 'overview' },
   { p: 'realtime', t: '实时', i: 'realtime' },
@@ -263,14 +267,14 @@ function layout(ctx) {
 <html lang="${H.esc(locale)}"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${ctx.standalone ? H.esc(t('统计管理')) + ' · ' : ''}${site ? H.esc(site.name) + ' · ' : ''}${H.esc(t('老吕统计'))}</title>
+<title>${ctx.standalone ? H.esc(t('统计管理')) + ' · ' : ''}${site ? H.esc(site.name) + ' · ' : ''}${H.esc(SITE_NAME(locale))}</title>
 ${BRAND.HEAD_LINKS}
 ${T.boot()}
 ${ctx.inlineStyle || `<link rel="stylesheet" href="${H.asset('/admin.css')}">`}
 <style>${T.inlineCss()}</style>
 </head><body${ctx.embed ? ' class="ms-embed"' : ''}>
 ${ctx.embed ? '' : `<header class="ms-hd"><div class="ms-hd-in">
-  <a class="ms-logo" href="${ctx.standalone ? '/platform' : '/'}"><img src="/mark-white.svg" alt="" width="30" height="30" decoding="async"><span>${ctx.standalone ? H.esc(t('统计管理')) : H.esc(t('老吕统计'))}</span></a>
+  <a class="ms-logo" href="${ctx.standalone ? '/platform' : '/'}"><img src="/mark-white.svg" alt="" width="30" height="30" decoding="async"><span>${ctx.standalone ? H.esc(t('统计管理')) : H.esc(SITE_NAME(locale))}</span></a>
   <div class="ms-hd-mid">
     ${sites && sites.length > 1 && !isShare ? `<select class="ms-sitesel" id="siteSel" onchange="MS.switchSite(this.value)" aria-label="${H.esc(t('切换站点'))}">${siteOptions}</select>` : ''}
     ${sites && sites.length === 1 && !isShare ? `<div class="ms-siteone">${H.esc(sites[0].name)}（${H.esc(sites[0].domain)}）</div>` : ''}

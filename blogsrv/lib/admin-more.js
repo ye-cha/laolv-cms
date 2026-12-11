@@ -554,7 +554,7 @@ function usersPage(ctx) {
   const body = `
 <div class="ahead"><h1 class="ah1">用户</h1></div>
 
-${notice('info', '账号不在这套博客的库里 —— 统一账号中心（accountd）管理，stat 与博客共用同一个登录态（Cookie Domain=.laolv.org）。')}
+${notice('info', '账号不在这套博客的库里 —— 统一账号中心（accountd）管理，各频道共用同一个登录态（Cookie 的域按本站域名自动算）。')}
 
 <section class="acard">
   <div class="acard-h"><h2>当前登录</h2></div>
@@ -691,7 +691,7 @@ function settingsPage(ctx) {
       ${field('site.subtitle', '副标题', '页脚与分享卡片用')}
       ${field('site.description', '站点描述', 'SEO description', { textarea: true })}
       ${field('site.icp', 'ICP 备案号', '留空则不显示。★ 默认就是空的 —— 别人拿走这套程序，页面上不该印着我们的号')}
-      ${field('site.company_host', '企业站域名', '如 company.laolv.org。绑定后这个域名显示企业站，本站仍是博客；留空 = 不绑定')}
+      ${field('site.company_host', '企业站域名', '如 company.example.com。绑定后这个域名显示企业站，本站仍是博客；留空 = 不绑定')}
       <p class="amuted ahint">企业站用<b>同一套库、同一个后台</b>：内容在「企业站」菜单里管，后台永远只有一个。<br>
         绑定域名前先把它解析到本站（Caddy 也要有这一段），否则域名打不开页面。</p>
     </div>

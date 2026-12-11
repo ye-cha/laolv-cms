@@ -105,6 +105,9 @@ function accountd() {
     COOKIE_DOMAIN: '${COOKIE_DOMAIN:-localhost}',
     COOKIE_DOMAINS: '${COOKIE_DOMAINS:-}',
     DEVICE_AUTH: '${DEVICE_AUTH:-off}',
+    WEBAUTHN_RP_ID: '${WEBAUTHN_RP_ID:-}',
+    WEBAUTHN_RP_NAME: '${WEBAUTHN_RP_NAME:-}',
+    WEBAUTHN_ORIGINS: '${WEBAUTHN_ORIGINS:-}',
     CHANNEL_ADMIN_KEY: '${CHANNEL_ADMIN_KEY:?先在 .env 里设一个随机串}',
   };
   s.volumes = ['${LAOLV_SRC:-./src}/accountd:/app:ro', '${LAOLV_DATA:-./data}/accountd:/app/data:rw'];
@@ -152,6 +155,38 @@ function installOverlay(ch) {
     },
   };
   return '# 只有显式开启「后台在线安装」才用这个文件叠加\n' + yaml(doc, 0).join('\n') + '\n';
+}
+
+function proxyOverlay(ch) {
+  const hosts = ch.services.filter(s => s.shell || s.name === 'bbssrv');
+  const env = { ACME_EMAIL: '${ACME_EMAIL:-admin@example.com}' };
+  const dep = {};
+  for (const s of hosts) {
+    env[s.name === 'bbssrv' ? 'BBS_HOST' : ch.hostVar] = '${' + (s.name === 'bbssrv' ? 'BBS_HOST' : ch.hostVar) + '}';
+    dep[s.name] = { condition: 'service_started' };
+  }
+  const doc = {
+    services: {
+      caddy: {
+        image: 'caddy:2-alpine',
+        container_name: 'laolv-caddy',
+        restart: 'unless-stopped',
+        ports: ['80:80', '443:443', '443:443/udp'],
+        environment: env,
+        volumes: [
+          './Caddyfile:/etc/caddy/Caddyfile:ro',
+          '${LAOLV_DATA:-./data}/caddy/data:/data',
+          '${LAOLV_DATA:-./data}/caddy/config:/config',
+        ],
+        depends_on: dep,
+        networks: ['laolv'],
+        mem_limit: '192m',
+        security_opt: ['no-new-privileges:true'],
+      },
+    },
+  };
+  return '# 上公网才叠加这个文件：docker compose -f compose.yml -f compose.proxy.yml up -d\n' +
+    '# （或者一条命令：./laolvctl proxy on）\n' + yaml(doc, 0).join('\n') + '\n';
 }
 
 function channelFragment(ch) {
@@ -212,12 +247,23 @@ function envFor(ch) {
   L.push('# ── 域名 ───────────────────────────────────────────────────────────');
   L.push('PUBLIC_ORIGIN=' + ch.originDefault);
   for (const e of ch.env) L.push(e[0] + '=' + (e[1] === '' ? '' : e[1]) + (e[2] ? '   # ' + e[2] : ''));
+  L.push('# 证书到期/异常的通知邮箱（只在起 Caddy 时用）');
   L.push('ACME_EMAIL=admin@example.com');
   L.push('');
   L.push('# ── 登录态 ─────────────────────────────────────────────────────────');
   L.push('COOKIE_DOMAIN=localhost');
   L.push('COOKIE_DOMAINS=');
   L.push('DEVICE_AUTH=off');
+  L.push('# 开了 DEVICE_AUTH（passkey / 设备指纹登录）时才需要下面三项：');
+  L.push('#   留空 = 从 PUBLIC_ORIGIN 自动推（域名是 IP 或 localhost 时用 localhost）');
+  L.push('#   站点挂在多个域名/子域上，就把每个源的完整地址写进 WEBAUTHN_ORIGINS，逗号分隔');
+  L.push('WEBAUTHN_RP_ID=');
+  L.push('WEBAUTHN_RP_NAME=');
+  L.push('WEBAUTHN_ORIGINS=');
+  L.push('');
+  L.push('# ── 登录后回跳白名单 ───────────────────────────────────────────────');
+  L.push('# 默认只允许跳回本站域名与它的子域。还要放行别的域名时写在这里（逗号分隔）。');
+  L.push('BACK_HOSTS=');
   L.push('');
   L.push('# ── 顶栏频道条 ─────────────────────────────────────────────────────');
   L.push('# 默认 off：一条都不显示。装了自己的论坛/统计，想让页头出现入口再写，');
@@ -247,8 +293,8 @@ function envFor(ch) {
 function caddyFor(ch) {
   const L = [];
   L.push('# ' + ch.title + ' · Caddyfile');
-  L.push('# 只有装了 Caddy（compose.up 时加 --profile proxy）才读这个文件。');
-  L.push('# 域名全部来自 .env，换域名不用改这里。');
+  L.push('# 只有叠加 compose.proxy.yml（或 ./laolvctl proxy on）才读这个文件。');
+  L.push('# 域名全部来自 .env，换域名不用改这里；不填域名就只在本机 127.0.0.1 上用。');
   L.push('');
   L.push('{');
   L.push('\temail {$ACME_EMAIL:admin@example.com}');
@@ -301,6 +347,28 @@ function readmeFor(ch) {
   }
   L.push('');
   L.push('第一次打开会引导建管理员账号。建完从「统一后台」登录，所有管理都在那一个后台里。');
+  L.push('');
+  L.push('## 上公网（自动签 HTTPS 证书）');
+  L.push('');
+  L.push('前提：域名 A 记录已经指向这台机器，80 / 443 没被别的程序占着。');
+  L.push('');
+  L.push('```bash');
+  L.push('# 1. 把域名写进 .env（换成你自己的）');
+  for (const s of quick) {
+    const hv = s.name === 'bbssrv' ? 'BBS_HOST' : ch.hostVar;
+    const hd = s.name === 'bbssrv' ? 'bbs.example.com' : ch.hostDefault;
+    L.push("sed -i 's/^" + hv + "=.*/" + hv + "=" + hd + "/' .env");
+  }
+  L.push('# 2. 起 Caddy：读包内 Caddyfile，自动申请并续期证书');
+  L.push('./laolvctl proxy on');
+  L.push('```');
+  L.push('');
+  L.push('`proxy on` 会先检查 .env 里的域名是不是还停在 `example.com` 占位——是就拒绝启动，');
+  L.push('不会让你挂着一个签不出证书的空站点。');
+  L.push('');
+  L.push('之后 `https://' + (quick[0].name === 'bbssrv' ? 'bbs.example.com' : ch.hostDefault) + '` 就是前台，');
+  L.push('Caddy 反代到只监听 `127.0.0.1` 的应用容器，应用端口不对公网开放。');
+  L.push('关掉公网入口：`./laolvctl proxy off`（容器删掉，数据与证书都留着）。');
   L.push('');
   L.push('## 装了这一个，还能在线装另外三个');
   L.push('');
@@ -454,6 +522,7 @@ function buildChannel(ch) {
 
   fs.writeFileSync(path.join(root, 'compose.yml'), composeFor(ch));
   fs.writeFileSync(path.join(root, 'compose.install.yml'), installOverlay(ch));
+  fs.writeFileSync(path.join(root, 'compose.proxy.yml'), proxyOverlay(ch));
   fs.writeFileSync(path.join(root, '.env.example'), envFor(ch));
   fs.writeFileSync(path.join(root, 'Caddyfile'), caddyFor(ch));
   fs.writeFileSync(path.join(root, 'README.md'), readmeFor(ch));
