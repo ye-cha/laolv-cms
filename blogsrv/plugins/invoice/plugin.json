@@ -1,0 +1,12 @@
+{
+  "key": "invoice",
+  "name": "发票助手",
+  "desc": "按订单生成开票清单，导出 CSV 给财务。",
+  "version": "1.0.0",
+  "requires": ["corp"],
+  "placement": { "default": "admin:dashboard", "allowed": ["admin:dashboard", "admin:corp"], "slot": "card", "weight": 95 },
+  "enabledByDefault": false,
+  "settings": [
+    { "k": "title", "label": "公司抬头", "t": "text", "ph": "留空用企业信息里的全称" }
+  ]
+}

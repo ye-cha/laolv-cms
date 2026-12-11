@@ -1,0 +1,1479 @@
+
+/* ============================================================================
+   ★ 2026-11-24 字号合规（chinese-frontend 规范）
+   ----------------------------------------------------------------------------
+   原来这里有 23 处 10px / 10.5px / 11px / 11.5px —— 全部抬到 12px。
+   依据：汉字笔画密度是拉丁的 3–5 倍，12px 以下「氵」「糹」「言」「辶」这些
+   偏旁糊成一团，「未/末」「己/已/巳」这种靠横画长短区分的字直接不可辨。
+   12px 是**数字与拉丁短标签**的下限；汉字标签另外提到 13px（见 .badge 等）。
+
+   为什么敢动：这些都是徽章、计数、时间戳，抬 0.5–2px 对行高影响极小
+   （行高本来就是 px 定死的），但可读性的差别在手机上是一眼的事。
+   ============================================================================ */
+/* ============================================================================
+   老吕论坛 · DeepBlue（与 laolv.org 博客 themes/deepblue 同一套皮肤）
+   ----------------------------------------------------------------------------
+   【2026-11-23 全面 DP 化】上一版是"通用后台灰蓝"（白顶栏 + #1a56b8 + 10px 圆角），
+   跟博客摆在一起根本不像一家人。这一版按博客的实测量值重做：
+
+     · 顶栏      满宽亮蓝 #3f81f0 + 白字（SimpX 的招牌），品牌 19px/700
+     · 搜索框    半透明白底 + 白字 + 白 placeholder，34px，圆角 4
+     · 频道条    蓝底白字，当前项 22% 白底（与博客顶栏完全同一套渲染）
+     · 页脚      深蓝 #1a56b8 + 顶边 3px 亮蓝（与博客页脚成一对"书挡"）
+     · 卡片      #f9f9f9 底 + #dfdfdf 边 + 标题栏（正文区是"纸"，侧栏是"卡片"）
+     · 分隔      正文区用点线 #ddd（SimpX 最认得出的特征）
+     · 链接      --brand-ink #1f6ad4（白底 5.2:1），不用 #3f81f0 做文字
+     · 圆角      3 / 4 / 6（原来 10，太"后台"）
+     · 正文      17px / 1.78（汉字是等高墨块，1.5 行高会挤成灰墙）
+     · 字重      只有 400 / 700（微软雅黑实测只有这两档）
+
+   【对比度实算】
+     --ink   #1f2328 → 白底 15.4:1
+     --ink-2 #4a5361 → 白底  7.9:1 / #f9f9f9 上 7.4:1
+     --ink-3 #626c7a → 白底  5.6:1 / #f9f9f9 上 5.3:1
+     --brand #3f81f0 → 白底  3.3:1  ← **只能做装饰**（顶栏底/线/图标）
+     白字在 #3f81f0 上 3.3:1 → 品牌名 19px/700 属"大字号"可用；
+     正文链接一律 --brand-ink；主按钮底用 --brand-d(#2f6fdc) 白字 4.9:1。
+   ========================================================================== */
+
+:root{
+  /* —— 底色与文字（与博客同名同值）—— */
+  --bg:#fff;
+  --paper:#fff;          /* 正文区"纸" */
+  --card:#f9f9f9;        /* 侧栏卡片底 */
+  --ink:#1f2328;
+  --ink-2:#4a5361;
+  --ink-3:#626c7a;
+  --ink-4:#98a2b0;
+
+  /* —— 线 —— */
+  --line:#ddd;           /* 点线/正文分隔 */
+  --line-2:#ececec;      /* 卡片内细分隔（实线） */
+  --line-3:#f2f2f2;
+  --box-line:#dfdfdf;    /* 卡片边框 */
+
+  /* —— 品牌 —— */
+  /* ★ 2026-11-25：全部改成 var(--token, 兜底)。写死色值 = 色系改不动这一站
+     —— 就是「九套色系只对博客生效」的根因。兜底保留原值，tokens.css 没加载也不会崩。 */
+  /* brand 由 shared/tokens.css 定义 —— 这里不许再写一遍。
+     ★ 原来写的是 `--brand: var(--brand, #… )`，**自引用** → CSS 自定义属性循环
+       → 整条声明在计算期变成 invalid → 该 token 不存在（不是"用兜底值"）。
+       症状：默认色系下本站 --brand 为空，顶栏靠别的兜底生效、链接色跟着继承，
+       而换成 tea 等色系又正常（palettes.css 里写的是字面值）—— 极难发现。 */
+  /* ★ 2026-11-24 M1：两条别名改成指向公用 token，不再写死色值。
+     写死的话，色系（palettes/tea.css）改的是 --brand-deep，这里的 --brand-d
+     还是蓝的 —— 就是"九套色系只对博客生效"那个病。
+     var() 带兜底：万一 tokens.css 没加载，仍然是原来的蓝。 */
+  --brand-d:var(--brand-deep,#2f6fdc);  /* 深一档：按钮底、白底小字 */
+  /* brand-ink 由 shared/tokens.css 定义 —— 这里不许再写一遍。
+     ★ 原来写的是 `--brand-ink: var(--brand-ink, #… )`，**自引用** → CSS 自定义属性循环
+       → 整条声明在计算期变成 invalid → 该 token 不存在（不是"用兜底值"）。
+       症状：默认色系下本站 --brand-ink 为空，顶栏靠别的兜底生效、链接色跟着继承，
+       而换成 tea 等色系又正常（palettes.css 里写的是字面值）—— 极难发现。 */
+  --brand-l:var(--brand-dim,#eaf6fe);   /* 浅蓝底（hover / 当前项） */
+  /* brand-line 由 shared/tokens.css 定义 —— 这里不许再写一遍。
+     ★ 原来写的是 `--brand-line: var(--brand-line, #… )`，**自引用** → CSS 自定义属性循环
+       → 整条声明在计算期变成 invalid → 该 token 不存在（不是"用兜底值"）。
+       症状：默认色系下本站 --brand-line 为空，顶栏靠别的兜底生效、链接色跟着继承，
+       而换成 tea 等色系又正常（palettes.css 里写的是字面值）—— 极难发现。 */
+
+  /* —— 暖色（标签用米黄，SimpX 原色）—— */
+  --warm:#b8420f;
+  --warm-dim:#fff9e8;
+  --warm-line:#cbb894;
+
+  /* —— 语义色：只表达状态，不参与品牌 —— */
+  --ok:#1a7f4b;
+  --warn:#a35b00;
+  --danger:#b4232a;
+
+  /* —— 圆角：SimpX 几乎直角，只给卡片留一点柔感 —— */
+  --r-sm:3px;
+  --r:4px;
+  --r-lg:6px;
+  --radius:4px;          /* 兼容旧引用（.post-list 等历史规则） */
+
+  /* —— 尺度 ——
+     ★ 2026-11-24：--pad / --wrap 已移到 shared/tokens.css（唯一真源，且带
+       ≤1180=20、≤640=16 两档）。**本站再定义一次就会把这两档盖掉** ——
+       因为 bbs.css 排在 tokens.css 之后、同为 :root、同特异性，后者胜。
+       这就是"1024 时论坛 pad 27、博客 pad 20"的真因。
+     只留论坛自己的 --gutter（栏间距，这个是频道自己的排法）。 */
+  --gutter:clamp(20px, 1.7vw, 26px);
+  --hd:56px;
+
+  /* —— 阴影：靠边框分层，阴影只给浮层 —— */
+  --sh-sm:0 1px 2px rgba(16,24,40,.04);
+  --sh:0 2px 6px rgba(16,24,40,.06);
+  --sh-lg:0 8px 24px rgba(16,24,40,.12);
+
+  /* —— 字体 —— */
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",
+              "PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:400 16px/1.75 var(--font-sans);
+}
+a{color:var(--brand-ink);text-decoration:none}
+a:hover{text-decoration:underline;text-decoration-color:currentColor}
+img{max-width:100%}
+h1,h2,h3,h4{font-weight:700;margin:0}
+.muted{color:var(--ink-2)}
+.small{font-size:13px}
+.sep{color:var(--ink-3);margin:0 2px}
+
+/* ── 顶栏：满宽亮蓝 + 白字 ───────────────────── */
+.topbar{
+  position:sticky;top:0;z-index:50;height:var(--hd);
+  background:var(--brand);
+}
+.topbar-inner{
+  max-width:var(--wrap);margin:0 auto;height:100%;
+  padding:0 var(--pad);display:flex;align-items:center;gap:16px;
+}
+.logo{display:flex;align-items:center;gap:9px;color:#fff;flex:0 0 auto}
+.logo:hover{text-decoration:none}
+/* 品牌标记：blog / stat 用的是同一套「吕」书法 mark（/mark-white.svg），
+   这里原来是一个圆角方块里写汉字「吕」—— 四个频道四个样，手机添加到桌面
+   会得到四种图标。改成同一张图，尺寸随顶栏走。 */
+.logo-mark{
+  width:30px;height:30px;flex:0 0 auto;display:block;
+}
+.logo-text{font-weight:700;font-size:19px;color:#fff;letter-spacing:.01em}
+
+.topbar-search{flex:1 1 auto;max-width:320px;min-width:120px}
+.topbar-search input{
+  width:100%;height:34px;padding:0 12px;font:inherit;font-size:16px;
+  border:1px solid rgba(255,255,255,.45);border-radius:var(--r);
+  background:rgba(255,255,255,.16);color:#fff;
+  transition:background .15s,border-color .15s;
+}
+.topbar-search input::placeholder{color:rgba(255,255,255,.85)}
+.topbar-search input:focus{
+  outline:none;background:#fff;color:var(--ink);
+  border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3);
+}
+
+/* 频道切换（由 shared/chrome.js 生成，四个频道共用一套，蓝底白字） */
+.mod-switch{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.mod-switch .ch-i{
+  padding:3px 9px;border-radius:var(--r);font-size:14px;line-height:24px;
+  color:rgba(255,255,255,.8);
+}
+.mod-switch .ch-i:hover{background:rgba(255,255,255,.18);color:#fff;text-decoration:none}
+.mod-switch .ch-i.on{background:rgba(255,255,255,.22);color:#fff;font-weight:700}
+.mod-switch .ch-sep{display:none}
+
+.topbar-actions{display:flex;align-items:center;gap:4px;margin-left:auto;flex:0 0 auto}
+.topbar-util{
+  font-size:13.5px;line-height:26px;padding:0 8px;border-radius:var(--r);
+  color:rgba(255,255,255,.85);
+}
+.topbar-util:hover{background:rgba(255,255,255,.18);color:#fff;text-decoration:none}
+.topbar-icon{
+  display:none;place-items:center;width:34px;height:34px;
+  color:#fff;border-radius:var(--r);
+}
+.tb-me{
+  display:flex;align-items:center;gap:6px;
+  padding:2px 10px 2px 3px;border-radius:999px;
+  background:rgba(255,255,255,.16);color:#fff;
+}
+.tb-me:hover{background:rgba(255,255,255,.26);text-decoration:none}
+.tb-me span{font-size:14px;color:#fff}
+.m-only{display:none}
+
+/* 顶栏里的按钮：登录=白底深蓝字（SimpX 当前项风格），注册=白描边透明 */
+.topbar-actions .btn-ghost{background:#fff;border-color:#fff;color:var(--brand-d);font-weight:700}
+.topbar-actions .btn-ghost:hover{background:var(--brand-l);border-color:var(--brand-l);color:var(--brand-d)}
+.topbar-actions .btn-primary{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
+.topbar-actions .btn-primary:hover{background:rgba(255,255,255,.18);border-color:#fff}
+/* ★ 已登录的「头像 + 名字」也是一个 .btn-ghost，会被上面那条白底规则染成白胶囊 ——
+   在蓝顶栏上它必须保持半透明，否则看着像一颗按钮。选择器特异性相同，靠顺序压住。 */
+.topbar-actions .tb-me{background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
+.topbar-actions .tb-me:hover{background:rgba(255,255,255,.26);border-color:transparent}
+
+/* ── 按钮 ──────────────────────────────────────
+   ★ 2026-11-24 M1：原来这里自己定义了 .btn / .btn-sm / .btn-primary / .btn-ghost
+     五条（并列 34px / 400 字重 / 悬停色 #2258bd 写死）。已全部删掉，
+     改用公用积木 shared/blocks.css：
+       · 36px 高（论坛原来 34，加 2px；列表密度由 .btn-sm 承担，它仍是 30px）
+       · 字重 700（原来 400 —— 全站规范只有 400/700 两档，按钮属于强调）
+       · 悬停不再写死 #2258bd，改跟 --brand 走：色系换成茶绿时悬停也变绿
+     删之前确认过：论坛所有按钮都带 -primary 或 -ghost 后缀，
+     没有裸 .btn（裸 .btn 在公用积木里是实心主按钮，会突然变成蓝块）。
+     下面 .btn-new 是论坛专属的"发新帖"大按钮，保留。 */
+
+/* ── 三栏 ────────────────────────────────────── */
+/* 左 208 / 中自适应 / 右 288，gap 24 —— 目标站 chajing.myforum.club 是 218/1fr/300 gap24。
+   ★ 左栏从 136 加宽到 208：136 是"纯文字菜单"的宽度，现在这一栏要放
+     版块导航（名字+计数）、标签、公告、发帖之星四张卡 —— 136 连
+     「头像 + 名字 + 发帖 154 篇」那一行都排不下（会被挤成两行）。
+   ★ 容器仍然用博客的 --wrap:1600（铁律 2），不跟目标站的 1380。 */
+.layout{
+  max-width:var(--wrap);margin:0 auto;padding:22px var(--pad) 48px;
+  display:grid;grid-template-columns:208px minmax(0,1fr) 288px;
+  gap:24px;align-items:start;
+}
+
+/* ── 左栏 / 右栏共用的卡片 ────────────────────── */
+.sidebar-left,.sidebar-right{
+  position:sticky;top:calc(var(--hd-all, 95px) + 22px);
+  display:flex;flex-direction:column;gap:12px;
+  /* ★★ 2026-11-24 老吕：「论坛又出现了拖动条」—— 就是这里。
+     原来写的是 `scrollbar-width: thin` 外加一条 6px 宽的 `::-webkit-scrollbar`
+     和可见的 thumb，等于**故意给侧栏留了一条细滚动条**（右栏溢出 302px，条一直在）。
+     规范是「要能滚，但**不许出现**拖动条」——"细"不等于"没有"：
+     6px 的灰条在纯白页面上照样一眼看见，而且侧栏是贴边的最后一块，
+     条一出现就像页面被切了一刀。现在彻底隐藏，滚动能力一点不减：
+     滚轮 / 触控板 / 触屏 / 键盘全部照常，只是不画轨道。 */
+  max-height:calc(100vh - var(--hd-all, 95px) - 44px);overflow-y:auto;
+  scrollbar-width:none;      /* Firefox */
+  -ms-overflow-style:none;   /* 旧 Edge / IE */
+}
+.sidebar-left::-webkit-scrollbar,.sidebar-right::-webkit-scrollbar{display:none}
+
+.side-card{
+  /* 灰底卡片（博客侧栏口径：正文区是"纸"，侧栏是"卡片"）。
+     目标站是白卡 + 灰页底，我们的页底是纯白，白卡就只剩一圈边框 —— 用灰卡才对得上博客。 */
+  background:var(--card);border:1px solid var(--box-line);border-radius:var(--r);
+  padding:12px;
+}
+/* 卡片小标题：12.5px + 字距，比正文轻一档。
+   ★ 不做"标题栏 + 分隔线"那种后台样式：一张卡里再画一条线，
+     四张卡就是四道横线压在 208px 的窄栏里，读起来全是框。 */
+.side-card-t{
+  display:flex;align-items:center;gap:4px;
+  margin:0 0 8px;font-size:13px;font-weight:700;color:var(--ink-3);
+  letter-spacing:.04em;line-height:1.5;
+}
+
+/* ── 左栏①：版块导航 ────────────────────────── */
+.cat-card{padding:8px}
+.cat-home,.cat-row{
+  display:flex;align-items:center;gap:8px;min-height:34px;padding:0 8px;
+  border-radius:4px;font-size:13.5px;line-height:1.3;color:var(--ink-2);
+}
+.cat-home{color:var(--ink);font-weight:700}
+.cat-home span,.cat-row span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-home.on,.cat-row.on{background:var(--brand-l);color:var(--brand-ink);font-weight:700}
+.cat-home:hover,.cat-row:hover{background:var(--brand-l);color:var(--brand-ink);text-decoration:none}
+.cat-div{height:1px;margin:6px 8px;background:var(--line-2)}
+/* 圆点 = 路标，6px。色相 6 档循环，饱和度压到 45%——
+   它只是"这是第几个版块"的视觉锚点，不是状态色。 */
+.cat-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:var(--ink-4)}
+.cat-dot.c0{background:#4a86b8}
+.cat-dot.c1{background:#4f8f66}
+.cat-dot.c2{background:#b5675d}
+.cat-dot.c3{background:#a8823f}
+.cat-dot.c4{background:#7b68a8}
+.cat-dot.c5{background:#4a8a8a}
+.cat-row em{
+  flex:0 0 auto;font-style:normal;font-size:12px;color:var(--ink-4);
+  font-variant-numeric:tabular-nums;
+}
+.cat-row.on em{color:var(--brand-ink)}
+
+/* ── 左栏②：标签（老吕 2026-11-23 要求保留在这个位置）── */
+.tags-cloud{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tag-chip{
+  font-size:12.5px;line-height:21px;padding:0 6px;border-radius:3px;
+  background:var(--warm-dim);border:1px solid #efe4cc;color:#8a6a3a;
+  text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tag-chip:hover{background:var(--brand-l);border-color:var(--brand-line);color:var(--brand-ink);text-decoration:none}
+/* 个数是奇数时最后一行会空半格。试过让它 span 2 —— 那个 chip 会变成一个
+   横跨两列的宽条，在标签云里显得是按钮，比留半格更怪。保持等宽两列，空就空。 */
+
+/* ── 左栏③：公告 / ④ 发帖之星 ────────────────── */
+.side-link{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 0;font-size:13px;line-height:1.5;color:var(--ink-2);
+  border-top:1px solid var(--line-3);
+}
+.side-link:first-of-type{border-top:0;padding-top:0}
+.side-link b{font-weight:400;color:var(--ink-4);flex:0 0 auto}
+.side-link:hover{color:var(--brand-ink);text-decoration:none}
+.side-link:hover b{color:var(--brand-ink)}
+.star-i{color:var(--warm)}
+.star-row{display:flex;align-items:center;gap:9px}
+.star-row:hover{text-decoration:none}
+.star-copy{min-width:0}
+.star-copy strong{
+  display:block;font-size:13.5px;line-height:1.4;color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.star-copy em{display:block;font-style:normal;font-size:12px;color:var(--ink-3);line-height:1.5}
+.star-row:hover .star-copy strong{color:var(--brand-ink)}
+
+/* ── 中栏 ────────────────────────────────────── */
+.col-main{min-width:0}
+
+/* 版块页 / 标签页 / 搜索页才有的标题（首页没有 h1，工具条就是它的头部） */
+.list-head{margin-bottom:12px}
+.list-head h1{font-size:21px;line-height:1.4;letter-spacing:-.01em}
+.list-head .list-sub{margin:4px 0 0;color:var(--ink-3);font-size:13px;line-height:1.7}
+
+/* 工具条：一排 tab + 右侧计数。
+   ★ 样式照老吕 2026-11-23 贴的截图：整条是一个圆角容器，tab 之间一根竖线，
+     选中项是**深色实底白字**。之前用浅蓝底（--brand-l）+ 蓝字，选中项
+     和旁边的 hover 态几乎一样重，一屏看不出"现在在哪一档"。
+   ★ 不做 抽奖 / 发卡 / 红包 三个 tab：目标站那是插件入口，我们没这些插件，
+     摆上去就是三个点了没反应的东西（文档 §2 也写明这些是社区热了之后再说）。 */
+.toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:12px;
+}
+.tabs{
+  display:inline-flex;align-items:stretch;
+  background:var(--paper);border:1px solid var(--box-line);border-radius:5px;
+  overflow:hidden;
+}
+.tabs a{
+  padding:7px 15px;font-size:13.5px;line-height:1.5;color:var(--ink-2);
+  border-left:1px solid var(--line-2);white-space:nowrap;
+}
+.tabs a:first-child{border-left:0}
+.tabs a:hover{background:#f5f7f9;color:var(--ink);text-decoration:none}
+.tabs a.on{
+  background:var(--brand-d);color:#fff;font-weight:700;
+  border-left-color:transparent;
+}
+.tabs a.on + a{border-left-color:transparent}
+.toolbar-n{font-size:12.5px;color:var(--ink-4);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* 列表：整块一张白卡，行间一根 1px 浅线。
+   ★ 为什么不"每行一张卡"：20 张圆角卡上下叠，左边缘会形成 20 道弧线，
+     视线被反复打断 —— 这是显脏的主因。目标站也是整块容器 + 行间一根线。 */
+.post-list{
+  list-style:none;margin:0;padding:0;
+  background:var(--paper);border:1px solid var(--box-line);border-radius:var(--r);
+  overflow:hidden;
+}
+.post-row{
+  display:grid;grid-template-columns:38px minmax(0,1fr) auto;
+  gap:13px;align-items:start;
+  padding:14px 16px;border-top:1px solid var(--line-3);
+  position:relative;
+}
+.post-row:first-child{border-top:0}
+.post-row:hover{background:#fafcfd}
+
+.av{
+  display:inline-grid;place-items:center;border-radius:50%;color:#fff;
+  font-weight:700;line-height:1;flex:0 0 auto;user-select:none;
+}
+.post-row > .av{margin-top:1px}
+.row-body{min-width:0}
+
+/* 标题行：状态标注 + 版块 pill + 标题 */
+.row-title{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.row-t{
+  font-size:15px;line-height:1.5;font-weight:700;color:var(--ink);
+  min-width:0;overflow-wrap:anywhere;
+}
+.row-t:hover{color:var(--brand-ink);text-decoration:none}
+
+/* ── 未读（2026-11-25）────────────────────────────────────────────────
+   两个信号叠在一起用，不是一个：
+     · 标题前一个实心小圆点 —— 位置固定，扫一列就能看出哪几行有新东西；
+     · 标题加粗 + 主色 —— 灰度差在长列表里比色点更容易被眼睛抓住。
+   只给圆点、不改字重的话，一屏 20 条里那个 6px 的点儿几乎看不见（实测）；
+   只加粗、不给圆点的话，读者分不清"加粗"和"标题本来就长"。
+
+   ★ 圆点必须 `flex:0 0 auto` 且给 `align-self:center`：
+     .row-title 是 flex 且标题会折行，不加这两条时圆点会被拉到行盒顶部、
+     帖子标题一长它就飞到上面去了。 */
+.unread-dot{
+  flex:0 0 auto;align-self:center;
+  width:6px;height:6px;border-radius:50%;
+  background:var(--brand);margin-right:2px;
+}
+.post-row.is-unread .row-t{font-weight:700;color:var(--brand-ink)}
+.post-row.is-unread:hover .row-t{color:var(--brand-ink2,var(--brand-ink))}
+
+/* 整行可点（三级规范第 2 档：标题保持正文色，靠整行点击区 + hover 承担"能点"） */
+.row-t::after{content:'';position:absolute;inset:0}
+/* ★ pill 必须抬到伪元素之上，否则点版块名会进帖子（::after 铺满整行盖住了它） */
+.pill{
+  position:relative;z-index:1;flex:0 0 auto;
+  padding:1px 6px;border:1px solid var(--warm-line);border-radius:3px;
+  background:var(--warm-dim);color:var(--warm);
+  font-size:12px;line-height:16px;font-weight:400;
+}
+.pill:hover{background:var(--warm);color:#fff;border-color:var(--warm);text-decoration:none}
+.post-row:hover .row-t{color:var(--brand-ink)}
+
+/* 摘要一行。★ 12.5px 灰字不是噪音：脏来自同色同重的堆叠，
+   不是来自"多一行能看出这帖讲什么"。目标站每行都有，我们上一版删过头了。 */
+.row-ex{
+  margin:4px 0 0;font-size:13px;line-height:1.65;color:var(--ink-3);
+  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;
+}
+
+/* ── 搜索命中片段（P0-5，2026-11-25）────────────────────────────────────
+   ★ 给两行而不是一行：这一行的唯一用途是"说明这条为什么命中"，
+     截成一行时常常只剩命中词前面那句铺垫，等于没说明。
+   ★ 高亮固定用暖黄底，**不跟品牌色**：换色系之后"高亮"会和"按钮/链接"同色，
+     用户会以为那是可以点的。黄底高亮是搜索的通用约定，跨色系都读得懂。 */
+.row-hit{
+  -webkit-line-clamp:2;color:var(--ink-2);
+}
+.row-hit mark{
+  background:#ffeaa7;color:#3a2c00;
+  padding:0 .12em;border-radius:2px;font-weight:600;
+}
+
+/* 元信息：作者 · N 回复 · 最后回复 X · 日期（4 项，与目标站一致） */
+.row-meta{
+  display:flex;align-items:center;flex-wrap:wrap;
+  margin-top:6px;font-size:12px;line-height:1.6;color:var(--ink-4);
+}
+.row-meta > *{color:inherit}
+.row-meta i{font-style:normal;margin:0 5px;color:var(--ink-4)}
+.row-au{color:var(--ink-3);position:relative;z-index:1}
+.row-au:hover{color:var(--brand-ink)}
+
+/* 右侧：回复数 + 「回复」二字（目标站就是这么一块，不再重复头像和作者） */
+.row-right{
+  display:flex;flex-direction:column;align-items:flex-end;gap:1px;
+  min-width:44px;padding-top:2px;white-space:nowrap;
+}
+.row-right strong{
+  font-size:13px;line-height:1.4;font-weight:700;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;
+}
+.row-right span{font-size:12px;line-height:1.4;color:var(--ink-4)}
+
+/* 状态标注：细边无底色，两种颜色就够 ——
+   暖色 = 被特殊处理过（置顶/精华/锁定/待审），绿色只给"已解决"（那是给读者的结论）。 */
+.bdg,.badge{
+  font-size:12px;line-height:15px;padding:0 5px;border-radius:2px;font-weight:400;
+  border:1px solid var(--warm-line);color:var(--warm);background:#fff;
+  flex:0 0 auto;letter-spacing:.02em;
+}
+.badge{font-size:12px;line-height:16px;padding:0 6px}
+.badge-digest{border-color:var(--brand-line);color:var(--brand-ink)}
+.bdg-ok,.badge-solved{border-color:#bfe0cb;color:var(--ok)}
+.badge-lock{border-color:var(--box-line);color:var(--ink-3)}
+.badge-pending{border-color:var(--warm-line);color:var(--warm);background:var(--warm-dim)}
+
+.empty{
+  background:var(--card);border:1px solid var(--box-line);border-radius:var(--r);
+  padding:44px 20px;text-align:center;
+}
+.empty-t{font-size:16px;font-weight:700;margin:0 0 4px}
+.empty .btn{margin-top:14px}
+
+/* 分页：两端是上一页/下一页，中间是页码（目标站的样子）。
+   ★ 之前是"一排方块按钮居中对齐"，一屏底下十几个 32px 的框，
+     比列表本身还重。页码在论坛里是低频操作，把它做轻。 */
+.pager{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:16px 0 0;font-size:12.5px;color:var(--ink-3);
+}
+.pager a{color:var(--brand-ink)}
+.pager a:hover{text-decoration:underline}
+.pager .off{color:var(--ink-4);opacity:.55}
+.pager-mid{display:flex;align-items:center;gap:11px;font-variant-numeric:tabular-nums}
+.pager-mid b{color:var(--ink);font-weight:700}
+.pager-mid i{font-style:normal;color:var(--ink-4)}
+
+/* ── 右栏：身份卡 / 社区数据 / 热门主题 / 快捷入口 ──
+   （容器的 sticky 与 gap 在左栏那段统一给了，这里只管卡片内部） */
+
+/* ① 身份卡（2026-11-24 按老吕贴的图重做）：
+   大头像 + 名字，下面整宽的绿色「发主题」，再一排小胶囊链接，最后「我的关注 →」。
+   ★ 胶囊必须 flex-wrap：右栏只有 288px，5 个链接一行放不下，
+     写死一行不是溢出就是挤成 9px 的小字。
+   ★ 每个胶囊 flex:0 0 auto —— flex 子项默认会被压缩，
+     中文按钮被压窄之后文字换行，卡片瞬间变成两行高。 */
+.uc-card-top{display:flex;align-items:center;gap:12px;min-width:0}
+.uc-card-id{min-width:0;flex:1 1 auto}
+.uc-card-id strong{
+  display:block;font-size:20px;line-height:1.3;font-weight:700;color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.uc-card-id span{display:block;margin-top:2px;font-size:12.5px;line-height:1.5;color:var(--ink-3)}
+.av-guest{
+  width:52px;height:52px;background:var(--brand-l);color:var(--brand-ink);
+  border:1px solid var(--brand-line);font-size:22px;
+}
+.user-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.user-acts a{
+  flex:0 0 auto;position:relative;padding:6px 11px;
+  border:1px solid var(--box-line);border-radius:6px;
+  font-size:12.5px;line-height:1.5;color:var(--ink-2);white-space:nowrap;
+}
+.user-acts a:hover{border-color:var(--brand-line);color:var(--brand-ink);background:var(--brand-l);text-decoration:none}
+/* 主操作（访客态的「登录」、管理员的「后台」）：淡蓝底 + 主色字。
+   不用实底 —— 卡里已经有一个整宽绿按钮，再来一个实底就不知道点哪个。 */
+.user-acts a.ua-strong{
+  border-color:var(--brand-line);background:var(--brand-l);
+  color:var(--brand-ink);font-weight:700;
+}
+.ua-n{
+  display:inline-block;min-width:15px;height:15px;margin-left:5px;padding:0 4px;
+  border-radius:8px;background:var(--danger);color:#fff;
+  font-size:12px;line-height:15px;font-style:normal;font-weight:700;
+  text-align:center;vertical-align:1px;
+}
+.btn-new{
+  display:block;margin-top:12px;padding:11px 8px;text-align:center;
+  background:var(--ok);border:1px solid var(--ok);border-radius:8px;
+  font-size:15px;line-height:1.4;font-weight:700;color:#fff;
+}
+.btn-new:hover{background:#156b40;border-color:#156b40;color:#fff;text-decoration:none}
+.follow-link{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin-top:12px;padding-top:10px;border-top:1px solid var(--line-2);
+  font-size:13px;color:var(--ink-2);
+}
+.follow-link b{font-weight:400;color:var(--ink-4)}
+.follow-link:hover{color:var(--brand-ink);text-decoration:none}
+.follow-link:hover b{color:var(--brand-ink)}
+
+/* ② 社区数据：2×2，数字大、标签小。
+   ★ 第四格写「今日」而不是「在线」：在线人数要会话表才能算准，
+     拿"最近 15 分钟有请求"凑出来的数字是假的，宁可不给。 */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px}
+.stats-grid div{display:flex;flex-direction:column;gap:0}
+.stats-grid strong{
+  font-size:19px;line-height:1.25;font-weight:700;color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.stats-grid span{font-size:12px;line-height:1.5;color:var(--ink-3)}
+
+/* ③ 热门主题：序号 + 标题（最多两行）+ 回复数 */
+.hot-list{list-style:none;margin:0;padding:0}
+.hot-list li{
+  display:grid;grid-template-columns:15px minmax(0,1fr) auto;gap:7px;
+  align-items:baseline;padding:6px 0;border-top:1px solid var(--line-3);
+}
+.hot-list li:first-child{border-top:0;padding-top:0}
+.hot-list li > span{
+  font-size:12px;color:var(--ink-4);font-variant-numeric:tabular-nums;text-align:right;
+}
+.hot-list a{
+  font-size:12.5px;line-height:1.5;color:var(--ink-2);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.hot-list a:hover{color:var(--brand-ink)}
+.hot-list em{font-style:normal;font-size:12px;color:var(--ink-4);font-variant-numeric:tabular-nums}
+
+/* ④ 快捷入口：一排小字链接，不占高度 */
+.links-card{display:flex;flex-wrap:wrap;gap:8px 14px}
+.links-card a{font-size:12px;line-height:1.5;color:var(--ink-3)}
+.links-card a:hover{color:var(--brand-ink)}
+
+/* ── 帖子页 ─────────────────────────────────── */
+.crumb{font-size:13px;color:var(--ink-3);margin-bottom:12px}
+.crumb a{color:var(--brand-ink);text-decoration:underline;text-decoration-color:rgba(33,117,155,.28);text-underline-offset:2px}
+.crumb a:hover{color:var(--brand-d);text-decoration-color:currentColor}
+
+.topic-head{margin-bottom:16px;padding-bottom:12px;border-bottom:1px dotted var(--line)}
+.topic-title{font-size:30px;line-height:1.35;letter-spacing:-.012em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.topic-meta{margin-top:8px;font-size:13px;color:var(--ink-3);display:flex;gap:4px;flex-wrap:wrap}
+
+.post-list-wrap{
+  background:var(--paper);border:1px solid var(--box-line);border-radius:var(--r);overflow:hidden;
+}
+.post{display:flex;gap:14px;padding:18px;border-bottom:1px dotted var(--line)}
+.post:last-child{border-bottom:0}
+.post-side{flex:0 0 44px;display:flex;flex-direction:column;align-items:center;gap:5px}
+/* 头像下面只放楼层号 —— 作者名在上方 post-head 已经有了，重复一次反而乱 */
+.post-side-n{font-size:12px;color:var(--ink-3);line-height:1;font-variant-numeric:tabular-nums}
+/* 标签在元信息行里，比正文小一号 —— 它是"这条帖属于哪几类"，不是标题的一部分 */
+.topic-meta-tags{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:2px}
+.topic-meta-tags .tag-chip{font-size:12px;line-height:17px;padding:0 6px}
+.sec-h{font-size:14px;color:var(--ink-2);margin:22px 0 10px;font-weight:700}
+
+.search-big{display:flex;gap:8px;margin-bottom:6px}
+.search-big input{
+  flex:1 1 auto;min-width:0;height:38px;padding:0 14px;font:400 16px/1.6 inherit;
+  border:1px solid var(--box-line);border-radius:var(--r);background:#fff;color:var(--ink);
+}
+.search-big input:focus{
+  outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,150,240,.14);
+}
+
+.compose{background:var(--paper);border:1px solid var(--box-line);border-radius:var(--r);padding:18px}
+/* 自动标签提示：一句话，不抢视线（它是"你不用管"的信息，不是要你操作的） */
+.compose-tag{margin:-6px 0 14px;font-size:12.5px;color:var(--ink-3)}
+.compose-tag b{font-weight:700;color:var(--ink-2)}
+.fld{display:block;margin-bottom:14px}
+.fld > span{display:block;font-size:13px;color:var(--ink-2);margin-bottom:5px}
+.fld input,.fld select,.fld textarea:not(.aed-text){
+  width:100%;padding:8px 12px;font:400 16px/1.7 inherit;color:var(--ink);
+  border:1px solid var(--box-line);border-radius:var(--r);background:#fff;
+}
+.fld select{height:38px;padding:0 10px}
+/* ★ 必须 :not(.aed-text)：这条通用规则的特异性 (0,1,1) 高于 .aed-text (0,1,0)，
+   会把编辑器的等宽 13.5px、去边框、resize:none 全部盖掉 ——
+   表现是正文框里多一圈内边框、右下角冒出 resize 把手、字号变成 16px 非等宽。 */
+.fld textarea:not(.aed-text){resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:not(.aed-text):focus{
+  outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,150,240,.14);background:#fff;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Markdown 编辑器（2026-11-23）
+   与博客后台 .aeditor 逐条对齐：同一套边框、工具栏底色、等宽正文、焦点环。
+   老吕的要求是"编辑器和博客编辑器一致"，所以这里不重新设计，只把变量名
+   换成论坛这一套（--box-line / --brand / --line-2 …），数值一个不动。
+   ═══════════════════════════════════════════════════════════════════ */
+.aeditor{
+  display:flex;flex-direction:column;
+  border:1px solid var(--box-line);border-radius:var(--r);
+  background:#fff;overflow:hidden;
+}
+.aeditor:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,147,240,.10)}
+
+/* 工具栏：无边框图标按钮，浅底 + 底部细线。
+   ★ 不能用 position:sticky —— 父级有 overflow:hidden（为了圆角），
+     sticky 会相对这个"不滚动的滚动容器"定位，实测会压到正文上。 */
+.aed-bar{
+  display:flex;flex-wrap:wrap;gap:1px;
+  padding:4px 5px;
+  background:#fafcfd;border-bottom:1px solid var(--line-2);
+  flex:0 0 auto;
+}
+.aed-b{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:30px;height:28px;padding:0 6px;
+  border:0;border-radius:3px;background:transparent;color:var(--ink-2);
+  font:inherit;font-size:12.5px;cursor:pointer;
+  transition:background .12s,color .12s;
+}
+.aed-b:hover{background:var(--brand-l);color:var(--brand-ink)}
+.aed-b:active{background:var(--brand-line)}
+.aed-b svg{display:block}
+.aed-b.text{font-weight:700;font-family:var(--font-mono)}
+.aed-sep{width:1px;margin:4px 4px;background:var(--line-2)}
+
+/* 正文 + 预览：**左右分栏**（2026-11-23 老吕："编辑器要预览应该左右方式更符合主流习惯"）。
+   ★ 之前是"点预览 → 在表单下面展开一大块"，一边写一边看要来回滚动，
+     而且展开后整个页面高度翻倍，下面那个「发布」按钮被推出屏幕。
+   ★ 两栏等高：都写死 height，不用 min-height —— min-height 会让两栏长短不一，
+     短的那栏底下露出一截白，看着像没加载完。所以 textarea 也去掉 resize。 */
+.aed-split{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+.aed-split.prev-on{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+
+.aed-text{
+  display:block;width:100%;height:440px;
+  padding:14px 16px;border:0;outline:none;resize:none;
+  background:#fff;color:var(--ink);
+  /* 等宽字体栈里没有中文 → 汉字会落到系统默认，跨平台字形不一致；
+     末尾补中文兜底。字号 16px：iOS Safari 对 <16px 输入框聚焦会放大整页。 */
+  font-family:var(--font-mono),"PingFang SC","Microsoft YaHei","Noto Sans SC",monospace;
+  font-size:16px;line-height:1.8;tab-size:2;
+  overflow-y:auto;
+}
+.aed-text::placeholder{color:#9aa4b0}
+
+/* 预览面板：极浅灰底，和"正在输入的白色"分开 —— 不是靠虚线框，
+   虚线框在这里会跟输入框的边框打架，看起来像两个控件。 */
+.aed-prev{
+  display:none;height:440px;overflow-y:auto;
+  padding:14px 18px;
+  border-left:1px solid var(--line-2);background:#fafbfc;
+  font-size:14.5px;line-height:1.72;color:var(--ink);
+  overflow-wrap:break-word;
+}
+.aed-split.prev-on .aed-prev{display:block}
+.aed-prev:empty::before{
+  content:'预览会出现在这里';color:var(--ink-4);font-size:13px;
+}
+/* 预览里的标题比正文页降一号：面板只有半宽，19px 的 h2 在这里会显得头重 */
+.aed-prev .md h2,.aed-prev h2{font-size:16.5px;margin:.9em 0 .45em}
+.aed-prev .md h3,.aed-prev h3{font-size:15.5px}
+.aed-prev > :first-child{margin-top:0}
+.aed-prev pre{font-size:12.5px}
+
+/* 回复框：一屏里已经有 3-5 层楼，回复区不该占掉半屏 */
+.aeditor.compact .aed-text{height:240px}
+.aeditor.compact .aed-prev{height:240px}
+
+.aed-foot{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12.5px}
+.aed-foot .btn{margin-left:auto}
+.aed-stat{color:var(--ink-3);font-variant-numeric:tabular-nums}
+/* 预览开着的时候按钮是"已按下"态，否则用户分不清再点一下是开还是关 */
+#btnPreview.on{background:var(--brand-l);border-color:var(--brand-line);color:var(--brand-ink)}
+
+/* 窄屏：左右分栏在 390 下两栏各 180px，谁都读不了 → 改成上下叠，
+   且默认收起（手机上写完直接发，很少有人在手机上看预览）。 */
+@media (max-width:900px){
+  .aed-split.prev-on{grid-template-columns:minmax(0,1fr)}
+  .aed-text{height:320px}
+  .aeditor.compact .aed-text{height:200px}
+  .aed-split.prev-on .aed-prev{
+    border-left:0;border-top:1px solid var(--line-2);
+    height:auto;min-height:160px;max-height:45vh;
+  }
+  .aeditor.compact .aed-split.prev-on .aed-prev{height:auto}
+}
+/* tag 页是全宽的，退回流式排列（等宽两列在全宽下会把 chip 拉得很长） */
+/* 标签总览页：中栏也给它一张白卡 —— 裸 chip 直接摊在页面白底上，
+   分不清"这里是一块内容"还是"没加载完"。 */
+.tags-cloud.big{
+  display:flex;flex-wrap:wrap;gap:8px;padding:16px;
+  background:var(--paper);border:1px solid var(--box-line);border-radius:var(--r);
+}
+.tags-cloud.big .tag-chip{font-size:13.5px;line-height:24px;padding:0 11px;text-align:left}
+.tags-cloud.big .tag-chip i{margin-left:5px;font-style:normal;color:var(--ink-4);font-size:12px}
+
+.post-main{flex:1 1 auto;min-width:0}
+.post-head{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3)}
+.post-user{color:var(--ink)}
+.post-user b{font-weight:700}
+.op-badge{background:var(--brand-l);color:var(--brand-d);font-size:12px;padding:0 5px;border-radius:var(--r-sm);line-height:16px}
+.post-floor{color:var(--ink-3)}
+.post-anchor{margin-left:auto;color:var(--ink-4);font-size:13px;opacity:0}
+.post:hover .post-anchor{opacity:1}
+.post-anchor:hover{color:var(--brand-ink)}
+
+/* 正文：17px / 1.78，与博客同值（汉字是等高墨块，行高低于 1.7 会挤成灰墙） */
+.post-body{font-size:17px;line-height:1.78;margin-top:8px;color:var(--ink);overflow-wrap:break-word}
+.post.is-op .post-body{font-size:17px}
+.md p{margin:0 0 .85em}
+.md p:last-child{margin-bottom:0}
+.md h2,.md h3,.md h4{margin:1.2em 0 .5em;line-height:1.45}
+/* SimpX 招牌：正文小标题左侧蓝实线（博客 h2/h3 同款） */
+.md h2{font-size:19px;padding-left:10px;border-left:3px solid var(--brand)}
+.md h3{font-size:17.5px;padding-left:10px;border-left:3px solid var(--brand-line)}
+.md h4{font-size:16.5px}
+.md ul,.md ol{margin:.5em 0 .9em;padding-left:1.5em}
+.md li{margin:.15em 0}
+.md blockquote{
+  margin:.8em 0;padding:8px 14px;border-left:3px solid var(--brand-line);
+  background:#f4f5f7;color:var(--ink-2);font-size:16px;
+}
+.md code{
+  background:#f2f4f7;border-radius:var(--r-sm);padding:1px 5px;
+  font:.92em/1.5 var(--font-mono);
+}
+.md pre{
+  background:#1d2530;color:#e6edf3;border-radius:var(--r);padding:12px 14px;
+  overflow:auto;margin:.8em 0;font-size:13.5px;line-height:1.6;
+}
+.md pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.md hr{border:0;border-top:1px dotted var(--line);margin:1.4em 0}
+.md a{color:var(--brand-ink);text-decoration:underline;text-decoration-color:rgba(33,117,155,.35);text-underline-offset:2px}
+/* 图片：白底 + 灰边 + 5px 内边距的"相框"（博客正文同款）。
+   论坛里截图是主要表达手段，裸图直接压在文字上会让整页显得毛躁。 */
+.md img{
+  display:block;max-width:100%;height:auto;margin:.9em 0;padding:5px;
+  border:1px solid var(--box-line);border-radius:var(--r);background:#fff;
+}
+/* 表格：细线 + 表头浅底。不加外框阴影，和正文的分隔线保持同一重量 */
+.md table{
+  width:100%;border-collapse:collapse;margin:.9em 0;
+  font-size:14.5px;line-height:1.65;
+}
+.md th,.md td{
+  border:1px solid var(--line-2);padding:6px 10px;
+  text-align:left;vertical-align:top;overflow-wrap:break-word;
+}
+.md th{background:var(--card);font-weight:700;color:var(--ink-2)}
+
+.post-acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+/* 操作链必须静止态就看得出来能点：细虚线底边常驻，hover 变实线。
+   ★ 不能只靠 hover 变色 —— 读者不该用鼠标试探哪里能点（老吕定过这条）。 */
+.act{
+  font-size:13px;color:var(--ink-3);background:none;border:0;padding:0;
+  /* 显式写全栈，不用 inherit：<button> 的内置样式在部分浏览器里会覆盖继承值 */
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",
+    "PingFang SC","Hiragino Sans GB","Noto Sans SC",sans-serif;
+  cursor:pointer;
+  border-bottom:1px dotted rgba(98,108,122,.55);
+}
+.act:hover{color:var(--brand-ink);border-bottom-color:var(--brand)}
+.act-del{color:var(--danger);border-bottom-color:rgba(180,35,42,.4)}
+.act-del:hover{color:var(--danger);border-bottom-color:var(--danger)}
+.act-form{display:inline;margin:0}
+
+/* ── 点赞 / 采纳（2026-11-25）──────────────────────────────────────────
+   ★ 「已点」必须有**静止态**的第二层信号，不能只靠 hover：
+     `●` 对 `○` 是形状差异（色盲也能分），再叠一个主色。
+     只把颜色从灰变蓝的话，回头再看一眼就不确定自己点过没有。 */
+.act-like{font-variant-numeric:tabular-nums}
+.act-like b{font-weight:700;color:var(--ink-2)}
+.act-like.on{color:var(--brand-ink);border-bottom-style:solid;border-bottom-color:var(--brand-line)}
+.act-like.on b{color:var(--brand-ink)}
+/* 采纳按钮：这是"给答案加冕"的动作，用 ok 色、实线，与次要操作（回复/举报）分开 */
+.act-accept{color:var(--ok);border-bottom-color:rgba(31,122,74,.5)}
+.act-accept:hover{color:var(--ok);border-bottom-color:var(--ok)}
+/* 已采纳：不可点，但要看得出"就是这条"——左边一条绿边比换个字更强 */
+.act-accepted{
+  color:var(--ok);font-weight:700;
+  border:0;padding:0 0 0 8px;
+  border-left:2px solid var(--ok);
+}
+
+/* 楼主的「标记已解决」按钮：贴着标题下方，单独一行 */
+.solved-form{display:inline-block;margin:10px 0 0}
+.solved-form .btn{font-size:13px}
+
+/* 「已解决 · 采纳在第 N 楼」提示条。
+   ★ 用左绿边 + 浅绿底（与 .note-ok 同一套语言），因为它是**好消息**；
+     不要做成红色警告条 —— 那是"出事了"的颜色。 */
+.note-solved{
+  display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+  margin:12px 0 0;padding:9px 12px;
+  background:#eaf5ee;border:1px solid #bfe0cb;border-left:3px solid var(--ok);
+  border-radius:var(--r);font-size:13.5px;line-height:1.6;
+}
+.note-solved b{color:var(--ok)}
+.note-solved a{color:var(--ok);text-decoration:underline;text-underline-offset:.18em}
+
+
+.reply-box{
+  margin-top:18px;background:var(--paper);border:1px solid var(--box-line);
+  border-radius:var(--r);padding:16px 18px;
+}
+/* ★ 框套框：外层 .reply-box 已经有一圈边框，里面再套一个带边框的 .aeditor，
+   就是两条线夹着 18px 空隙，看着像没收干净的脚手架。
+   这里把内层边框交给外层：编辑器自身去框，focus 时外层变色（单个框、单个焦点环）。
+   工具栏底部那根细线保留 —— 它分隔的是"按钮"和"正文"，不是容器边界。 */
+.reply-box .aeditor{border:0;border-radius:0}
+.reply-box:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,147,240,.10)}
+.reply-box .aeditor:focus-within{box-shadow:none}
+.reply-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:14.5px;font-weight:700}
+.reply-as{font-size:12.5px;color:var(--ink-3);font-weight:400}
+.reply-as b{color:var(--ink-2)}
+/* ★ 这里原来有 .reply-box textarea / :focus 两条规则，已删：回复框现在也用
+   .aed-text 编辑器，那两条（16px 非等宽字体 + 自带边框）特异性更高，
+   会把编辑器的等宽 13.5px 和去边框全部盖掉。 */
+.reply-ft{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+/* 只有最后一个按钮（发表）推到右边；都写 margin-left:auto 会把两个按钮拉开半屏 */
+.reply-ft .btn:last-child{margin-left:auto}
+.reply-need{background:var(--card);border:1px solid var(--box-line);border-radius:var(--r);text-align:center;padding:26px 18px}
+.reply-need p{margin:0 0 12px;color:var(--ink-2)}
+.reply-need .btn{margin:0 4px}
+.reply-locked{
+  margin-top:18px;padding:16px;background:var(--line-3);border-radius:var(--r);
+  color:var(--ink-2);text-align:center;font-size:14px;
+}
+
+/* 搜索频道切换（铁律 4：默认本站，可切其它频道） */
+.search-ch{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}
+.search-ch-i{
+  font-size:13.5px;line-height:26px;padding:0 12px;border-radius:var(--r);
+  background:#fff;border:1px solid var(--box-line);color:var(--ink-2);
+}
+.search-ch-i:hover{color:var(--brand-ink);border-color:var(--brand-line);background:var(--brand-l);text-decoration:none}
+.search-ch-i.on{background:var(--brand-d);border-color:var(--brand-d);color:#fff;font-weight:700}
+.search-note{font-size:13px;color:var(--ink-2);margin:12px 0 10px}
+
+/* ── M3：通知与收藏 ─────────────────────────── */
+/* 顶栏铃铛：未读徽章用暖橙（--warm）而不是纯红 —— 红在中文语境是"涨/警示"，
+   不该用来表示"你有新消息"；暖橙在亮蓝底上足够醒目，白字 5.6:1。 */
+.topbar-bell{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:var(--r);color:#fff;flex:0 0 auto;
+}
+.topbar-bell:hover{background:rgba(255,255,255,.18);text-decoration:none}
+.bell-n{
+  position:absolute;top:0;right:-1px;min-width:16px;height:16px;padding:0 4px;
+  border-radius:8px;background:var(--warm);color:#fff;
+  font-size:12px;line-height:16px;font-style:normal;font-weight:700;text-align:center;
+}
+
+.list-count{font-size:14px;color:var(--ink-3);font-weight:400}
+
+.notif-list{list-style:none;margin:0;padding:0;border-top:1px dotted var(--line)}
+.notif-item{
+  display:flex;gap:12px;padding:14px 12px;border-bottom:1px dotted var(--line);
+  position:relative;
+}
+/* 这一次新到的：浅蓝底 + 左侧 3px 蓝线（与左栏"当前项"同一套信号） */
+.notif-item.is-new{background:var(--brand-l)}
+.notif-item.is-new::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--brand)}
+.notif-main{min-width:0}
+.notif-line{margin:0;font-size:14px;color:var(--ink-2)}
+.notif-line a{color:var(--brand-ink);font-weight:700}
+.notif-title{
+  display:inline-block;margin-top:2px;font-size:15.5px;font-weight:700;color:var(--brand-ink);
+  text-decoration:underline;text-decoration-color:rgba(33,117,155,.3);text-underline-offset:3px;
+}
+.notif-title:hover{color:var(--brand-d);text-decoration-color:currentColor}
+.notif-ex{
+  margin:4px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink-2);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.notif-time{display:block;margin-top:4px;font-size:12px;color:var(--ink-3)}
+
+/* 收藏：主题头部右侧一枚小按钮，不抢标题 */
+.fav-form{margin-left:auto}
+.fav-btn{
+  display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;
+  border:1px solid var(--box-line);border-radius:var(--r);background:#fff;
+  color:var(--brand-ink);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.fav-btn:hover{background:var(--brand-l);border-color:var(--brand-line)}
+.fav-btn.on{background:var(--brand-l);border-color:var(--brand);color:var(--brand-d);font-weight:700}
+
+/* ── 页脚：深蓝 + 顶边 3px 亮蓝（与博客页脚成一对书挡）── */
+.ftr{
+  background:var(--foot-bg, #1a56b8);border-top:3px solid var(--brand);
+  margin-top:8px;padding:16px 0 14px;
+  color:rgba(255,255,255,.92);
+}
+.ftr-in{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad)}
+.ftr-nav{display:flex;justify-content:flex-start;gap:2px 20px;flex-wrap:wrap;font-size:13.5px}
+.ftr-nav a{
+  display:inline-flex;align-items:center;min-height:26px;padding:3px 0;
+  color:rgba(255,255,255,.9);
+}
+.ftr-nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:.22em}
+.ftr-cr{
+  margin:10px 0 0;padding-top:9px;
+  border-top:1px solid rgba(255,255,255,.22);
+  font-size:13px;color:rgba(255,255,255,.8);
+}
+.ftr-cr a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.42);text-underline-offset:.2em}
+.ftr-ch{display:inline-flex;gap:12px;margin-left:10px}
+.ftr-ch a{color:rgba(255,255,255,.9)}
+
+/* ── 首页：hero + 博客三卡（2026-12-04 茶客 P0-3）────────────────────────────
+   只有 BBS_HOME_FEED=1 的站会输出这些 DOM，别的站一行 CSS 都用不到
+   （CSS 多几 KB 无所谓，DOM 多一个区块才是改动）。
+
+   尺寸口径来自 docs/茶客-主题重构说明.md §3.1.1 那张实测表：
+     1440 → hero `820 + 392`、博客三卡 289×3；
+     1120 → 两卡；≤860 → hero 单列；≤640 → 一卡。
+   在真实站上 hero 的右栏收到 344（主栏不是整页宽，左栏那道 208 已经不在了，
+   但右栏还有 288）—— 三段表单在 344 里仍然同行：204 + 90 + 58 = 352 略超，
+   所以实测值取 196/84/56 = 336，输入框 196 > 151 的下限。 */
+.layout--home{grid-template-columns:minmax(0,1fr) 288px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:40px;align-items:center;
+  padding:6px 0 22px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.hero h1{font-size:29px;font-weight:700;line-height:1.26;letter-spacing:-.012em;margin-bottom:9px}
+.hero p{font-size:15.5px;line-height:1.72;color:var(--ink-2);max-width:34em}
+.hero-nums{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:13px;font-size:13px;color:var(--ink-3)}
+.hero-nums b{color:var(--ink);font-weight:700;font-size:15px;margin-right:3px;
+  font-variant-numeric:tabular-nums}
+/* hero 右栏：认领域名。★ 这一块是首页唯一"把访客变成用户"的动作，
+   所以它有自己的底色与外框，不是普通卡片 —— 一屏之内要能被看见。 */
+.hero-cta{background:var(--brand-dim);border:1px solid var(--brand-line);
+  border-radius:var(--r-lg);padding:15px 16px 13px}
+.hero-cta .t{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700;
+  line-height:1.3;margin-bottom:5px}
+.hero-cta .t em{font-style:normal;font-size:11.5px;font-weight:600;padding:2px 6px;
+  border-radius:2px;background:var(--brand-deep);color:#fff;letter-spacing:.02em}
+.hero-cta .s{font-size:13px;line-height:1.62;color:var(--ink-2);margin:0 0 11px}
+.hero-form{display:flex;align-items:stretch;height:40px;border:1px solid var(--brand-line);
+  border-radius:var(--r);background:#fff;overflow:hidden}
+.hero-form:focus-within{border-color:var(--brand);box-shadow:0 0 0 3px rgba(63,129,240,.14)}
+.hero-form input{flex:1 1 auto;min-width:0;border:0;background:transparent;padding:0 11px;
+  font:inherit;font-size:14px;color:var(--ink);outline:none}
+.hero-form input::placeholder{color:var(--ink-4)}
+.hero-form .sfx{display:flex;align-items:center;flex:0 0 auto;padding:0 9px;
+  background:var(--card);color:var(--ink-3);font-size:12.5px;border-left:1px solid var(--line);
+  font-family:var(--font-mono)}
+.hero-form button{flex:0 0 auto;border:0;border-left:1px solid var(--brand-deep);
+  background:var(--brand-deep);color:#fff;font:inherit;font-size:13.5px;font-weight:600;
+  padding:0 14px;cursor:pointer}
+.hero-form button:hover{background:var(--brand-ink2)}
+.hero-note{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:9px;font-size:12px;color:var(--ink-3)}
+.hero-note span{display:inline-flex;align-items:center;gap:4px}
+.hero-note span::before{content:"·";color:var(--line)}
+.hero-note span:first-child::before{content:""}
+
+/* 区块标题（「茶博客 · 最新」那一行） */
+.sec-head{display:flex;align-items:baseline;gap:10px;margin:20px 0 6px}
+.sec-head h2{font-size:17px;font-weight:700;letter-spacing:.01em}
+.sec-head .sub{font-size:13px;color:var(--ink-4)}
+.sec-head .more{margin-left:auto;font-size:13px;color:var(--brand-ink);
+  border-bottom:1px dashed var(--brand-line);padding-bottom:1px}
+.sec-head .more:hover{border-bottom-style:solid;text-decoration:none}
+
+/* 博客三卡 */
+.blog-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:10px}
+.bcard{display:flex;flex-direction:column;background:#fff;border:1px solid var(--box-line);
+  border-radius:var(--r-lg);overflow:hidden}
+.bcard:hover{border-color:var(--brand-line);box-shadow:var(--sh-sm)}
+/* 封面色条：没有真封面图时的替代。纯线性渐变，不引外链图 ——
+   首页挂三张外链图，等于把首屏的稳定性交给别人的图床。 */
+.bcard-cover{height:66px;display:flex;align-items:flex-end;padding:9px 12px;
+  color:#fff;font-size:12.5px;letter-spacing:.02em;
+  background:linear-gradient(135deg,var(--brand-ink2),var(--brand-deep) 55%,var(--brand))}
+.bcard-body{padding:11px 13px 13px;display:flex;flex-direction:column;gap:6px;flex:1}
+.bcard-who{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.bcard-who i{font-style:normal;color:var(--line)}
+.bcard-av{width:18px;height:18px;border-radius:50%;background:var(--brand-dim);
+  color:var(--brand-ink);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+/* 标题即链接：静止态主色 + 细虚线底边（不靠 hover 才看得出可点） */
+.bcard h3{font-size:14.5px;font-weight:600;line-height:1.5;margin:0}
+.bcard h3 a{color:var(--brand-ink);border-bottom:1px dashed var(--brand-line)}
+.bcard h3 a:hover{border-bottom-style:solid;color:var(--brand-ink2);text-decoration:none}
+.bcard p{font-size:12.8px;line-height:1.66;color:var(--ink-3);margin:0;flex:1;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* 右栏「最近更新的博客」 */
+.blog-row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:7px;align-items:center;
+  padding:6px 0;border-top:1px solid var(--line-2);font-size:13.5px;color:var(--ink)}
+.blog-row:first-of-type{border-top:0}
+.blog-row:hover{text-decoration:none;color:var(--brand-ink)}
+.blog-av{width:20px;height:20px;border-radius:50%;background:var(--brand-dim);color:var(--brand-ink);
+  display:grid;place-items:center;font-size:11px;font-weight:600}
+.blog-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blog-row em{font-style:normal;font-size:11.5px;color:var(--ink-4);white-space:nowrap}
+.home-cat .side-card-t{margin-bottom:4px}
+
+/* ── 响应式（沿用统计后台的四档口径）──────────── */
+/* 首页两个断点（数值来自 docs/茶客-主题重构说明.md §3.1.1 的实测表）：
+   1160 三卡→两卡（三卡各 221px 时标题挤成三行）、
+   860  hero 两栏→单列（h1 被 344 右栏挤成两行半）。
+   单独写两条而不是塞进 1180/640：这两个数值是量出来的，跟"后台四档"
+   不是一套口径，混在一起以后没人敢动。 */
+@media (max-width:1160px){
+  .blog-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:860px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:16px;padding-bottom:18px}
+  .hero h1{font-size:23px}
+  .hero p{font-size:15px}
+  .hero-cta{padding:13px 14px 12px}
+}
+
+@media (max-width:1180px){
+  /* --pad 由 shared/tokens.css 统一给（≤1180 收 20px），本站不再定义 */
+  /* 左栏收到 180（再窄「发帖之星」那行就排不下），右栏整块下沉成 3 列横排 */
+  .layout{grid-template-columns:180px minmax(0,1fr);gap:20px}
+  /* 首页本来就只有两栏（没有左栏），这里不能跟着变成 180+1fr ——
+     那会凭空多出一列窄栏，主栏被挤掉 180px。 */
+  .layout--home{grid-template-columns:minmax(0,1fr)}
+  /* 右栏整块下沉成一排 4 张卡（身份 / 数据 / 热门 / 快捷）。
+     ★ 试过 3 列 + 身份卡 span 2 行：热门主题一高，快捷入口就被挤到第二行中间，
+       底下留一大块空白，看着像没排完。4 列一字排开最干净。 */
+  .sidebar-right{
+    grid-column:1 / -1;position:static;max-height:none;overflow:visible;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;
+  }
+  /* 热门主题跨两行占右列；快捷入口横铺在下面两列 —— 
+     否则快捷入口只有一行字，单独占一列会在旁边留一个"洞"。 */
+  .sidebar-right .hot-card{grid-column:3;grid-row:1 / span 2}
+  .sidebar-right .links-card{grid-column:1 / 3;grid-row:2;align-self:start}
+}
+/* ★ hero 收窄只作用在 861–1180。
+   860 以下那条"退单列"写在 1180 块**之前**，同特异性下后写的赢 ——
+   不限定下界的话，≤860 的 hero 又变回两栏，而且从代码上看不出是谁覆盖了谁。
+   这种"后写的赢"只能靠区间写死，别指望顺序。 */
+@media (min-width:861px) and (max-width:1180px){
+  .hero{grid-template-columns:minmax(0,1fr) 320px;gap:26px}
+}
+
+@media (max-width:960px){
+  /* 2026-11-24：窄屏顶栏不再放搜索框 —— 搜索统一进三横菜单（所有频道一致）。
+     手机上顶栏要放的是「品牌 + 菜单 + 通知 + 我」，输入框一进来就把这四个挤没了。 */
+  .topbar-search{display:none}
+  .mod-switch{display:none}
+  .m-only{display:grid}
+  .layout{grid-template-columns:minmax(0,1fr);padding-top:14px}
+  /* 左栏整块变成顶部横向滑条：只留版块那一张卡，其余三张（标签/公告/之星）
+     在手机上竖排会占掉半屏，而它们都是"点进去看"的次要入口 ——
+     标签入口在右栏快捷链接里，规则入口在页脚。 */
+  .sidebar-left{
+    position:static;flex-direction:row;overflow-x:auto;gap:6px;
+    padding-bottom:2px;scrollbar-width:none;max-height:none;
+  }
+  .sidebar-left::-webkit-scrollbar{display:none}
+  .sidebar-left .side-card + .side-card{display:none}
+  .sidebar-left .cat-card{
+    display:flex;align-items:center;gap:6px;padding:0;border:0;background:none;
+    min-width:max-content;
+  }
+  .sidebar-left .cat-div{display:none}
+  .cat-home,.cat-row{
+    flex:0 0 auto;min-height:30px;padding:0 10px;border-radius:999px;
+    background:#fff;border:1px solid var(--box-line);font-size:13.5px;
+  }
+  .cat-home span,.cat-row span{flex:0 0 auto}
+  .cat-row em{display:none}
+  .cat-dot{display:none}
+  .cat-home.on,.cat-row.on{background:var(--brand-d);border-color:var(--brand-d);color:#fff}
+  .sidebar-right{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sidebar-right .user-card{grid-row:auto;grid-column:1 / -1}
+  /* 960 以下只有 2 列，上面跨列/跨行的位置要全部放回自动 ——
+     留着 grid-column:3 会凭空多出一列（浏览器会建隐式列），整块被挤出屏幕。 */
+  .sidebar-right .hot-card,.sidebar-right .links-card{grid-column:auto;grid-row:auto}
+  .toolbar{flex-wrap:wrap}
+  .tabs{overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs a{padding:6px 12px;font-size:13px}
+}
+@media (max-width:640px){
+  /* --pad 由 shared/tokens.css 统一给（≤640 收 16px），本站不再定义 */
+  /* ★ 390 实测：logo 文字 + 搜索框 + EN + 已登录胶囊 加起来把右上角挤出屏幕。
+     手机上只留 26px 的 logo 方块，品牌名由 <title> 和页面 h1 承担。 */
+  .logo-text{display:none}
+  .topbar-actions{gap:2px}
+  .topbar-actions .btn-ghost,.topbar-actions .btn-primary{padding:0 9px;font-size:13px}
+  .tb-me{padding:2px 6px 2px 2px}
+  .tb-me span:last-child{display:none}
+  /* ★ 手机上行内边距收紧，但**不能留负外边距** ——
+     旧版列表是"通栏点线"，靠 margin:-8px 让行铺满中栏；
+     现在是整块卡片，负 margin 会让每行左右各戳出卡片 8px，压到圆角外面。
+     头像缩到 28，grid 第一列必须跟着改（写 38 的话头像缩了列没缩，右边空一道缝）。 */
+  .post-row{padding:12px;gap:9px;grid-template-columns:28px minmax(0,1fr) auto}
+  .post-row > .av{width:28px!important;height:28px!important;font-size:13px!important}
+  .row-t{font-size:14.5px}
+  /* 摘要与「最后回复」在 390 下各占一行会撑高每条，只留摘要一句 */
+  .row-meta > span:nth-child(3),
+  .row-meta > i:nth-of-type(2){display:none}
+  .row-right{min-width:36px}
+  .sidebar-right{grid-template-columns:minmax(0,1fr)}
+  .blog-strip{grid-template-columns:minmax(0,1fr)}
+  .hero h1{font-size:22px}
+  .list-head h1{font-size:19px}
+  .pager{font-size:12px;gap:8px}
+  .pager-mid{gap:8px}
+  .topic-title{font-size:20px}
+  .post{padding:14px 13px;gap:10px}
+  .post-side{flex:0 0 34px}
+  .post-side .av{width:34px!important;height:34px!important;font-size:15px!important}
+  .post-body{font-size:17px}
+  /* ★ 手机上顶栏的频道条是隐藏的，页脚这组就是唯一的跨频道入口 —— 不能跟着一起藏 */
+  .ftr-ch{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0}
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   M4：管理条 / 举报 / 待审（2026-11-23）
+   配色只用三档语义色：暖橙=需要你看一眼（待处理），绿=通过，红=删除。
+   管理条刻意做成"窄条 + 浅底"，它不是页面主角，不该抢正文的视线。
+   ═══════════════════════════════════════════════════════════════════ */
+
+.mod-form{margin:0}
+.mod-bar{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin:10px 0 0;padding:7px 12px;
+  background:var(--warm-dim);border:1px solid var(--warm-line);border-radius:var(--r);
+}
+.mod-tag{
+  font-size:12px;font-weight:700;color:var(--warm);
+  letter-spacing:.06em;margin-right:2px;
+}
+.mbtn{
+  height:26px;padding:0 10px;border:1px solid var(--warm-line);background:#fff;
+  border-radius:var(--r-sm);font:inherit;font-size:12.5px;color:var(--warm);
+  cursor:pointer;white-space:nowrap;
+}
+.mbtn:hover{border-color:var(--warm);background:#fff}
+.mbtn.danger{color:var(--danger);border-color:#e8c3c0}
+.mbtn.danger:hover{border-color:var(--danger)}
+.mbtn.ok{color:var(--ok);border-color:#bfe0cb}
+.mbtn.ok:hover{border-color:var(--ok)}
+.mod-move{display:inline-flex;align-items:center;gap:4px}
+/* ★ 必须给最小宽度：flex 行里 select 不设宽度会被压成一坨，
+   版块名"灌水与站务"直接溢出边框（1440 屏实测过）。 */
+.mod-move select{
+  /* 16px 是 iOS 输入控件的下限（<16px 聚焦会放大页面）。高度跟着抬到 30，
+     否则 16px 字塞进 26px 的框里上下会被裁。 */
+  height:30px;min-width:104px;max-width:180px;padding:0 5px;font:inherit;font-size:16px;
+  border:1px solid var(--warm-line);border-radius:var(--r-sm);
+  background:#fff;color:var(--ink-2);
+}
+
+.badge-pending{background:var(--warm-dim);color:var(--warm);border:1px solid var(--warm-line)}
+
+/* 提示条：一条走完就消失，不需要用户点掉 */
+.note-ok{
+  margin:0 0 12px;padding:9px 12px;background:#eaf5ee;border:1px solid #bfe0cb;
+  border-radius:var(--r);color:var(--ok);font-size:13.5px;
+}
+
+/* ── 邮件通知偏好（2026-11-25）─────────────────────────────────────────
+   ★ 整行可点：checkbox 只有 13px，手机上点中它很难。
+     把 input 与文字包在同一个 <label> 里，点文字等于点框 —— 不用 JS。
+   ★ min-height 44px：这一行是**触摸目标**，不是装饰。
+     行高只有 22px 时，手指按下去经常打到下一行。 */
+.pref-form{margin:0}
+.pref-card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:6px 16px;
+}
+.pref-lead{
+  margin:12px 0 6px;font-size:13.5px;line-height:1.7;color:var(--ink-2);
+  padding-bottom:10px;border-bottom:1px solid var(--line-3);
+}
+.pref-row{
+  display:flex;align-items:flex-start;gap:11px;
+  min-height:52px;padding:11px 0;
+  border-bottom:1px solid var(--line-3);
+  cursor:pointer;
+}
+.pref-row:last-child{border-bottom:0}
+.pref-row input{
+  /* 16px 是关键：iOS 上小于 16px 的表单控件聚焦会放大整页（这条在后台踩过） */
+  width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--brand);
+}
+.pref-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pref-text b{font-size:14.5px;line-height:1.5;color:var(--ink)}
+.pref-acts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:16px}
+
+.note-warn{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:10px 0 0;padding:9px 12px;
+  background:var(--warm-dim);border:1px solid var(--warm-line);
+  border-left:3px solid var(--warm);border-radius:var(--r);
+  font-size:13.5px;color:var(--ink-2);
+}
+.note-warn b{color:var(--warm);font-size:13.5px}
+.note-act{display:inline-flex;gap:6px;margin-left:auto}
+
+/* 举报页 */
+.report-form{
+  background:var(--card);border:1px solid var(--box-line);border-radius:var(--r);
+  padding:18px 20px;
+}
+.rp-target{
+  padding:10px 12px;background:#fff;border:1px solid var(--line-2);
+  border-radius:var(--r-sm);margin-bottom:16px;
+}
+.rp-what{margin:0 0 3px;font-size:12.5px;color:var(--ink-3)}
+.rp-title{
+  font-size:15px;font-weight:700;color:var(--brand-ink);
+  border-bottom:1px dotted rgba(33,117,155,.5);
+}
+.rp-title:hover{border-bottom-style:solid}
+.rp-quote{
+  margin:8px 0 0;font-size:13.5px;line-height:1.75;color:var(--ink-2);
+  padding-left:10px;border-left:2px solid var(--line-2);
+}
+.rp-reasons{border:0;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px}
+.rp-reasons legend{font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:8px;padding:0}
+.rp-r{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+  border:1px solid var(--box-line);border-radius:20px;background:#fff;
+  font-size:13.5px;color:var(--ink-2);cursor:pointer;
+}
+.rp-r input{margin:0}
+.rp-r:hover{border-color:var(--brand-line)}
+/* :has 只是锦上添花：万一不支持，用户照样能选中提交，只是少了底色 */
+.rp-r:has(input:checked){
+  border-color:var(--brand);background:var(--brand-l);
+  color:var(--brand-d);font-weight:700;
+}
+.rp-acts{display:inline-flex;gap:8px;align-items:center}
+
+@media (max-width:640px){
+  .mod-bar{gap:6px;padding:7px 10px}
+  .mbtn{height:28px;font-size:13px}
+  .note-act{margin-left:0;width:100%}
+  .report-form{padding:14px 14px}
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   M6：私信（2026-11-24）
+   两栏：左 262px 会话列表 / 右消息流 + 输入框。
+   气泡只有两档：对方=浅灰白，自己=浅蓝（--brand-l），不再加边框、阴影、小尖角。
+   ═══════════════════════════════════════════════════════════════════ */
+
+.pm-wrap{
+  display:grid;grid-template-columns:262px minmax(0,1fr);
+  min-height:520px;
+  background:var(--paper);border:1px solid var(--box-line);border-radius:var(--r);
+  overflow:hidden;
+}
+.pm-list{border-right:1px solid var(--line-3);min-width:0}
+.pm-list-head{
+  display:flex;align-items:center;gap:8px;
+  padding:14px 14px 10px;border-bottom:1px solid var(--line-3);
+}
+.pm-list-head h1{font-size:16px;line-height:1.4;margin:0;color:var(--ink)}
+.pm-count{
+  font-size:12px;line-height:16px;padding:0 5px;border-radius:3px;
+  color:var(--warm);background:var(--warm-dim);border:1px solid var(--warm-line);
+}
+.pm-new{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line-3);margin:0}
+.pm-new input{
+  flex:1 1 auto;min-width:0;height:29px;padding:0 9px;
+  font:400 13.5px/1.6 inherit;color:var(--ink);background:#fff;
+  border:1px solid var(--box-line);border-radius:var(--r);
+}
+.pm-new input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,150,240,.14)}
+.pm-new .btn{flex:0 0 auto}
+.pm-items{max-height:560px;overflow:auto}
+.pm-item{
+  display:flex;align-items:center;gap:9px;padding:10px 12px;
+  border-bottom:1px solid var(--line-3);color:inherit;
+}
+.pm-item:hover{background:#fafcfd;text-decoration:none}
+.pm-item.on{background:var(--brand-l)}
+.pm-item-b{min-width:0;flex:1 1 auto}
+.pm-item-top{display:flex;align-items:baseline;gap:6px}
+.pm-item-top b{
+  font-size:13.5px;color:var(--ink);font-weight:700;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pm-item-top time{margin-left:auto;font-size:12px;color:var(--ink-4);white-space:nowrap}
+.pm-item-ex{
+  display:block;margin-top:2px;font-size:12px;color:var(--ink-3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pm-item-ex i{font-style:normal;color:var(--ink-4)}
+.pm-dot{
+  flex:0 0 auto;min-width:17px;height:17px;padding:0 5px;border-radius:9px;
+  background:var(--warm);color:#fff;font-size:12px;line-height:17px;
+  font-style:normal;font-weight:700;text-align:center;
+}
+.pm-empty-sm{padding:18px 14px;font-size:13px;color:var(--ink-2)}
+.pm-empty-sm p{margin:0 0 4px}
+
+.pm-main{min-width:0;display:flex;flex-direction:column}
+.pm-head{
+  display:flex;align-items:center;gap:10px;padding:11px 16px;
+  border-bottom:1px solid var(--line-3);
+}
+.pm-back{display:none;font-size:12.5px;color:var(--brand-ink);flex:0 0 auto}
+.pm-head-id{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.pm-head-name{font-size:15px;font-weight:700;color:var(--ink)}
+.pm-head-name:hover{color:var(--brand-ink)}
+.pm-head-sub{margin:1px 0 0;font-size:12px;color:var(--ink-4)}
+.pm-del{margin:0;flex:0 0 auto}
+
+.pm-flow{padding:16px;display:flex;flex-direction:column;gap:14px;min-height:240px;flex:1 1 auto}
+.pm-line{display:flex;align-items:flex-end;gap:8px;max-width:min(560px,86%)}
+.pm-bubble{
+  background:#f4f7f9;border:1px solid var(--line-3);border-radius:10px;
+  padding:9px 13px;font-size:14px;line-height:1.72;color:var(--ink);
+  overflow-wrap:anywhere;
+}
+.pm-bubble p{margin:0 0 8px}
+.pm-bubble > :last-child{margin-bottom:0}
+.pm-bubble pre{overflow:auto}
+.pm-bubble img{max-width:100%;height:auto;border-radius:4px}
+.pm-msg.me .pm-line{margin-left:auto;flex-direction:row-reverse}
+.pm-msg.me .pm-bubble{background:var(--brand-l);border-color:var(--brand-line)}
+.pm-meta{margin-top:4px;font-size:12px;color:var(--ink-4)}
+.pm-msg.me .pm-meta{text-align:right}
+.pm-thread-empty{margin:0;font-size:13.5px;color:var(--ink-3)}
+.pm-hint{
+  margin:12px 16px 0;padding:7px 12px;border-radius:var(--r);font-size:12.5px;
+  background:#f6f8fa;border:1px solid var(--line-3);color:var(--ink-3);
+}
+.pm-note{
+  margin:12px 16px 0;padding:8px 12px;border-radius:var(--r);font-size:13px;
+  background:var(--warm-dim);border:1px solid var(--warm-line);color:var(--warm);
+}
+.pm-form{border-top:1px solid var(--line-3);padding:12px 16px;margin-top:auto}
+.pm-form textarea{
+  width:100%;min-height:78px;resize:vertical;padding:10px 12px;
+  font:400 16px/1.7 inherit;color:var(--ink);background:#fff;
+  border:1px solid var(--box-line);border-radius:var(--r);
+}
+.pm-form textarea:focus{
+  outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(0,150,240,.14);
+}
+.pm-form-ft{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pm-form-ft .btn{margin-left:auto}
+.pm-pick{margin:0}
+.pm-pick .btn{margin-top:6px}
+
+/* ── 用户主页（2026-11-24 新增头卡 + 回复段单列）───────────────
+   ★ 「回复」段以前直接套 .post-row（38px/1fr/auto 三列），可回复项没有头像、
+     没有回复数，唯一的孩子被挤进 38px 那一列 —— 线上就是整段文字竖着排。
+     这里单列，自己一套 .rel-* 类，别再拿列表行复用。 */
+.user-head{
+  display:flex;align-items:center;gap:14px;padding:18px;
+  background:var(--paper);border:1px solid var(--box-line);border-radius:var(--r);
+  margin-bottom:4px;
+}
+.user-head-id{min-width:0;flex:1 1 auto}
+.user-head h1{font-size:22px;line-height:1.3;margin:0;color:var(--ink);overflow-wrap:anywhere}
+.user-head-meta{margin:5px 0 0;font-size:12.5px;line-height:1.6;color:var(--ink-3)}
+.user-head-meta i{font-style:normal;margin:0 6px;color:var(--ink-4)}
+.user-head-acts{flex:0 0 auto}
+.sec-n{font-style:normal;font-weight:400;font-size:12.5px;color:var(--ink-4);margin-left:3px}
+
+.rel-row{padding:12px 16px;border-top:1px solid var(--line-3)}
+.rel-row:first-child{border-top:0}
+.rel-row:hover{background:#fafcfd}
+.rel-t{
+  display:block;font-size:14.5px;line-height:1.55;font-weight:700;
+  color:var(--ink);overflow-wrap:anywhere;
+}
+.rel-t:hover{color:var(--brand-ink)}
+.rel-x{
+  margin:3px 0 0;font-size:12.5px;line-height:1.6;color:var(--ink-3);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.rel-m{margin-top:5px;font-size:12px;line-height:1.6;color:var(--ink-4)}
+.rel-m i{font-style:normal;margin:0 5px;color:var(--ink-4)}
+
+@media (max-width:900px){
+  /* 三栏塌成单栏时私信也塌：列表与消息流上下排。
+     会话页把列表收起来（.has-thread），顶部给「← 全部私信」——否则手机上
+     先看到一整屏会话列表，得往下滚很久才看见消息。 */
+  .pm-wrap{grid-template-columns:minmax(0,1fr)}
+  .pm-wrap.has-thread .pm-list{display:none}
+  .pm-list{border-right:0}
+  .pm-items{max-height:none}
+  .pm-back{display:inline}
+  .pm-flow{padding:12px}
+  .pm-line{max-width:100%}
+  .user-head{padding:14px}
+  .user-head h1{font-size:19px}
+}
+@media (max-width:640px){
+  .pm-head{padding:10px 12px;flex-wrap:wrap}
+  .pm-form{padding:10px 12px}
+  .pm-flow{gap:12px}
+  .user-head{flex-wrap:wrap;gap:10px}
+  .user-head-acts{width:100%}
+  .user-head-acts .btn{width:100%}
+}
+
+/* ── 新人引导卡（P0-8，2026-11-25）────────────────────────────────────
+   ★ 三条入口的形态是刻意的：
+     · 前两条是"动作"，用链接样式（主色 + **常驻**下划线）—— 静止态就能看出能点，
+       这是本项目的硬规范，不许只靠 hover。
+     · 第三条是"选择"，用带边框的小块 —— 5 个文字链接排成一排会分不清哪个是动作哪个是版块。
+   ★ 关闭按钮 × 必须有足够大的点击区（44×44 是手指的最小尺寸）。
+     做小了，用户点不中就会去点卡片里别的链接，然后被带到别处。 */
+.guide{
+  position:relative;margin:0 0 16px;padding:18px 20px 14px;
+  background:var(--brand-dim,#f2f7ff);   /* --brand-dim 存在，会跟着色系走 */
+  border:1px solid var(--brand-line,#d6e4ff);border-radius:var(--r,10px);
+}
+.guide-h{margin:0 0 12px;font-size:15px;font-weight:700;color:var(--ink,#1f2328)}
+.guide-steps{margin:0;padding-left:20px;font-size:14px;line-height:1.9;color:var(--ink-2,#4a5361)}
+.guide-steps li{margin:0 0 8px}
+.guide-steps li:last-child{margin-bottom:0}
+.guide-go{
+  color:var(--brand-ink,#2f6fdc);font-weight:600;
+  text-decoration:underline;text-decoration-color:rgba(47,111,220,.38);
+  text-underline-offset:2px;
+}
+.guide-go:hover{text-decoration-color:currentColor}
+.guide-go-flat{color:var(--ink,#1f2328);text-decoration:none;font-weight:600}
+.guide-why{margin-left:8px;color:var(--ink-3,#8a94a6)}
+.guide-cats{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:8px;vertical-align:middle}
+.guide-cats a{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:3px 9px;border:1px solid var(--line-2,#e3e7ee);border-radius:999px;
+  background:var(--card,#fff);color:var(--ink,#1f2328);font-size:13px;text-decoration:none;
+}
+.guide-cats a:hover{border-color:var(--brand-line,#d6e4ff);color:var(--brand-ink,#2f6fdc)}
+.guide-cats i{font-style:normal;color:var(--ink-3,#8a94a6);font-size:12px}
+.guide-ft{margin:10px 0 0;font-size:12.5px;color:var(--ink-3,#8a94a6)}
+.guide-x-form{position:absolute;top:6px;right:6px;margin:0}
+.guide-x{
+  width:32px;height:32px;line-height:1;padding:0;
+  border:0;border-radius:8px;background:transparent;
+  color:var(--ink-3,#8a94a6);font-size:20px;cursor:pointer;
+}
+.guide-x:hover{background:rgba(0,0,0,.06);color:var(--ink,#1f2328)}
+@media (max-width:640px){
+  .guide{padding:16px 14px 12px}
+  .guide-why{display:block;margin:2px 0 0}
+  .guide-cats{margin:6px 0 0;display:flex}
+}

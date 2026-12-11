@@ -1,0 +1,26 @@
+{
+  "name": "mini-stats",
+  "version": "2.0.0",
+  "private": true,
+  "description": "轻量网站统计 —— 与 51.la V6 对齐的 10 模块，AI 来路精确归因，永久接入代码",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/all.js",
+    "verify:heat": "node tools/check-heat-rec.js",
+    "verify:sidebar": "node tools/check-sidebar.js",
+    "verify:platform": "node tools/check-platform.js",
+    "verify:account": "node tools/check-account.js",
+    "i18n": "node tools/i18n-scan.js --keys",
+    "sec": "node test/security.test.js",
+    "bench": "node tools/bench.js",
+    "check:scripts": "node tools/check-scripts.js",
+    "check:theme": "node tools/verify-theme.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick start — laolv documentation</title>
+<meta name="description" content="Install laolv with Docker Compose: required environment variables, profiles, loopback ports and the first account.">
+<link rel="canonical" href="https://new.chake.org/docs-en/quickstart.html">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+
+<aside class="side">
+  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <nav>
+    <a href="index.html">Overview</a>
+    <a class="on" href="quickstart.html">Quick start</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="themes.html">Themes</a>
+    <a href="operations.html">Operations</a>
+    <a href="faq.html">FAQ and status</a>
+  </nav>
+  <div class="lang">
+    <a href="README.en.md">README (EN)</a> · <a href="README.zh.md">README (Chinese)</a>
+  </div>
+</aside>
+
+<main>
+<article>
+  <h1>Quick start</h1>
+  <p class="lead">Requirements: Docker with Compose v2, and a checkout of the repository
+  (the four shells are configurations, not copies of the code).</p>
+
+  <h2>1. Configure</h2>
+  <pre><code>cd opensource
+cp .env.example .env
+openssl rand -hex 24   # CHANNEL_ADMIN_KEY
+openssl rand -hex 24   # BBS_ADMIN_KEY  (must differ)
+openssl rand -hex 24   # STAT_SALT      (generate once, never change)
+$EDITOR .env</code></pre>
+
+  <p>Those three values have no defaults on purpose. Compose uses
+  <code>${VAR:?...}</code>, so a missing value stops the stack instead of silently
+  starting with an empty admin key.</p>
+
+  <div class="warn">
+    <p><b><code>LAOLV_SRC</code></b> must point at the repository root — the directory
+    containing <code>blogsrv/</code>, <code>bbssrv/</code>, <code>stat2/</code> and
+    <code>accountd/</code>. If you copy <code>opensource/</code> out on its own, use an
+    absolute path.</p>
+  </div>
+
+  <h2>2. Start</h2>
+  <pre><code># Blog only (core is the shared account service; every combination needs it)
+docker compose --profile core --profile blog up -d
+
+# Blog plus business site
+docker compose --profile core --profile blog --profile corp up -d
+
+# All four
+docker compose --profile core --profile blog --profile forum --profile stat --profile corp up -d
+
+# Public, with per-domain routing and automatic certificates
+docker compose --profile core --profile blog --profile proxy up -d</code></pre>
+
+  <p>Four shells, four profiles, one core. Each shell reads its own
+  <code>site.config.js</code> from <code>shells/</code>; nothing is compiled per shell.</p>
+
+  <h2>3. Open it</h2>
+  <p>For local testing skip Caddy and use the loopback ports directly:</p>
+  <table>
+    <tr><th>Shell</th><th>Address</th></tr>
+    <tr><td>accounts</td><td><code>http://127.0.0.1:8081</code></td></tr>
+    <tr><td>blog</td><td><code>http://127.0.0.1:8082</code></td></tr>
+    <tr><td>forum (public)</td><td><code>http://127.0.0.1:8083</code></td></tr>
+    <tr><td>forum (admin)</td><td><code>http://127.0.0.1:8084</code></td></tr>
+    <tr><td>analytics</td><td><code>http://127.0.0.1:8085</code></td></tr>
+    <tr><td>business site</td><td><code>http://127.0.0.1:8086</code></td></tr>
+  </table>
+
+  <h2>4. Create the first account</h2>
+  <p>The first visit goes through the install wizard at <code>/install</code>. You are
+  required to set a real password there; there is no default admin password to forget to
+  change.</p>
+
+  <p>Accounts live in <code>accountd</code> and all four shells share one
+  <code>users</code> table. That is the whole implementation of "one account, four sites" —
+  there is no per-shell account store and no sync job.</p>
+
+  <h2>5. Check it works</h2>
+  <p>The repository ships the gates used to verify a fresh deployment. They are ordinary
+  scripts, not a CI service:</p>
+  <pre><code># Each shell opens /login within 3 seconds on a cold start
+bash tools/check-g1-compose.sh
+
+# The login form actually submits, sets a session on the local domain, and rejects a wrong password
+bash tools/check-g1b-login.sh</code></pre>
+
+  <div class="note">
+    <p>Both scripts tear down what they started. If a check reports <b>skipped</b>, it is
+    not a pass — the suite treats "0 checks passed" and "some checks skipped" as failure,
+    because a skipped check and a passing check look identical in a green log.</p>
+  </div>
+
+  <h2>Next</h2>
+  <p>Read <a href="architecture.html">architecture</a> to see how module gating works, or
+  jump to <a href="operations.html">operations</a> if you are deploying for real.</p>
+
+  <div class="pager">
+    <a href="index.html">← Overview</a>
+    <a class="r" href="architecture.html">Next: architecture →</a>
+  </div>
+
+  <footer class="foot">laolv is MIT licensed. Documentation for the current release.</footer>
+</article>
+</main>
+
+</div>
+</body>
+</html>

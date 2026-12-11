@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>简记 · 写完就存，存在你自己电脑上</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .editor{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 14px 40px -20px rgba(20,24,31,.2)}
+  .editor .side{background:#fafbfd;border-right:1px solid var(--line);padding:16px 12px}
+  .editor .side .it{padding:7px 10px;border-radius:7px;font-size:13.5px;color:var(--ink2);margin-bottom:2px;cursor:pointer}
+  .editor .side .it:hover{background:#eef2f8}
+  .editor .side .it.on{background:var(--brand-l);color:var(--brand);font-weight:600}
+  .editor .main{padding:26px 30px;min-height:360px}
+  .editor .main h2{font-size:21px;margin:0 0 14px}
+  .editor .main p{font-size:14.5px;line-height:1.9}
+  .editor .foot{border-top:1px solid var(--line);padding:10px 20px;display:flex;gap:14px;align-items:center;font-size:12px;color:var(--ink3);background:#fcfdff}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="/"><i>疾</i>疾风浏览器</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/download">下载</a>
+    <a href="/pricing">定价</a>
+    <a href="/gustwriter" class="on">简记</a>
+    <a href="/docs">帮助</a>
+  </nav>
+  <div class="right"><a href="/pricing" class="btn p sm">开通</a></div>
+</header>
+
+<section class="sec">
+  <div class="wrap">
+    <div style="max-width:640px;margin-bottom:36px">
+      <span class="pill b">浏览器内置</span>
+      <h1 style="font-size:38px;margin-top:14px">写完就存，存在你自己电脑上</h1>
+      <p class="lead">按 Ctrl+Shift+G 唤出。不用另开软件，不用等同步转圈，写到一半关掉浏览器也不丢。</p>
+      <div style="display:flex;gap:12px;margin-top:24px">
+        <a href="/pricing" class="btn p lg" data-ms="简记-开通">¥18/月 开通</a>
+        <a href="/docs" class="btn g lg" data-ms="简记-看文档">先看看文档</a>
+      </div>
+    </div>
+
+    <div class="editor">
+      <div class="side">
+        <div style="font-size:11px;font-weight:700;color:var(--ink3);padding:0 10px 8px;letter-spacing:.5px">我的文稿</div>
+        <div class="it on" data-ms="简记-切换文稿">纸上谈茶 · 第十六篇</div>
+        <div class="it">易武酸韵 产品文案</div>
+        <div class="it">众筹方案 v3</div>
+        <div class="it">11 月周记</div>
+        <div style="font-size:11px;font-weight:700;color:var(--ink3);padding:14px 10px 8px;letter-spacing:.5px">素材</div>
+        <div class="it">摘录 24 条</div>
+        <div class="it">图片 8 张</div>
+      </div>
+      <div>
+        <div class="main">
+          <h2>纸上谈茶 · 第十六篇</h2>
+          <p>做熟做透这四个字，说起来简单，做起来是把一批茶放在那里等。等它自己把火气退掉，等它把该转的转过来。</p>
+          <p>很多人问，为什么你们的茶不香。我说，香是结果，不是目标。目标是让它不刺、不燥，喝下去身体接得住。</p>
+          <p class="muted" style="margin-top:20px">—— 写于 2026 年 11 月 20 日</p>
+        </div>
+        <div class="foot">
+          <span>已自动保存 · 刚刚</span>
+          <span>·</span><span>1,284 字</span>
+          <span style="margin-left:auto">Markdown</span>
+          <span>·</span><span>本地</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid g3" style="margin-top:44px">
+      <div class="card"><div class="ico">✎</div><h3>Markdown 原生</h3><p>写的时候是纯文本，导出可以选 Markdown / Word / PDF。</p></div>
+      <div class="card"><div class="ico">◫</div><h3>随手摘网页</h3><p>看到好句子，右键"收进简记"，带来源链接一起存。</p></div>
+      <div class="card"><div class="ico">⚿</div><h3>同步可选</h3><p>默认只在本机。要跨设备才开同步，且上传前先加密。</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><div class="cp">© 2026 疾风浏览器　｜　<a href="/">返回首页</a></div></div>
+</footer>
+
+<script async src="__STAT_URL__/s.js" data-site="__SITE_ID__"></script>
+</body>
+</html>

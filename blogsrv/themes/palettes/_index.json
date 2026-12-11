@@ -1,0 +1,127 @@
+{
+  "_comment": "色系列表 —— 后台「外观」与 tools/palette-check.js 共用这一份。laolv 是基准色，取值直接写在 themes/laolv/theme.css 的 :root 里，所以它没有单独的 css 文件（base:true）。新增一套颜色：这里加一项 + palettes/<key>.css 加一个 :root 覆盖块，别处不用改。 ★ 2026-11-27 增补 name_zh / name_en：原 name 是「墨 Ink」这种中英混排，在纯英文页面上读屏会念出「墨」。切换器按语言取 name_zh / name_en，取不到回落 name。",
+  "default": "laolv",
+  "items": [
+    {
+      "key": "laolv",
+      "name": "Laolv Style 蓝",
+      "desc": "默认色系。淡蓝三栏，头部与页脚是一对书挡，点线分隔。",
+      "swatch": [
+        "#3f81f0",
+        "#1f6ad4",
+        "#f9f9f9"
+      ],
+      "base": true,
+      "name_zh": "Laolv 蓝",
+      "name_en": "Laolv Blue"
+    },
+    {
+      "key": "ink",
+      "name": "墨 Ink",
+      "desc": "纸墨底 + 朱砂点缀 + 衬线正文，顶栏与页脚转墨色。",
+      "swatch": [
+        "#a63a2b",
+        "#232019",
+        "#fdfcfa"
+      ],
+      "name_zh": "墨",
+      "name_en": "Ink"
+    },
+    {
+      "key": "tea",
+      "name": "茶绿 Tea",
+      "desc": "普洱生茶的青绿，配白卡。长文看着最不累。",
+      "swatch": [
+        "#3e7c46",
+        "#2f6b46",
+        "#f9f9f9"
+      ],
+      "name_zh": "茶绿",
+      "name_en": "Tea Green"
+    },
+    {
+      "key": "cyan",
+      "name": "青碧 Cyan",
+      "desc": "偏冷的青，比蓝安静，适合技术长文与文档型站点。",
+      "swatch": [
+        "#0e7c86",
+        "#0b6570",
+        "#f9f9f9"
+      ],
+      "name_zh": "青碧",
+      "name_en": "Cyan"
+    },
+    {
+      "key": "amber",
+      "name": "琥珀 Amber",
+      "desc": "秋茶与旧纸的暖橙，白天读不刺眼，夜里也不发灰。",
+      "swatch": [
+        "#b45309",
+        "#8a4a08",
+        "#f9f9f9"
+      ],
+      "name_zh": "琥珀",
+      "name_en": "Amber"
+    },
+    {
+      "key": "crimson",
+      "name": "朱红 Crimson",
+      "desc": "正红偏暗，印章色。适合有观点的评论型博客。",
+      "swatch": [
+        "#c02c38",
+        "#9c2230",
+        "#f9f9f9"
+      ],
+      "name_zh": "朱红",
+      "name_en": "Crimson"
+    },
+    {
+      "key": "violet",
+      "name": "紫罗兰 Violet",
+      "desc": "低饱和紫，比蓝多一点个性，仍能撑住正文链接的可读性。",
+      "swatch": [
+        "#6d4bc9",
+        "#5b3fb0",
+        "#f9f9f9"
+      ],
+      "name_zh": "紫罗兰",
+      "name_en": "Violet"
+    },
+    {
+      "key": "slate",
+      "name": "石墨 Slate",
+      "desc": "中性灰蓝，几乎是黑白稿。图片多的站最适合当背景。",
+      "swatch": [
+        "#475569",
+        "#334155",
+        "#f9f9f9"
+      ],
+      "name_zh": "石墨",
+      "name_en": "Slate"
+    },
+    {
+      "key": "warmpaper",
+      "name": "暖纸 WarmPaper",
+      "desc": "暖米纸底 + 赭红强调 + 衬线标题（老 octern 的气质感）。",
+      "swatch": [
+        "#AC4429",
+        "#DFD4BA",
+        "#FBF8EE"
+      ],
+      "name_zh": "暖纸",
+      "name_en": "Warm Paper"
+    },
+    {
+      "key": "paper",
+      "name": "纸墨 Paper",
+      "desc": "米纸底 + 墨字 + 朱砂点缀。浅色不刺眼，与抗战记忆频道同一套色。",
+      "swatch": [
+        "#9e2a2b",
+        "#2a1b17",
+        "#faf7f1"
+      ],
+      "name_zh": "纸墨",
+      "name_en": "Paper"
+    }
+  ]
+}

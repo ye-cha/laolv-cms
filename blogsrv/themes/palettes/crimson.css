@@ -1,0 +1,20 @@
+/* laolv style · 色系：朱红 Crimson
+   ----------------------------------------------------------------------------
+   只覆盖色 token，不碰布局（版式见 themes/laolv/theme.css）。
+   印章红压暗一档 —— 鲜红做大面积底色会让长文读不下去，所以头部用的是
+   比链接色更深的那一档，正文链接走 --brand-ink。
+   实测：--brand-ink #9c2230 → 白底 7.82:1；白字在 #c02c38 上 5.74:1。
+*/
+:root {
+  --brand:      #c02c38;
+  --brand-deep: #a9262f;
+  --brand-ink:  #9c2230;
+  --brand-ink2: #83202a;
+  --brand-dim:  rgba(192, 44, 56, .08);
+  --brand-dim2: rgba(192, 44, 56, .15);
+  --brand-soft: rgba(192, 44, 56, .03);
+  --brand-line: rgba(192, 44, 56, .20);
+  --head-bg:    var(--brand);
+  --foot-bg:    var(--brand-ink2);
+  --cover-grad: linear-gradient(135deg, #c02c38 0%, #d95560 46%, #eba7ad 100%);
+}

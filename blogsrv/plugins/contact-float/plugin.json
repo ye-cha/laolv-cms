@@ -1,0 +1,49 @@
+{
+  "key": "contact-float",
+  "name": "在线客服",
+  "desc": "右下角一个浮标：电话、微信二维码、回顶部。",
+  "version": "1.0.0",
+  "requires": ["corp"],
+
+  "placement": {
+    "default": "corp:float",
+    "allowed": ["corp:float"],
+    "slot": "",
+    "weight": 900
+  },
+  "enabledByDefault": false,
+
+  "settings": [
+    {
+      "k": "tel",
+      "label": "电话",
+      "t": "text",
+      "ph": "留空则用企业信息里的电话"
+    },
+    {
+      "k": "qr",
+      "label": "微信二维码图片地址",
+      "t": "image",
+      "hint": "留空就不显示二维码。建议 300×300 以上的方图。"
+    },
+    {
+      "k": "qrText",
+      "label": "二维码上方的一句话",
+      "t": "text",
+      "ph": "扫码加微信"
+    },
+    {
+      "k": "delay",
+      "label": "延迟出现（秒）",
+      "t": "num",
+      "ph": "0",
+      "hint": "填 3 表示进页面 3 秒后才浮出来，别一上来就挡内容。"
+    },
+    {
+      "k": "hideOnHome",
+      "label": "首页不显示",
+      "t": "switch",
+      "hint": "首页首屏最贵，浮标会挡住主图。默认只在其它页面出现。"
+    }
+  ]
+}

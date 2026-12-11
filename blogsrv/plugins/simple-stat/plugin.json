@@ -1,0 +1,36 @@
+{
+  "key": "simple-stat",
+  "name": "简易统计",
+  "desc": "今天多少人、看了哪几页。数据只进本地库，不连任何第三方。",
+  "version": "1.0.0",
+  "requires": ["corp"],
+
+  "placement": {
+    "default": "admin:dashboard",
+    "allowed": ["admin:dashboard", "admin:corp"],
+    "slot": "card",
+    "weight": 90
+  },
+  "enabledByDefault": false,
+
+  "settings": [
+    {
+      "k": "retainDays",
+      "label": "保留天数",
+      "t": "num",
+      "ph": "90",
+      "hint": "超出的自动删掉。留空按 90 天。"
+    },
+    {
+      "k": "topN",
+      "label": "列几页热门",
+      "t": "num",
+      "ph": "5"
+    }
+  ],
+
+  "data": {
+    "table": "plugin_stat_daily",
+    "schema": "CREATE TABLE IF NOT EXISTS plugin_stat_daily (day TEXT NOT NULL, path TEXT NOT NULL, pv INTEGER DEFAULT 0, uv INTEGER DEFAULT 0, PRIMARY KEY (day, path))"
+  }
+}

@@ -1,0 +1,311 @@
+# =============================================================================
+# laolv 全家桶 · 一个内核 + 四个壳
+# -----------------------------------------------------------------------------
+# 老吕定的路线 B：「laolvcore + 四个壳」。
+# 四个壳不是四套代码，是**同一份内核 + 四份 site.config.js**：
+#
+#   profile  | 服务                       | 装了哪些模块        | 端口(内网)
+#   ---------|----------------------------|---------------------|-----------
+#   blog     | app-blog                   | core content blog   | 3300
+#   forum    | app-forum + bbssrv         | core content bbs    | 3300 / 3400
+#   stat     | app-stat                   | core content stat   | 3100
+#   corp     | app-corp                   | core content corp   | 3300
+#   core     | accountd                   | 统一账号（四壳共用）| 3200
+#   proxy    | caddy                      | 按 Host 分流 + 证书 | 80/443
+#
+# 起法（任选）：
+#   docker compose --profile core --profile blog up -d          # 只做博客
+#   docker compose --profile core --profile corp up -d          # 只做官网
+#   docker compose --profile core --profile blog --profile corp up -d   # 博客+官网
+#   docker compose --profile core --profile blog --profile forum --profile stat --profile corp up -d  # 全都要
+#
+# ★★ 为什么 app-corp 与 app-blog 是两个服务、同一个镜像/同一份代码：
+#    它们的区别只在挂进去的 site.config.js。分成两个服务是为了**各自一份 data/**——
+#    企业站和博客共用一个 content.db 会把两边的文章/茶品混在一张表里，
+#    而这四个壳本来就是"四个独立站"的形态。
+# ★★ 「不装后台就没有管理」是两处同时成立才算：
+#    ① 菜单按 modules 生成（shared/modules.js 的 menuFor）
+#    ② 线路由按 ownerOf 拦（blogsrv/lib/installed.js 的 ROUTE_OWNER）
+#    只做 ① 的现象是"菜单里没有，但地址栏手打能进"。
+# =============================================================================
+
+name: laolv
+
+x-app: &app
+  # ★ 为什么不是直接用 node:22-bookworm-slim：
+  #   下面有 `read_only: true`（与线上七个站同一套安全基线），rootfs 只读时
+  #   runc **不能新建挂载点** —— 报 mkdirat /app/data: read-only file system，
+  #   四个壳一个都起不来。所以先用 opensource/Dockerfile 把 /app 与 /app/data
+  #   烤进镜像，挂载点本来就在，就不需要新建。镜像里不装任何依赖。
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: laolv-app:${LAOLV_TAG:-1.0.0}
+  restart: unless-stopped
+  working_dir: /app
+  command: node server.js
+  # 安全基线：程序目录只读、能力全收、不给提权、内存封顶。
+  # 与线上七个站用的是同一套参数（run-container.sh），不是为开源新写的。
+  read_only: true
+  tmpfs:
+    - /tmp:noexec,nosuid,size=32m
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  user: "${LAOLV_UID:-1000}:${LAOLV_GID:-1000}"
+  mem_limit: 384m
+  memswap_limit: 384m
+  networks:
+    - laolv
+
+services:
+
+  # ── 数据目录属主修正（一次性，跑完退出）──────────────────────────────────
+  # ★★ 为什么必须有（2026-12-11 G1 闸门抓出来的第二个真根因）：
+  #   compose 用 bind mount 把 `${LAOLV_DATA}/blog` 之类挂进容器，而宿主机上
+  #   这些目录是 docker daemon **以 root 身份**创建的（首次 up 时目录不存在）。
+  #   容器里进程是 1000（安全基线不许用 root），于是连库文件都建不出来：
+  #     Error: unable to open database file   (errcode 14)
+  #   —— 看着像"代码没写对"，实际是权限。四个壳全红，根因只有一个。
+  #
+  # ★ 做法：起服务之前先用 root 跑一次 mkdir + chown，跑完退出。
+  #   不用 named volume（那样属主也是 root，问题一样），也不许把服务改成 root 跑。
+  # ★ 不带 profiles：它必须在**任何一个壳**起来之前都跑过一次；
+  #   带 profiles 的话 `--profile blog up` 会因为它不在该 profile 而 skip，然后
+  #   依赖它的服务直接报 "service depends on undefined service"。
+  data-init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: laolv-app:${LAOLV_TAG:-1.0.0}
+    container_name: laolv-data-init
+    user: "0:0"
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    command: >
+      sh -c "mkdir -p /data/accountd /data/blog /data/bbs /data/forum /data/stat /data/corp &&
+             chown -R ${LAOLV_UID:-1000}:${LAOLV_GID:-1000} /data &&
+             echo data-init-ok"
+    volumes:
+      - ${LAOLV_DATA:-./data}:/data:rw
+    networks:
+      - laolv
+  # ── 统一账号（四个壳共用一份 users 表）──────────────────────────────────
+  # ★ 只有一个账号中心：四个壳各自的 users 表迟早会分叉，
+  #   同一个邮箱在两个壳里是两个 uid，权限、收藏、通知全部对不上。
+  accountd:
+    <<: *app
+    container_name: laolv-accountd
+    ports:
+      # 只在回环上开：本机调试用，公网走 caddy。下同。
+      - "127.0.0.1:${ACCOUNT_PORT:-8081}:3200"
+    profiles: ["core"]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3200"
+      DB_FILE: /app/data/account.db
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-localhost}
+      # 多站共用登录态时列全（逗号分隔），单站留空即可
+      COOKIE_DOMAINS: ${COOKIE_DOMAINS:-}
+      DEVICE_AUTH: ${DEVICE_AUTH:-off}
+      CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY:?先在 .env 里设一个随机串}
+    volumes:
+      - ${LAOLV_SRC:-../..}/accountd:/app:ro
+      - ${LAOLV_DATA:-./data}/accountd:/app/data:rw
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+
+  # ── 壳①博客 ────────────────────────────────────────────────────────────
+  app-blog:
+    <<: *app
+    container_name: laolv-blog
+    ports:
+      - "127.0.0.1:${BLOG_PORT:-8082}:3300"
+    profiles: ["blog"]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3300"
+      PUBLIC_ORIGIN: ${BLOG_ORIGIN:-http://localhost:8080}
+      CONTENT_DB: /app/data/content.db
+      CONTENT_V2: "1"
+      UPLOAD_DIR: /app/data/uploads
+      ACCOUNTD: http://accountd:3200
+      CH_ACCOUNT: http://accountd:3200
+      CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY:?先在 .env 里设一个随机串}
+      SITE_CONFIG: /shell/site.config.js
+      # 这两个是**论坛/统计没装时也不该报错**的空值；装了对应 profile 再填。
+      CH_BBS: http://bbssrv:3400
+      CH_STAT: http://mini-stats:3100
+    volumes:
+      - ${LAOLV_SRC:-../..}/blogsrv:/app:ro
+      - ${LAOLV_DATA:-./data}/blog:/app/data:rw
+      # ★ 壳的全部差别就是这一行 + 上面的 SITE_CONFIG：
+      #   挂的是**目录**不是单个文件 —— 只读根里 runc 建不出文件挂载点
+      #   （报 openat site.config.js: read-only file system）。
+      - ./shells/blog:/shell:ro
+    # ★ 先建库再起服务（幂等）。lib/db.js 用 readOnly 打开内容库，
+    #   库文件不存在时连打开都做不到 → 容器无限重启。这是"全新部署起不来"的真根因。
+    #   只给三个 blogsrv 壳加，不给 bbssrv/stat2/accountd —— 它们的 db.js 自己建表。
+    command: sh -c "node tools/init-db.js && exec node server.js"
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+      accountd:
+        condition: service_started
+
+  # ── 壳②论坛 ────────────────────────────────────────────────────────────
+  # 论坛本体（前台 + 自己的后台 API）
+  bbssrv:
+    <<: *app
+    container_name: laolv-bbs
+    ports:
+      - "127.0.0.1:${BBS_PORT:-8083}:3400"
+    profiles: ["forum"]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3400"
+      PUBLIC_ORIGIN: ${BBS_ORIGIN:-http://bbs.localhost:8080}
+      BBS_DB: /app/data/bbs.db
+      BLOG_ORIGIN: ${BLOG_ORIGIN:-http://localhost:8080}
+      ACCOUNTD: http://accountd:3200
+      BBS_ADMIN_KEY: ${BBS_ADMIN_KEY:?先在 .env 里设一个随机串}
+      CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
+      AUTH_TIMEOUT_MS: "800"
+    volumes:
+      - ${LAOLV_SRC:-../..}/bbssrv:/app:ro
+      - ${LAOLV_DATA:-./data}/bbs:/app/data:rw
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+      accountd:
+        condition: service_started
+
+  # 论坛壳的**统一后台**（管理员看到的那个左栏只有「论坛」的后台）
+  app-forum:
+    <<: *app
+    container_name: laolv-forum-admin
+    ports:
+      - "127.0.0.1:${FORUM_PORT:-8084}:3300"
+    profiles: ["forum"]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3300"
+      PUBLIC_ORIGIN: ${FORUM_ORIGIN:-http://forum.localhost:8080}
+      CONTENT_DB: /app/data/content.db
+      CONTENT_V2: "1"
+      UPLOAD_DIR: /app/data/uploads
+      ACCOUNTD: http://accountd:3200
+      CH_ACCOUNT: http://accountd:3200
+      # ★ 论坛壳离了 bbssrv 就等于没有内容：这三个必须都指对
+      CH_BBS: http://bbssrv:3400
+      BBS_ORIGIN: http://bbssrv:3400
+      BBS_WEB: ${BBS_ORIGIN:-http://bbs.localhost:8080}
+      BBS_ADMIN_KEY: ${BBS_ADMIN_KEY}
+      CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
+      SITE_CONFIG: /shell/site.config.js
+    volumes:
+      - ${LAOLV_SRC:-../..}/blogsrv:/app:ro
+      - ${LAOLV_DATA:-./data}/forum:/app/data:rw
+      - ./shells/forum:/shell:ro
+    command: sh -c "node tools/init-db.js && exec node server.js"
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+      accountd:
+        condition: service_started
+      bbssrv:
+        condition: service_started
+
+  # ── 壳③统计 ────────────────────────────────────────────────────────────
+  app-stat:
+    <<: *app
+    container_name: laolv-stat
+    ports:
+      - "127.0.0.1:${STAT_PORT:-8085}:3100"
+    profiles: ["stat"]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3100"
+      PUBLIC_ORIGIN: ${STAT_ORIGIN:-http://stat.localhost:8080}
+      DB_FILE: /app/data/stats.db
+      # ★ SALT 是访客 ID 的哈希盐：**换一个值就等于把历史访客全部拆成新人**。
+      #   第一次部署生成一次，之后必须保持不变（写进 .env，别每次现编）。
+      SALT: ${STAT_SALT:?先在 .env 里设一个随机串，之后永不改动}
+      CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
+    volumes:
+      - ${LAOLV_SRC:-../..}/stat2:/app:ro
+      - ${LAOLV_DATA:-./data}/stat:/app/data:rw
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+
+  # ── 壳④企业站 ──────────────────────────────────────────────────────────
+  app-corp:
+    <<: *app
+    container_name: laolv-corp
+    ports:
+      - "127.0.0.1:${CORP_PORT:-8086}:3300"
+    profiles: ["corp"]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3300"
+      PUBLIC_ORIGIN: ${CORP_ORIGIN:-http://www.localhost:8080}
+      CONTENT_DB: /app/data/content.db
+      CONTENT_V2: "1"
+      UPLOAD_DIR: /app/data/uploads
+      ACCOUNTD: http://accountd:3200
+      CH_ACCOUNT: http://accountd:3200
+      CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
+      SITE_CONFIG: /shell/site.config.js
+    volumes:
+      - ${LAOLV_SRC:-../..}/blogsrv:/app:ro
+      - ${LAOLV_DATA:-./data}/corp:/app/data:rw
+      - ./shells/corp:/shell:ro
+    command: sh -c "node tools/init-db.js && exec node server.js"
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
+      accountd:
+        condition: service_started
+
+  # ── 反向代理（按 Host 分流 + 自动证书）──────────────────────────────────
+  # ★ 本机自测可以不起它，直接用各服务的端口访问；
+  #   上公网必须有它 —— 四个壳在内网是四个端口，对外得是四个域名。
+  caddy:
+    image: caddy:2-alpine
+    container_name: laolv-caddy
+    restart: unless-stopped
+    profiles: ["proxy"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - laolv
+
+networks:
+  laolv:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:

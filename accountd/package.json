@@ -1,0 +1,16 @@
+{
+  "name": "accountd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "laolv 账号中心 —— 零依赖，stat 与 blog 共用的唯一用户中心",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {},
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/selftest.js",
+    "users": "node tools/create-user.js --list",
+    "import": "node tools/import-users.js"
+  }
+}

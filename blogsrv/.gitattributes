@@ -1,0 +1,4 @@
+# shell 脚本必须 LF。Windows 上 checkout 成 CRLF 会让 `set -e` 报
+# "Illegal option -"（实测踩过：run-container.sh 传上去 18 行就挂）。
+*.sh text eol=lf
+tools/*.sh text eol=lf

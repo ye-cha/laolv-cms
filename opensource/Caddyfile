@@ -1,0 +1,62 @@
+# =============================================================================
+# laolv 全家桶 · Caddyfile
+# -----------------------------------------------------------------------------
+# 四个壳在内网是四个端口，对外是四个域名 —— 这个文件只做一件事：
+# 按 Host 把请求送到对应的服务，顺便自动申请证书（有公网域名时）。
+#
+# ★ 域名不写死：全部用 {$VAR:默认值}，跟着 .env 走。
+#   写死的后果是"换域名要改 Caddyfile 再重启"，而重启会把四个壳一起中断。
+# ★ 论坛有**两个**入口，别混：
+#     bbs.xxx   → bbssrv:3400   访客看的论坛前台
+#     forum.xxx → app-forum:3300 管理员看的统一后台（左栏只有「论坛」）
+#   把它们指到同一个服务上，结果是要么访客进不了论坛，要么管理员点开是前台。
+# =============================================================================
+
+{
+	email {$ACME_EMAIL:admin@example.com}
+	# 本地自测不想走 ACME 时，把下面两行注释掉的服务器地址打开
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+	admin off
+}
+
+# ── 壳①博客 ──────────────────────────────────────────────────────────────
+{$BLOG_HOST:blog.example.com} {
+	encode zstd gzip
+	reverse_proxy app-blog:3300 {
+		# ★ 真实 IP 必须传：统计/审计/防刷都靠它。
+		#   CF 后面要取 CF-Connecting-IP，直连时用 X-Forwarded-For。
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+# ── 壳④企业站 ────────────────────────────────────────────────────────────
+{$CORP_HOST:www.example.com} {
+	encode zstd gzip
+	reverse_proxy app-corp:3300 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+# ── 壳②论坛（前台）──────────────────────────────────────────────────────
+{$BBS_HOST:bbs.example.com} {
+	encode zstd gzip
+	reverse_proxy bbssrv:3400 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+# ── 壳②论坛（统一后台）──────────────────────────────────────────────────
+{$FORUM_HOST:forum.example.com} {
+	encode zstd gzip
+	reverse_proxy app-forum:3300 {
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+# ── 壳③统计（报表 + /platform 管理页）──────────────────────────────────
+{$STAT_HOST:stat.example.com} {
+	encode zstd gzip
+	reverse_proxy app-stat:3100 {
+		header_up X-Real-IP {remote_host}
+	}
+}

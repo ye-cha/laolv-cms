@@ -1,0 +1,61 @@
+/* laolv style · 色系：纸墨 Paper（米纸底 + 墨字 + 朱砂点缀）
+   ----------------------------------------------------------------------------
+   只覆盖色 token，结构一行不改 —— 版式仍是 themes/<name>/theme.css。
+
+   色值来源：kangri 频道实测（2026-11-30，test.xuecha.org 渲染后计算值）
+     底 #faf7f1 · 卡 #fffdfa · 字 #2c231d · 线 #e3dcc9 · 朱砂 #9e2a2b · 暗带 #2a1b17
+   与「墨 Ink」的区别：墨是深顶栏 + 衬线正文的暗色系；纸墨是**浅纸底 + 无衬线**，
+   朱砂只做可点与强调，一屏不超过五六处。
+
+   实测（tools/palette-check.js 会复算）：
+     --brand-ink #8f2a26 在纸底 7.77:1；ink3 #6e655a 5.35:1；
+     白字在 #2a1b17 上 16.6:1（顶栏/页脚同色）。
+*/
+:root {
+  --bg:        #faf7f1;
+  --panel:     #fffdfa;
+  --card:      #fffdfa;
+  --box:       #f6f0e4;
+  --ink:       #2c231d;
+  --ink2:      #4c433a;
+  /* ★ 三级灰的取值由**对比度闸门**倒推（2026-11-30 tools/check-contrast.js）：
+     底色最深的是 --box #f6f0e4，要求 ≥4.5:1。
+       原 ink3 #6e655a 在 box 上 5.04 —— 本来就过，保留；
+       原 ink4 #a89e92 在 box 上只有 2.32:(1) —— 实测 47 处不合格，
+       而它承载的是"条数 571""20 回复"这类**信息**，不是纯装饰。
+     改后四档仍然分得开：5.0 / 6.4 / 9.5 / 12.8（各自的对比度）。 */
+  --ink3:      #5d564e;   /* box 6.37:1 */
+  --ink4:      #726b63;   /* box 4.63:1 —— 原 #a89e92 只有 2.32 */
+
+  /* ★ tokens.css 的带横线那套（blocks.css 在用）默认都偏浅：
+       --ink-4 #98a2b0 在 box 上 2.28:1
+       --ink-3 #6f767e 在 bg  上 4.30:1（差一点，实测 .lede / th 共 5 处不合格）
+     这里统一覆盖成达标值，免得"两套变量名一套合规一套不合规"。 */
+  --ink-4:     #726b63;   /* box 4.63 */
+  --ink-3:     #5f666e;   /* bg 4.9  */
+
+  --line:      #e3dcc9;
+  --line-dot:  #ded6c2;
+  --line2:     #ece5d6;
+  --line3:     #f3eee2;
+  --box-line:  #e6dfcd;
+
+  --brand:      #9e2a2b;
+  --brand-deep: #87201f;
+  --brand-ink:  #8f2a26;
+  --brand-ink2: #6e1917;
+  --brand-dim:  rgba(158, 42, 43, .07);
+  --brand-dim2: rgba(158, 42, 43, .13);
+  --brand-soft: rgba(158, 42, 43, .03);
+  --brand-line: rgba(158, 42, 43, .20);
+
+  /* 顶栏与页脚：取首页 hero 的暗褐，白字压得住；朱砂留给链接 */
+  --head-bg:    #2a1b17;
+  --foot-bg:    #2a1b17;
+  --cover-grad: linear-gradient(135deg, #f3ecdd 0%, #eee5d3 100%);
+
+  /* 暖色（标签/引用）与朱砂拉开一档，避免撞色 */
+  --warm:      #8a5a14;
+  --warm-dim:  #fbf3e2;
+  --warm-line: #e8dcc0;
+}

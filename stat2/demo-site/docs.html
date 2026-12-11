@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使用文档 · 疾风浏览器</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="/"><i>疾</i>疾风浏览器</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/download">下载</a>
+    <a href="/pricing">定价</a>
+    <a href="/gustwriter">简记</a>
+    <a href="/docs" class="on">帮助</a>
+  </nav>
+  <div class="right"><a href="/feedback" class="btn g sm">提建议</a></div>
+</header>
+
+<div class="wrap">
+  <div class="docs">
+    <aside>
+      <p class="grp">入门</p>
+      <a href="#" class="on">第一次使用</a>
+      <a href="#">导入其它浏览器数据</a>
+      <a href="#">设为默认浏览器</a>
+      <p class="grp" style="margin-top:20px">常用功能</p>
+      <a href="#">书签与文件夹</a>
+      <a href="#">密码与自动填充</a>
+      <a href="#">广告拦截设置</a>
+      <a href="#">下载管理</a>
+      <p class="grp" style="margin-top:20px">隐私</p>
+      <a href="#">清理浏览数据</a>
+      <a href="#">无痕窗口</a>
+      <a href="#">关闭全部上报</a>
+    </aside>
+
+    <main>
+      <h1 style="font-size:30px">第一次使用</h1>
+      <p class="lead">装完打开，你会看到一个空白页。这不是没加载出来，是故意的。</p>
+
+      <div class="article">
+        <h2>导入书签和密码</h2>
+        <p>设置 → 数据 → 从其它浏览器导入。支持 Chrome、Edge、Firefox、Safari。</p>
+        <p>导入是"复制"不是"移动"，原浏览器的数据不受影响。导入后你可以先用几天，确认没问题再决定是否卸载原来的。</p>
+
+        <h2>地址栏怎么用</h2>
+        <p>地址栏同时是搜索框。输入的东西如果不是网址，会走你设置的默认搜索引擎。</p>
+        <table class="tb" style="margin:18px 0">
+          <thead><tr><th>操作</th><th>效果</th></tr></thead>
+          <tbody>
+            <tr><td><code>Ctrl + L</code></td><td>聚焦地址栏并全选</td></tr>
+            <tr><td><code>Alt + Enter</code></td><td>在新标签页打开输入的内容</td></tr>
+            <tr><td>输入 <code>gust://settings</code></td><td>直接进设置</td></tr>
+            <tr><td>输入 <code>gust://newtab</code></td><td>空白新标签页</td></tr>
+          </tbody>
+        </table>
+
+        <h2>快捷键</h2>
+        <table class="tb" style="margin:18px 0">
+          <thead><tr><th style="width:200px">快捷键</th><th>功能</th></tr></thead>
+          <tbody>
+            <tr><td><code>Ctrl + T</code></td><td>新标签页</td></tr>
+            <tr><td><code>Ctrl + Shift + T</code></td><td>恢复刚关掉的标签页</td></tr>
+            <tr><td><code>Ctrl + Shift + N</code></td><td>无痕窗口</td></tr>
+            <tr><td><code>Ctrl + Shift + B</code></td><td>显示 / 隐藏书签栏</td></tr>
+            <tr><td><code>Ctrl + Shift + D</code></td><td>把所有标签页存为书签</td></tr>
+            <tr><td><code>Ctrl + Shift + G</code></td><td>唤出简记</td></tr>
+            <tr><td><code>F12</code></td><td>开发者工具</td></tr>
+          </tbody>
+        </table>
+
+        <h2>如果觉得慢</h2>
+        <p>先看是不是某个扩展的问题：地址栏输入 <code>gust://extensions</code>，全部停用，再一个个开回来。</p>
+        <p>第二步看是不是显卡加速不兼容：设置 → 系统 → 关闭"使用硬件加速"，重启后对比。</p>
+        <blockquote>如果两步都试过还是慢，去 <a href="/feedback">反馈</a> 里说一下具体是哪个网站慢。我们手上有几十个真实站点的基准数据，能对比出来。</blockquote>
+
+        <h2>数据都在哪</h2>
+        <p>所有本地数据在这两个目录：</p>
+        <ul>
+          <li>Windows：<code>%LOCALAPPDATA%\GustBrowser\User Data</code></li>
+          <li>macOS：<code>~/Library/Application Support/GustBrowser</code></li>
+        </ul>
+        <p>整个目录拷到另一台机器上就能直接带着书签、密码、历史过去。</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap"><div class="cp">© 2026 疾风浏览器　｜　<a href="/">返回首页</a></div></div>
+</footer>
+
+<script async src="__STAT_URL__/s.js" data-site="__SITE_ID__"></script>
+</body>
+</html>

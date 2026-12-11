@@ -1,0 +1,5 @@
+id	username	email	password	role	display_name	bio	avatar	website	social	status	created_at	last_login_at
+1	laolv	admin@example.com	$2y$10$/Spg/oRMAVhNYx45b4h7i.FQ2C/SpwJhuNkN3x3TDRNa9JgsSygx.	admin	站长	安静写字，认真喝茶。			NULL	normal	2026-09-03 08:50:34	2026-11-22 15:41:11
+2	hello	alex.morgan@alber-local.ca	$2y$10$PhUzN1uC0WV6PFM4Z69Ihevdb5MmCgPokufm89N3z6rp4.LTAI7oG	subscriber	hello				NULL	normal	2026-09-17 20:47:38	2026-09-18 04:49:16
+3	庄主	ddd@gmail.com	$2y$10$z3W9uG18SaV9s93E6gvqLu/EGAiF.Bhy5u1/pLvkuvygkC2QDHyBC	subscriber	庄主				NULL	normal	2026-10-30 04:21:30	NULL
+4	ugser54gdxyiz34x2s	szidqmhj911@hotmail.com	$2y$10$bvLIv3kuPVHQQqTtNhwAkO34vIh1lQkGlkHxc2nomXFX5eb43Rwdy	subscriber	ugser54gdxyiz34x2s				NULL	normal	2026-11-17 16:39:52	NULL

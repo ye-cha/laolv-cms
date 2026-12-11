@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>laolv documentation — one core, four shells</title>
+<meta name="description" content="Self-hosted blog, forum, analytics and business-site software that share one core. Install guide, architecture, themes and operations.">
+<link rel="canonical" href="https://new.chake.org/docs-en/index.html">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+
+<aside class="side">
+  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <nav>
+    <a class="on" href="index.html">Overview</a>
+    <a href="quickstart.html">Quick start</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="themes.html">Themes</a>
+    <a href="operations.html">Operations</a>
+    <a href="faq.html">FAQ and status</a>
+  </nav>
+  <div class="lang">
+    <a href="README.en.md">README (EN)</a> · <a href="README.zh.md">README (Chinese)</a>
+  </div>
+</aside>
+
+<main>
+<article>
+  <h1>laolv documentation</h1>
+  <p class="lead">Four self-hosted programs — blog, forum, analytics, business site —
+  that share one core instead of four copies of the same login screen.</p>
+
+  <p>This is not a bundle of separate products glued together. It is one piece of code
+  with a module table, deployed four ways. Install one module and you get a blog.
+  Install three and you get a site with a forum and analytics attached, with a single
+  account, a single admin, one media library and one taxonomy.</p>
+
+  <div class="cards">
+    <a class="card" href="quickstart.html"><b>Quick start</b><span>From clone to a running blog in five minutes.</span></a>
+    <a class="card" href="architecture.html"><b>Architecture</b><span>How one core serves four shells without forking.</span></a>
+    <a class="card" href="operations.html"><b>Operations</b><span>Backups, the login entry point, and why time is stored in UTC.</span></a>
+  </div>
+
+  <h2>What you get</h2>
+  <table>
+    <tr><th>Shell</th><th>What it is</th><th>Module</th></tr>
+    <tr><td><b>laolvblog</b></td><td>Posts, pages, comments, media library, six layouts</td><td><code>blog</code></td></tr>
+    <tr><td><b>laolvforum</b></td><td>Boards, threads, direct messages, reports, bans, trust levels</td><td><code>bbs</code></td></tr>
+    <tr><td><b>laolvstat</b></td><td>Analytics with 29 reports: hostnames, referrers, visitor profile</td><td><code>stat</code></td></tr>
+    <tr><td><b>laolvcom</b></td><td>Business site: products, cases, custom pages, contact form</td><td><code>corp</code></td></tr>
+  </table>
+
+  <h2>What makes it different</h2>
+  <ul>
+    <li><b>No module, no admin.</b> Not a hidden button — the menu is generated from the
+    module table, the route table returns 404 for uninstalled modules, and the personal
+    dashboard hides its tabs the same way. All three stages are measured, not assumed.</li>
+    <li><b>One admin, switchable.</b> Install three channels and the admin top bar offers
+    three entries. Install one and the bar is not rendered at all.</li>
+    <li><b>Your data leaves intact.</b> One command exports posts, pages, comments, media,
+    a URL map and the original database into a directory that Hugo renders as a real site.</li>
+    <li><b>MIT, no closed features.</b> Payment channels are a file plus a registration —
+    adding a sixth does not require waiting for a release.</li>
+  </ul>
+
+  <div class="note">
+    <p><b>Honest about what is not ready.</b> Forum open registration is off by default
+    because the moderation queue has never seen real traffic. Payments work but need your
+    own merchant credentials. See <a href="faq.html">FAQ and status</a>.</p>
+  </div>
+
+  <div class="pager">
+    <span></span>
+    <a class="r" href="quickstart.html">Next: quick start →</a>
+  </div>
+
+  <footer class="foot">laolv is MIT licensed. Documentation for the current release.</footer>
+</article>
+</main>
+
+</div>
+</body>
+</html>

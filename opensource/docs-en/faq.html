@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAQ and status — laolv documentation</title>
+<meta name="description" content="What is finished, what is not, why registration is off by default, and answers to the questions that come up before installing.">
+<link rel="canonical" href="https://new.chake.org/docs-en/faq.html">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+
+<aside class="side">
+  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <nav>
+    <a href="index.html">Overview</a>
+    <a href="quickstart.html">Quick start</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="themes.html">Themes</a>
+    <a href="operations.html">Operations</a>
+    <a class="on" href="faq.html">FAQ and status</a>
+  </nav>
+  <div class="lang">
+    <a href="README.en.md">README (EN)</a> · <a href="README.zh.md">README (Chinese)</a>
+  </div>
+</aside>
+
+<main>
+<article>
+  <h1>FAQ and status</h1>
+  <p class="lead">What is measured, what is unfinished, and what we deliberately refused
+  to build.</p>
+
+  <h2>Status</h2>
+  <table>
+    <tr><th>Area</th><th>State</th><th>How it was verified</th></tr>
+    <tr><td>Four shells boot</td><td>Works</td><td>Each shell opens <code>/login</code> in under 3 s on a cold start (7 checks)</td></tr>
+    <tr><td>Login path</td><td>Works</td><td>Form submits, session set on the local domain, <code>/api/me</code> agrees, wrong password rejected (6 checks)</td></tr>
+    <tr><td>Module gating</td><td>Works</td><td>Menu entry counts 16 / 12 / 12 / 26 across the four shells</td></tr>
+    <tr><td>Backup</td><td>Works</td><td>Five databases, consistent snapshot while writing, window about 55 ms (7 checks)</td></tr>
+    <tr><td>Export</td><td>Works</td><td>Output renders as a Hugo site: posts, pages, comments, media, URL map, original database</td></tr>
+    <tr><td>Payments</td><td>Implemented, needs merchant config</td><td>14 checks with real RSA keys and real AES-GCM, only the WeChat server replaced</td></tr>
+    <tr><td>Forum open registration</td><td>Off by default</td><td>The moderation queue has not seen real traffic yet</td></tr>
+  </table>
+
+  <h2>Why is forum registration off by default?</h2>
+  <p>The <code>reports</code>, <code>messages</code> and <code>notifications</code> tables
+  are empty in the default dataset, which means the report loop and the moderation queue
+  have never processed a real message. Until someone has actually exercised those paths,
+  turning on open registration would be shipping a promise the software has not kept.
+  The switch is there; the default is conservative.</p>
+
+  <h2>Can I use it as a shop?</h2>
+  <p>The order, stock reservation, coupon, refund and reconciliation code is real and
+  tested. What you must supply is merchant credentials for the channel you want. A channel
+  without configuration does not appear at checkout rather than failing when clicked. If
+  you need split payments — money going to several parties — that is explicitly not
+  supported: an adapter that collects on behalf of others is regulated activity in many
+  jurisdictions, and the contract has no method for it.</p>
+
+  <h2>Why is time in UTC when the interface shows local time?</h2>
+  <p>Because storage and display each applying an offset is how a site ends up showing
+  published times eight hours off, with no error anywhere. Store UTC, convert once at
+  render. Imports of local-time data must subtract the offset first.</p>
+
+  <h2>What happens if I change the analytics SALT?</h2>
+  <p>Visitor identifiers are hashes of <code>salt + ip + user agent</code>. Changing the
+  salt turns every returning visitor into a new one, and all history becomes
+  incomparable. Generate it once, store it, leave it alone.</p>
+
+  <h2>Do I have to run all four shells?</h2>
+  <p>No. A shell is a <code>modules</code> array. Most installations run one or two.
+  The account service is shared by any combination, so it is always present.</p>
+
+  <h2>Is there a hosted version?</h2>
+  <p>No. This is software you run. The project's position is that a self-hosted product
+  must let you take your data out intact, which is why export and backup are first-class
+  commands rather than an upsell.</p>
+
+  <h2>How do I know a check actually checks something?</h2>
+  <p>Every gate is expected to be <b>mutation tested</b>: break the code deliberately, watch
+  the specific check go red, restore, watch it go green again with a byte-identical file
+  hash. A gate that cannot fail is a comment. The suites also treat a skipped check as a
+  failure, because in a green log a skip and a pass look the same.</p>
+
+  <div class="note">
+    <p><b>Reporting a problem.</b> Include which shell (what <code>modules</code>), which
+    step, and expected versus actual. A screenshot of a page without styles is most useful
+    with the response code of the stylesheet request next to it.</p>
+  </div>
+
+  <h2>License</h2>
+  <p>MIT. See <code>LICENSE</code> in the repository.</p>
+
+  <div class="pager">
+    <a href="operations.html">← Operations</a>
+    <a class="r" href="index.html">Back to overview →</a>
+  </div>
+
+  <footer class="foot">laolv is MIT licensed. Documentation for the current release.</footer>
+</article>
+</main>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "key": "gallery",
+  "name": "图集",
+  "desc": "一组图 + 说明，可点击放大。适合产品实拍、环境、工艺流程。",
+  "version": "1.0.0",
+  "requires": ["corp"],
+  "placement": { "default": "corp:home", "allowed": ["corp:home", "corp:page", "corp:single"], "slot": "after-form", "weight": 60 },
+  "enabledByDefault": false,
+  "settings": [
+    { "k": "title", "label": "小标题", "t": "text", "ph": "实拍" },
+    { "k": "cols", "label": "每行几张", "t": "select", "opts": ["2", "3", "4"] }
+  ],
+  "data": { "table": "plugin_gallery", "schema": "CREATE TABLE IF NOT EXISTS plugin_gallery (id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL DEFAULT '', caption TEXT DEFAULT '', sort INTEGER DEFAULT 0, on_ INTEGER DEFAULT 1)" }
+}

@@ -1,0 +1,2190 @@
+/* ============================================================================
+   学茶网 · 主题「茶书 TeaBook」（2026-11-26 第一版）
+   ----------------------------------------------------------------------------
+   一句话：把网站当成一本书出版 —— 老吕自己在《做这个网站的初衷是什么？》里
+   就是这么写的：「把我对茶的理解做一个相对完整的梳理，就当我出本书吧。」
+   所以这套版式不追「网站感」，追「书感」：章节号、细线、书页底色、
+   一个能从头读到尾的顺序。
+
+   与 teadoc 的分工：
+     · 阅读正文的度量**完全不动**（15.8px / 1.98 / 43 字宽）——
+       这是老吕逐轮校准过的值，新主题不许"顺手优化"。
+     · 变的是：首页 hero 的主角变成「三种优势」，文章页加章节坐标与前后篇导航。
+
+   ★ 本文件只做映射，不写死色值：九套色系只覆盖 --brand* / --ink* / --bg / --panel，
+     这里任何一处写死青绿，换色系就只换掉一半（2026-11-27 踩过）。
+   ★ 放在 tokens.css / blocks.css / shell.css / palettes.css 之后加载。
+   ============================================================================ */
+
+:root {
+  /* 语义别名 → 全部指向 token，不产生新色值 */
+  --accent:      var(--brand);
+  --accent-deep: var(--brand-deep);
+  --accent-ink:  var(--brand-ink);
+  --accent-dim:  var(--brand-dim);
+  --accent-line: var(--brand-line);
+
+  --tx:   var(--ink);
+  --tx-2: var(--ink-2);
+  --tx-3: var(--ink-3);
+  --tx-4: var(--ink-4);
+
+  --pg:   var(--bg);
+  --pg-2: var(--panel);
+  --pg-3: var(--box);
+  --rule:   var(--line-2);
+  --rule-2: var(--line-3);
+
+  /* 衬线只在 ≥40px 处用（Windows 宋体没有真粗体，小字号配 700 会发虚成糊块） */
+  --serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
+
+  /* 书页比七频道主站窄一档：书不该摊到 1600。
+     ★ 这个值不是随便定的：文章页三栏 250 + 280 + 两个 37.4 的间隙 + 正文 686 = 1291，
+       再加左右 padding ≈ 1372。改它会直接改掉正文字数（686px ÷ 15.8px ≈ 43 字），
+       那是老吕逐轮校准过的值，**不许靠调 wrap 去"顺便优化"**。 */
+  --bk-wrap: 1372px;
+
+  /* 成功 / 失败提示的浅底与描边。
+     ★ tokens.css 只给了 --ok / --danger 两个**前景色**，没有它们的浅底版本。
+       评论提交成功/失败、收藏提示都要用，所以在这里补两组；
+       暗黑模式下在末尾的 html.dark 里重新赋值（深底不能用浅红底）。 */
+  --ok-dim: rgba(26, 127, 75, .1);
+  --danger-dim: rgba(180, 35, 42, .08);
+  --danger-line: rgba(180, 35, 42, .24);
+}
+
+/* ★★ 兜底：`[hidden]` 是浏览器默认样式，优先级最低，任何 `display` 都能盖掉它
+   （2026-11-27 学茶网评论框关不掉的 × 就是这么来的）。主题必须自己写一条。 */
+[hidden] { display: none !important; }
+
+/* ★★ 不许有可见滚动条，但必须还能滚（铁律 10）。三写齐全，内部容器同样算。 */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--pg);
+  color: var(--tx);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent-ink); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   1. 首页 · 书封 + 三种优势
+   ----------------------------------------------------------------------------
+   ★★ 老吕（2026-11-26）：「首页的 hero 重点介绍我的三种优势。」
+      上一版 hero 是「60px 标题 + 300px logo + 两个按钮」，三种优势被压成
+      hero 下面的三张小卡（标题 16.5px、说明 13px），首屏里几乎没有存在感。
+      这一版把版面的**结构反过来**：书封只占左栏 38%，右栏 62% 全部给三条硬底子，
+      每条一行、行行带 01/02/03 的大号序号和一条可点证据。
+      读者第一眼看到的不是"又一个茶知识站"，是"这个人在茶里待了多久、凭什么讲"。
+   ============================================================================ */
+
+.bk-home { display: block; }
+
+.bk-hero {
+  border-bottom: 1px solid var(--rule);
+  background: var(--pg);
+}
+
+.bk-hero-in {
+  max-width: var(--bk-wrap);
+  margin: 0 auto;
+  padding: clamp(34px, 4.4vw, 62px) var(--pad) clamp(30px, 3.6vw, 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+}
+
+/* ── 书封 ── */
+.bk-kicker {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  letter-spacing: .12em;
+  color: var(--tx-3);
+}
+
+.bk-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(44px, 5.2vw, 62px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: .06em;
+  color: var(--tx);
+}
+
+/* 书名下的一条短线：书脊的暗示，不用色块 */
+.bk-title::after {
+  content: "";
+  display: block;
+  width: 46px;
+  height: 3px;
+  margin: 18px 0 0;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.bk-sub {
+  margin: 18px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--tx-2);
+}
+
+.bk-lede {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--tx-3);
+}
+
+.bk-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* 书封里的章节速览：填住左栏下方的空白，也让"这是一本有顺序的书"在第一屏就说清 */
+.bk-toc-mini {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--rule);
+}
+.bk-toc-mini li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--tx-3);
+}
+.bk-toc-mini li b { font-weight: 700; color: var(--tx-2); }
+.bk-toc-mini li .n {
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 三条硬底子（hero 的主角） ── */
+.bk-cred {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.bk-cred-i {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 18px;
+  padding: 20px 0 19px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.bk-cred-n {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+
+.bk-cred-t {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--tx);
+}
+
+.bk-cred-d {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--tx-2);
+}
+
+/* 证据链接：静止态就是主色 + 下划线，不靠 hover 才看得出来能点（2026-11-16 老吕定） */
+.bk-cred-a {
+  display: inline-block;
+  margin-top: 7px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 3px;
+}
+.bk-cred-a:hover { text-decoration-color: var(--accent-ink); }
+
+.bk-cred-i:hover .bk-cred-n { color: var(--accent-ink); }
+
+/* ── 底部事实条：四条可核对的事实，不做成卡片 ── */
+.bk-facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 0;
+  padding: 0 var(--pad) 16px;
+  max-width: var(--bk-wrap);
+  margin: 0 auto;
+}
+.bk-facts li {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--tx-3);
+  font-variant-numeric: tabular-nums;
+}
+.bk-facts li::before {
+  content: "·";
+  margin-right: 7px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   2. 首页 · 怎么读这本书（三台阶）
+   ============================================================================ */
+
+.bk-steps {
+  max-width: var(--bk-wrap);
+  margin: 0 auto;
+  padding: clamp(36px, 4vw, 56px) var(--pad) 0;
+}
+
+.bk-h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 22px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tx);
+}
+.bk-h2 small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--tx-3);
+}
+
+.bk-step-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bk-step {
+  display: block;
+  padding: 20px 22px 18px;
+  background: var(--pg-2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .15s, background .15s;
+}
+.bk-step:hover { border-color: var(--accent-line); background: var(--accent-dim); }
+
+.bk-step-n {
+  display: block;
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: .16em;
+  color: var(--accent-ink);
+}
+
+.bk-step-t {
+  display: block;
+  margin: 8px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--tx);
+}
+
+.bk-step-d {
+  display: block;
+  margin: 7px 0 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--tx-3);
+}
+
+.bk-step-l {
+  display: block;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--tx-2);
+}
+.bk-step-l span { color: var(--tx-4); margin-right: 6px; }
+
+.bk-step-more {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 3px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   3. 首页 · 全目录（左树 + 右侧说明）
+   ============================================================================ */
+
+.bk-catalog {
+  max-width: var(--bk-wrap);
+  margin: 0 auto;
+  padding: clamp(36px, 4vw, 56px) var(--pad) clamp(48px, 5vw, 76px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: clamp(24px, 3vw, 44px);
+  align-items: start;
+}
+
+.bk-about {
+  padding: 20px 22px;
+  background: var(--pg-3);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+.bk-about h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tx);
+}
+.bk-about p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--tx-2);
+}
+.bk-about p:last-child { margin-bottom: 0; }
+.bk-about .bk-quote {
+  padding-left: 12px;
+  border-left: 2px solid var(--accent-line);
+  color: var(--tx-3);
+}
+
+/* ── 目录树（首页与文章页左栏共用） ── */
+.bk-tree { font-size: 14px; }
+
+.bk-tree-grp { margin-bottom: 18px; }
+.bk-tree-grp:last-child { margin-bottom: 0; }
+
+.bk-tree-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--tx-3);
+  letter-spacing: .04em;
+}
+.bk-tree-h .n {
+  font-weight: 400;
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-tree-list { list-style: none; margin: 0; padding: 0; }
+
+/* ★ 可点必须在静止态就看得出来（2026-11-16 老吕定：不许靠 hover 表达可点）。
+   27 条都加下划线会吵，所以用第 2 级做法「整行即链接」：右侧常驻一个淡箭头。 */
+.bk-tree-i {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 10px 6px 12px;
+  border-left: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--tx-2);
+  text-decoration: none;
+}
+.bk-tree-i::after {
+  content: "›";
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--tx-4);
+  font-size: 15px;
+  line-height: 1;
+}
+.bk-tree-i:hover { color: var(--accent-ink); background: var(--accent-dim); }
+.bk-tree-i:hover::after { color: var(--accent-ink); }
+
+/* ★ 层次靠对比，不靠整体加重：只有当前篇是主色 + 700 + 色条 + 浅底。
+   全部 700 会变成"一面色墙"，读者分不出在读哪篇（2026-11-27 踩过）。 */
+.bk-tree-i.on {
+  color: var(--accent-ink);
+  font-weight: 700;
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+}
+
+.bk-tree-i .idx {
+  display: inline-block;
+  width: 22px;
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+}
+.bk-tree-i.on .idx { color: var(--accent); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   4. 文章页 · 三栏文档式（268 / 正文 / 300）
+   ----------------------------------------------------------------------------
+   正文度量照抄老吕校准过的值：15.8px / 1.98 / 400 / 内容宽 686（43 字）。
+   换主题只换外壳，**不动这三条**。
+   ============================================================================ */
+
+.bk-art {
+  max-width: var(--bk-wrap);
+  margin: 0 auto;
+  padding: 26px var(--pad) clamp(46px, 5vw, 76px);
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 280px;
+  gap: clamp(24px, 2.6vw, 40px);
+  align-items: start;
+}
+
+/* ★★ 滚动分工（2026-11-26 老吕）：
+   「左侧文章列表的拖动要和文章一起拖动，右侧固定。」
+   · 左栏（目录树）**不 sticky** —— 它跟正文同一块画布，滚轮滚的是整页，
+     目录跟着往上走。理由：目录是"这本书的目录页"，读者要的是"我在书的哪个位置"，
+     把它钉在屏幕上反而让它变成一个恒久占位的框，且与正文的进度完全脱钩。
+   · 右栏（本篇目录 + 读到哪了）**固定** —— 它的职责是"现在读到这一节"，
+     必须一直在视野里，所以 sticky + 自己限高可滚，长目录也不会顶出屏幕。
+   ★ 之前两栏都 sticky，是照着 teadoc 抄的；老吕要的不是那个。 */
+.bk-art-toc {
+  position: sticky;
+  top: calc(var(--hd-all) + 18px);
+  max-height: calc(100vh - var(--hd-all) - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.bk-art-side { position: static; }
+
+/* ── 面包屑：书 › 章 › 篇 ── */
+.bk-crumb {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--tx-3);
+}
+.bk-crumb a { color: var(--tx-2); text-decoration: none; border-bottom: 1px dotted var(--line); }
+.bk-crumb a:hover { color: var(--accent-ink); border-bottom-color: var(--accent); }
+.bk-crumb .sep { margin: 0 7px; color: var(--tx-4); }
+
+/* ── 文章头 ── */
+.bk-art-h { margin: 0 0 26px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+
+.bk-art-t1 {
+  margin: 0;
+  font-size: clamp(26px, 2.6vw, 32px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -.01em;
+  color: var(--tx);
+}
+
+.bk-art-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--tx-3);
+  font-variant-numeric: tabular-nums;
+}
+.bk-art-meta .dot { color: var(--tx-4); }
+.bk-art-meta .chap { color: var(--accent-ink); font-weight: 700; }
+
+/* ── 正文 ── */
+.bk-content {
+  max-width: 686px;
+  font-size: var(--reading-font-size, 15.8px);
+  line-height: 1.98;
+  font-weight: 400;
+  color: var(--tx);
+}
+
+.bk-content > p { margin: 0 0 1.1em; }
+
+.bk-content h2 {
+  margin: 2.1em 0 .7em;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--tx);
+  scroll-margin-top: calc(var(--hd-all) + 20px);
+}
+.bk-content h3 {
+  margin: 1.7em 0 .5em;
+  font-size: 17.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--tx);
+  scroll-margin-top: calc(var(--hd-all) + 20px);
+}
+
+.bk-content strong { font-weight: 700; color: var(--tx); }
+
+.bk-content a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 3px;
+}
+.bk-content a:hover { text-decoration-color: var(--accent-ink); }
+
+.bk-content blockquote {
+  margin: 1.6em 0;
+  padding: 2px 0 2px 18px;
+  border-left: 3px solid var(--accent-line);
+  color: var(--tx-2);
+}
+
+.bk-content ul, .bk-content ol { margin: 0 0 1.1em; padding-left: 1.5em; }
+.bk-content li { margin: 0 0 .45em; }
+
+.bk-content img { max-width: 100%; height: auto; border-radius: 4px; }
+
+.bk-content figure { margin: 1.8em 0; }
+.bk-content figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--tx-3);
+}
+
+.bk-content hr {
+  margin: 2.4em 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+/* 正文里的行内标签（老站用 # 号串） */
+.bk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 26px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.bk-tag {
+  padding: 3px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--tx-3);
+  text-decoration: none;
+}
+.bk-tag:hover { color: var(--accent-ink); border-color: var(--accent-line); background: var(--accent-dim); }
+
+/* ── 上一篇 / 下一篇（按教学顺序，不是按时间） ── */
+.bk-np {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 686px;
+  margin: 40px 0 0;
+  padding-top: 22px;
+  border-top: 1px solid var(--rule);
+}
+
+.bk-np-i {
+  display: block;
+  padding: 14px 16px;
+  background: var(--pg-2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  text-decoration: none;
+  transition: border-color .15s;
+}
+.bk-np-i:hover { border-color: var(--accent-line); }
+
+.bk-np-k {
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--tx-3);
+}
+.bk-np-t {
+  display: block;
+  margin-top: 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 3px;
+}
+.bk-np-i.next { text-align: right; }
+
+/* ── 右栏：目录 + 位置 + 字号 ── */
+.bk-panel {
+  padding: 16px 18px;
+  background: var(--pg-3);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  margin-bottom: 14px;
+}
+.bk-panel:last-child { margin-bottom: 0; }
+
+.bk-panel-h {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--tx-3);
+}
+
+.bk-toc { list-style: none; margin: 0; padding: 0; }
+/* 目录条目也是链接：静止态给细虚线底边（不是只靠左侧竖线 —— 竖线是"这里有一列"的
+   容器标记，读者不会把它读成"能点"）。当前条才加色条 + 加粗。 */
+.bk-toc a {
+  display: block;
+  padding: 5px 0 5px 11px;
+  border-left: 2px solid transparent;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--tx-2);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 4px;
+}
+.bk-toc a:hover { color: var(--accent-ink); }
+.bk-toc a:hover { text-decoration-style: solid; text-decoration-color: var(--accent-ink); }
+.bk-toc a.on {
+  color: var(--accent-ink);
+  font-weight: 700;
+  border-left-color: var(--accent);
+  text-decoration-style: solid;
+  text-decoration-color: var(--accent-ink);
+}
+.bk-toc .l3 a { padding-left: 24px; font-size: 13px; color: var(--tx-3); }
+
+.bk-pos {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--tx-3);
+}
+.bk-pos b {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-bar {
+  height: 4px;
+  margin-top: 10px;
+  background: var(--rule);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bk-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   5. 目录页（/category/ 索引）—— 第二阶段，这里先给可用形态
+   ============================================================================ */
+
+.bk-list {
+  max-width: var(--bk-wrap);
+  margin: 0 auto;
+  padding: 30px var(--pad) clamp(46px, 5vw, 72px);
+}
+
+.bk-list-h { margin: 0 0 6px; font-size: 26px; font-weight: 700; line-height: 1.4; }
+.bk-list-sub { margin: 0 0 26px; font-size: 13.5px; color: var(--tx-3); }
+
+.bk-list-grp { margin-bottom: 30px; }
+.bk-list-grp > h2 {
+  margin: 0 0 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.bk-list-grp > h2 .n { font-weight: 400; color: var(--tx-3); margin-left: 8px; font-size: 13px; }
+
+.bk-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--rule-2);
+  text-decoration: none;
+}
+.bk-row:hover { background: var(--accent-dim); }
+.bk-row-n { font-family: var(--serif); font-size: 13px; color: var(--tx-4); font-variant-numeric: tabular-nums; }
+.bk-row-t {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--accent-ink);
+  /* 标题即链接：静止态主色 + 细虚线底边，hover 变实线。不靠 hover 才看得出能点。 */
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 4px;
+}
+.bk-row:hover .bk-row-t { text-decoration-style: solid; text-decoration-color: var(--accent-ink); }
+.bk-row-d { font-size: 12.5px; color: var(--tx-4); font-variant-numeric: tabular-nums; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   6. 响应式
+   ============================================================================ */
+
+@media (max-width: 1100px) {
+  .bk-art { grid-template-columns: 220px minmax(0, 1fr); }
+  .bk-art-toc { display: none; }
+  .bk-catalog { grid-template-columns: minmax(0, 1fr); }
+  .bk-about { order: -1; }
+}
+
+@media (max-width: 900px) {
+  .bk-hero-in { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-top: 26px; }
+  .bk-step-grid { grid-template-columns: minmax(0, 1fr); }
+  /* 手机上三条优势要在同一屏里尽量都露头：压缩行高与间距，不缩字号 */
+  .bk-cred-i { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 13px 0 12px; }
+  .bk-cred-n { font-size: 22px; padding-top: 1px; }
+  .bk-cred-t { font-size: 17.5px; }
+  .bk-cred-d { margin-top: 4px; font-size: 14px; line-height: 1.72; }
+  .bk-cred-a { margin-top: 5px; }
+  .bk-lede { margin-top: 8px; }
+  .bk-acts { margin-top: 16px; }
+/* 手机上章节速览让位：下面紧接着就是「怎么读」三台阶，重复一遍会把三条优势挤出首屏 */
+  .bk-toc-mini { display: none; }
+  .bk-art { grid-template-columns: minmax(0, 1fr); }
+  .bk-art-side { display: none; }
+  .bk-np { grid-template-columns: minmax(0, 1fr); }
+  .bk-np-i.next { text-align: left; }
+  .bk-title { font-size: 40px; }
+  .bk-art-t1 { font-size: 25px; }
+  .bk-content h2 { font-size: 20px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   7. 索引 / 列表 / 搜索 / 归档（2026-11-26 落地时补齐）
+   ----------------------------------------------------------------------------
+   ★ 一个主题要能上线，**配角页面必须一起做**。2026-11-27 吃过一次亏：
+     只照顾"首页 + 文章页"，结果标签/分类/归档/搜索四页裸奔。
+     这里的每一条都对应 views.js 里一个实际产出的类名。
+   ============================================================================ */
+
+.bk-list-h-wrap { margin: 0 0 24px; }
+.bk-idx-hint {
+  margin: -14px 0 22px;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--tx-3);
+}
+.bk-back { margin: -8px 0 22px; font-size: 13.5px; }
+.bk-back a {
+  color: var(--tx-2);
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent-line);
+}
+.bk-back a:hover { color: var(--accent-ink); border-bottom-color: var(--accent); }
+
+/* ── 索引卡（一卡 = 名字 + 篇数） ──
+   ★ 索引页的职责是"让你挑一个进去"，所以每项只是一个入口 + 数量。
+     在索引页里直接列文章 = 把索引做成文章墙（2026-11-27 被否过）。 */
+.bk-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 12px;
+}
+.bk-chip {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  background: var(--pg-2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.bk-chip:hover { border-color: var(--accent-line); background: var(--accent-dim); }
+.bk-chip-n {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--tx);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 4px;
+}
+.bk-chip:hover .bk-chip-n { color: var(--accent-ink); text-decoration-style: solid; }
+.bk-chip-c {
+  flex: none;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+}
+/* 热度五档：只调字号与色阶，不调底色（否则一屏 200 个彩色块） */
+.bk-chip.tw1 .bk-chip-n { font-size: 13.5px; color: var(--tx-2); }
+.bk-chip.tw2 .bk-chip-n { font-size: 14px; }
+.bk-chip.tw4 .bk-chip-n { font-size: 15px; }
+.bk-chip.tw5 .bk-chip-n { font-size: 15.5px; font-weight: 700; }
+
+/* ── 列表行（一篇文章一行） ── */
+.bk-rows { border-top: 1px solid var(--rule); }
+.bk-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--rule-2);
+  text-decoration: none;
+}
+.bk-row:hover { background: var(--accent-dim); }
+.bk-row-n {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+}
+.bk-row-main { min-width: 0; }
+.bk-row-t {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--accent-ink);
+  /* 标题即链接：静止态主色 + 细虚线底边，hover 变实线 */
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 4px;
+}
+.bk-row:hover .bk-row-t { text-decoration-style: solid; text-decoration-color: var(--accent-ink); }
+.bk-row-c {
+  display: inline-block;
+  margin-left: 9px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--tx-3);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0 8px;
+  vertical-align: 1px;
+}
+.bk-row-d {
+  flex: none;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--tx-4);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 归档：年份小标题 + 月份行 */
+.bk-arc-y { margin-bottom: 26px; }
+.bk-arc-y:last-child { margin-bottom: 0; }
+.bk-arc-yh {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.bk-arc-yh .n { font-weight: 400; font-size: 12.5px; color: var(--tx-3); }
+.bk-row-arc .bk-row-n { font-size: 12px; }
+.bk-langlist { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13.5px; }
+.bk-langlist a { color: var(--accent-ink); }
+
+/* ── 分页 ── */
+.bk-pg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 28px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.bk-pg-i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-size: 13.5px;
+  line-height: 1;
+  color: var(--tx-2);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.bk-pg-i:hover { border-color: var(--accent-line); color: var(--accent-ink); background: var(--accent-dim); }
+.bk-pg-i.on {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ── 搜索 ── */
+.bk-search {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  max-width: 560px;
+  margin: 0 0 26px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--pg-2);
+  overflow: hidden;
+}
+.bk-search:focus-within { border-color: var(--accent-line); }
+.bk-search-ic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--tx-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bk-search-ic:hover { color: var(--accent-ink); }
+.bk-search-ic svg { width: 17px; height: 17px; }
+.bk-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  /* ★ 16px 是下限：小于它 iOS 一聚焦就放大整页（2026-11-27 踩过） */
+  font-size: 16px;
+  color: var(--tx);
+  outline: none;
+}
+.bk-search input::placeholder { color: var(--tx-4); }
+
+/* ── 空状态 / 404 ── */
+.bk-empty {
+  padding: 48px 0;
+  text-align: center;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--tx-3);
+}
+.bk-empty a { color: var(--accent-ink); }
+.bk-404 { padding: 40px 0 60px; }
+.bk-404-n {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 64px;
+  line-height: 1.1;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.bk-404-t { margin: 12px 0 22px; font-size: 16px; color: var(--tx-2); }
+
+/* ── 友情链接 ── */
+.bk-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.bk-link {
+  display: block;
+  padding: 14px 16px;
+  background: var(--pg-2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  text-decoration: none;
+}
+.bk-link:hover { border-color: var(--accent-line); }
+.bk-link-n {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 3px;
+}
+.bk-link-d { display: block; margin-top: 4px; font-size: 13px; line-height: 1.7; color: var(--tx-3); }
+
+/* ── 收藏栏（登录后可收藏 / 笔记） ── */
+.bk-reader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  max-width: 686px;
+  margin: 30px 0 0;
+  padding: 14px 16px;
+  background: var(--pg-3);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-size: 13.5px;
+}
+.bk-fav {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--pg-2);
+  color: var(--accent-ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+.bk-fav:hover { border-color: var(--accent-line); }
+.bk-fav.on { background: var(--accent-dim); border-color: var(--accent-line); }
+.bk-fav-tip { color: var(--ok); }
+.bk-reader-hint { color: var(--tx-3); }
+.bk-reader-link { color: var(--tx-2); text-decoration: underline; text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
+
+/* ── 评论区外壳（内部结构由 lib/comments 产出，这里只补间距与配色） ── */
+.bk-cm { max-width: 686px; margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--rule); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   8. 阅读辅助四件套（暗黑 / 字号 / 阅读模式 / 换色）
+   ----------------------------------------------------------------------------
+   ★★ 2026-11-26 老吕：「阅读模式这些还是要保留。」
+   结构与按钮由 lib/layout.js 的 readingTools() 统一产出（teadoc 用的是同一份），
+   这里只补 teabook 需要的样式 —— 因为 teabook 没有 teadoc 那套
+   --card / --border-strong / --shadow-md 变量，全靠 token。
+   ============================================================================ */
+
+.ux-toolbar {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.ux-tool {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--tx-3);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .1);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.ux-tool:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .14);
+}
+.ux-tool svg { display: block; width: 20px; height: 20px; }
+
+/* 暗黑按钮：浅色显示太阳、暗色显示月亮 */
+.ux-dark .moon { display: none; }
+html.dark .ux-dark .sun { display: none; }
+html.dark .ux-dark .moon { display: block; }
+
+/* 字号三档：点一次换一档，小圆点表示当前档位（默认停第 0 档 = 原值） */
+.ux-font::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: .35;
+}
+.ux-font[data-lv="1"]::after { opacity: .65; width: 4px; height: 4px; }
+.ux-font[data-lv="2"]::after { opacity: 1; width: 5px; height: 5px; }
+
+/* 阅读模式：按下实心 */
+.ux-read[aria-pressed="true"] {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: #fff;
+}
+
+/* 换色：四分之一圆点，点开是九套面板 */
+.ux-pal-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: conic-gradient(from 90deg, #8A642A 0 50%, #337A4E 50% 100%);
+}
+.ux-pal-panel {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 0;
+  width: 208px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .16);
+}
+/* ★★ `[hidden]` 必须兜住：上一轮学茶网评论框的 × 关不掉，就是这个原因 */
+.ux-pal-panel[hidden] { display: none !important; }
+.ux-pal-cap { display: block; margin-bottom: 9px; font-size: 12.5px; font-weight: 700; color: var(--tx-3); }
+.ux-pal-dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; justify-items: center; }
+.ux-pal-panel .pl-dot {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--c, #999);
+  cursor: pointer;
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.ux-pal-panel .pl-dot:hover { transform: scale(1.08); border-color: var(--ink-4); }
+.ux-pal-panel .pl-dot.on { border-color: var(--tx); box-shadow: 0 0 0 3px var(--accent-dim); }
+
+/* ── 阅读模式：更窄、更静，不是更宽 ──
+   ★ 640px ≈ 40 个汉字，落在 30–40 甜区上沿；行高 2.0。
+     （teadoc 那边从 776px/49 字改过来的教训：阅读模式做宽了反而更难读。） */
+body.reading-mode .bk-art {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 720px;
+  padding-top: 34px;
+}
+body.reading-mode .bk-art-side,
+body.reading-mode .bk-art-toc { display: none; }
+body.reading-mode .bk-content {
+  max-width: 640px;
+  margin: 0 auto;
+  font-size: 16.5px;
+  line-height: 2;
+}
+body.reading-mode .bk-art-h { margin-bottom: 30px; }
+body.reading-mode .bk-crumb,
+body.reading-mode .bk-reader,
+body.reading-mode .bk-np { max-width: 640px; margin-left: auto; margin-right: auto; }
+body.reading-mode .ux-toolbar { opacity: .82; }
+body.reading-mode .ux-toolbar:hover { opacity: 1; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   9. 暗色模式
+   ----------------------------------------------------------------------------
+   ★ 只覆盖**色 token**，不碰版式 —— 版式在亮色下已经定好，暗色只是换色。
+   ★ 深色底文字一律纯白（半透明白在深底上对比度不够）。
+   ============================================================================ */
+html.dark {
+  --bg:    #14171a;
+  --panel: #191d21;
+  --box:   #1e2328;
+  --card:  #1e2328;
+  --ink:   #f2f4f6;
+  --ink-2: #c9d1d9;
+  --ink-3: #9aa4b0;
+  --ink-4: #6e7885;
+  --line:  #2b3239;
+  --line-2: #232a30;
+  --line-3: #1e2429;
+  --box-line: #2b3239;
+
+  /* 深底上不能再用浅红/浅绿底：那是两块惨白的方块。
+     改用极低透明度的同色叠加，前景色本身也提亮一档。 */
+  --ok:     #58c98d;
+  --danger: #f0736a;
+  --ok-dim: rgba(88, 201, 141, .14);
+  --danger-dim: rgba(240, 115, 106, .14);
+  --danger-line: rgba(240, 115, 106, .34);
+
+  /* 品牌色在深底上要提亮，否则链接看不清（--brand 只做装饰，--brand-ink 承载文字） */
+  --brand-dim: rgba(255, 255, 255, .06);
+  --brand-dim2: rgba(255, 255, 255, .1);
+  --brand-soft: rgba(255, 255, 255, .04);
+  --brand-line: rgba(255, 255, 255, .18);
+
+  color-scheme: dark;
+}
+html.dark body { background: var(--bg); color: var(--tx); }
+html.dark .bk-art-toc .bk-panel,
+html.dark .bk-about,
+html.dark .bk-reader { background: var(--box); }
+html.dark .bk-step,
+html.dark .bk-chip,
+html.dark .bk-link,
+html.dark .bk-np-i,
+html.dark .bk-search { background: var(--panel); }
+html.dark .bk-ux-tool, html.dark .ux-tool { background: var(--panel); box-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
+html.dark .ux-pal-panel { background: var(--panel); box-shadow: 0 8px 30px rgba(0, 0, 0, .6); }
+html.dark .bk-pg-i.on { background: var(--accent-deep); }
+html.dark .btn-ghost, html.dark .btn.ghost { background: var(--panel); color: var(--accent-ink); border-color: var(--line); }
+
+/* ── 窄屏：四件套缩一档，避免挡住正文 ── */
+@media (max-width: 900px) {
+  .ux-toolbar { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); gap: 7px; }
+  .ux-tool { width: 40px; height: 40px; }
+  .ux-tool svg { width: 18px; height: 18px; }
+  .ux-pal-panel { width: 190px; right: calc(100% + 8px); }
+  .bk-chips { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .bk-row { grid-template-columns: 28px minmax(0, 1fr); }
+  .bk-row-d { display: none; }
+  .bk-row-c { margin-left: 7px; }
+  body.reading-mode .bk-content { font-size: 15.8px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   10. 页头里的本站子导航（.sh-site-nav）
+   ----------------------------------------------------------------------------
+   ★★ 这是漏掉的：teabook 一开始只写了自己的 .bk-* 类，没管 shell 的 .sh-*。
+      结果手机上（≤900）**站内导航还在显示**，和三横菜单里的同一批条目重复
+      —— 页头一行挤着 品牌 + 4 个导航 + 语言 + 三横，字被压成两行。
+      审计抓到了（`桌面横排导航在手机上收起` FAIL），不是猜的。
+   ★ 口径与 teadoc 一致：≤900 收起，收进三横菜单（内容不丢，只换入口）。
+   ★ 字号 14px / 400，当前项 700 + 浅底 —— 层次靠对比，不靠整体加重。
+   ============================================================================ */
+
+.sh-site-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 2px;
+  margin-left: 10px;
+  min-width: 0;
+}
+.sh-site-nav-i {
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  /* 页头是深色底：链接必须纯白，半透明白对比度不够 */
+  color: rgba(255, 255, 255, .88);
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* ★ 静止态就要看得出能点：页头深底上用"常驻细下划线"。
+   只在 hover 才出现下划线是明确禁止的（2026-11-16 老吕定）。 */
+.sh-site-nav-i {
+  border-bottom: 1px solid rgba(255, 255, 255, .3);
+}
+.sh-site-nav-i:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+  border-bottom-color: #fff;
+}
+.sh-site-nav-i.on {
+  color: #fff;
+  font-weight: 700;
+  background: rgba(255, 255, 255, .18);
+  border-bottom-color: #fff;
+}
+
+@media (max-width: 900px) {
+  /* 收进三横菜单。内容还在（wap-nav-list 里有同一批链接），只是换入口。 */
+  .sh-site-nav { display: none; }
+  .sh-hd-in { gap: 6px; padding: 0 10px; justify-content: space-between; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   11. 评论区
+   ----------------------------------------------------------------------------
+   ★★ 2026-11-26：teabook 一开始**一条评论样式都没有**（实测 0 条规则）→
+      输入框、按钮、列表全是浏览器默认样式，「发表评论」是个系统灰按钮，
+      三栏表单挤成一行。DOM 是 lib/comments.js 产出的 cm-* 一套类名，
+      结构不能改（登录态/投票/分页/防重复提交都在里面），
+      所以必须给这套类名写样式。
+
+   来源：themes/teadoc/theme.css 的评论区（54 条规则），
+   **变量全部换成 teabook 的 token**（teadoc 的 --fg/--card/--border 这里没有）：
+     --fg→--tx  --text-soft→--tx-3  --card→--panel  --border→--line
+     --accent-soft→--accent-dim  --accent-strong→--accent-ink
+     圆角/阴影 → 字面值（teadoc 的 --radius-m/--shadow-* 这里也没有）
+   ★ 顺手修了 3 处硬编码色（成功/失败提示的 #fdf0ef 等）：
+     深色模式下那是一块惨白方块，改成 --ok-dim / --danger-dim 走 token。
+   ★ 这些规则是**全局 .cm-*** —— teabook 里没有别的地方用 cm- 前缀，
+     表单里的 input/button 样式都写在 .cm-form 下，不会外溢到搜索框、配色面板。
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── ④ 评论区 ─────────────────────────────────────────────────────────────
+   ★★ 老吕「评论区域都是乱的」的根因：
+      评论的 DOM 用的是 `cm-*` 一套类名，而**这套样式只写在 laolv 主题里**
+      （73 条规则）。我重写 teadoc 时一条都没带过来 →
+      输入框、按钮、列表全是浏览器默认样式：没有边框、没有间距、
+      「发表评论」是个系统灰按钮，表单三栏挤成一行。
+      这里按老站 teadoc 的结构（doc-comments / doc-comment-*）重写，
+      同时**兼容 cm-* 类名**（后台与评论组件生成的是 cm-*）。
+   ────────────────────────────────────────────────────────────────────────── */
+.comments-area,
+.doc-comments {
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.comments + .comments { margin-top: 30px; }
+
+.cm-title,
+.comments-area > h3,
+.doc-comments > h3 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--tx);
+}
+.cm-count { font-size: 13px; font-weight: 400; color: var(--tx-3); }
+
+/* 表单：三个字段并排（窄屏一列），textarea 通栏，按钮右对齐 */
+.cm-form,
+.doc-comment-form { margin-top: 16px; }
+/* ★★ 2026-11-26 修：原来 `.cm-row` 也写死成三栏 grid，而**实际 DOM 只有两个字段**
+ *   （游客表单：昵称 + 邮箱；段评表单：段落 select + 引用）。
+ *   后果：两个字段各占 1fr，右边空出整整一栏 —— 老吕看到的"挤一起"就是这个。
+ *   改成 flex + `flex: 1 1 200px`：字段数变了自动平分，2 个各一半、3 个各 1/3，
+ *   窄屏 200px 触底自动换行。这条写法来自 laolv（被验收过的）。
+ *   `.doc-comment-fields` 保持三栏 grid —— 那是另一套 DOM（确实 3 个字段）。 */
+.cm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.cm-row > .cm-input,
+.cm-row > select {
+  flex: 1 1 200px;
+  min-width: 0;
+  /* ★ 必须覆盖 `.cm-input` 的 width:100%：在 flex 里 100% + flex-basis 会打架 */
+  width: auto;
+  margin-bottom: 0;
+}
+.doc-comment-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.cm-input,
+.cm-form input:not([type=hidden]):not([type=checkbox]):not([type=radio]),
+.cm-form textarea,
+.doc-comment-fields input,
+.doc-comment-form textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pg-2);
+  color: var(--tx);
+  font-family: inherit;
+  /* 16px 起：低于这个值 iOS 聚焦会放大整页 */
+  font-size: 16px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.cm-input:focus,
+.cm-form input:focus,
+.cm-form textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.cm-form textarea,
+.doc-comment-form textarea {
+  resize: vertical;
+  min-height: 104px;
+  margin-bottom: 0;
+}
+.cm-nick, .cm-mail { max-width: none; }
+
+.cm-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.cm-btn,
+.doc-comment-btn {
+  height: 40px;
+  padding: 0 26px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.cm-btn:hover,
+.doc-comment-btn:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+.cm-btn:disabled { opacity: .6; cursor: default; }
+.cm-hint { font-size: 12.5px; color: var(--tx-3); }
+
+/* 评论列表 */
+.cm-item { display: flex; gap: 12px; }
+.cm-item.cm-top { margin-top: 22px; }
+.cm-item.cm-top:first-of-type { margin-top: 4px; }
+.cm-av {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+.cm-main { min-width: 0; flex: 1 1 auto; }
+.cm-who {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--tx-3);
+}
+.cm-who b { font-size: 14px; font-weight: 700; color: var(--tx); }
+.cm-text {
+  font-size: 15.5px;
+  line-height: 1.78;
+  color: var(--tx-2);
+  overflow-wrap: break-word;
+}
+.cm-quote {
+  margin: 0 0 6px;
+  padding: 6px 11px;
+  border-left: 3px solid var(--line);
+  border-radius: 0 8px 8px 0;
+  background: var(--pg-2);
+  font-size: 13.5px;
+  color: var(--tx-3);
+}
+.cm-acts { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.cm-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--tx-3);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.cm-act:hover { background: var(--accent-dim); color: var(--accent); }
+.cm-act.on { color: var(--accent); font-weight: 700; }
+.cm-empty { padding: 22px 0; font-size: 14.5px; color: var(--tx-3); }
+.cm-flash {
+  margin: 0 0 16px;
+  padding: 10px 13px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cm-flash.ok { background: var(--accent-dim); border-color: var(--accent-line); color: var(--accent-ink); }
+.cm-flash.err { background: var(--danger-dim); border-color: var(--danger-line); color: var(--danger); }
+.cm-login {
+  margin: 18px 0 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--pg-2);
+  font-size: 14.5px;
+  color: var(--tx-2);
+}
+.cm-login a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.cm-replying {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 9px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--accent-dim);
+  font-size: 13.5px;
+  color: var(--tx-2);
+}
+/* 段评 */
+.cm-seg-h { margin: 14px 0 2px; font-size: 13.5px; font-weight: 700; color: var(--tx-3); }
+.cm-anchor {
+  margin: 0 0 5px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--tx-3);
+}
+.cm-pager { margin-top: 18px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   11b. 评论区补漏（2026-11-26）
+   ----------------------------------------------------------------------------
+   ★★ 老吕「评论这个挤一起了，没有用规范审计？」——审计确实没覆盖到这里，
+      而我自己上一轮只验了「有边框、有圆角、按钮有颜色」就宣布 10/10 通过。
+
+   真正的问题是两个：
+
+   ① **`.cm-hp` 蜜罐框完全没样式**（laolv / teadoc 都有、teabook 漏了）
+      它是防垃圾评论的诱饵字段，靠"人看不见、机器人会填"来拦。
+      没有 CSS 时它是一个 **685×46 的空白输入框**，就摆在评论表单最上面 ——
+      用户看到的就是一个莫名奇妙的空框。teadoc 的注释里早写过这个坑，我还是漏了。
+
+   ② **`.cm-row` 写死三栏 grid，而实际 DOM 只有两个字段** → 右边空一栏（已在上方修）。
+
+   漏掉的原因很具体：上一轮我用 `sed -n '1738,1960p'` 按**行号段**提取 teadoc 的评论样式，
+   而 `.cm-hp` 在 **1577 行**，范围之外。按行号取而不是按选择器取，是这个错误的根源。
+
+   本段从 `laolv` 提取（它 62 条 .cm- 选择器，最全），变量映射到 teabook token：
+     --ink→--tx  --ink2→--tx-2  --ink3→--tx-3  --ink4→--tx-4
+     --brand→--accent  --brand-ink→--accent-ink  --brand-dim→--accent-dim
+     --brand-line/--brand-soft→--accent-line  --line2→--line-2  --card→--panel
+     --r-sm→4px  --r→6px  --r-lg→8px
+   ★ 硬编码色另外换成 token（`.cm-br` 的 #f3f4f5、`.cm-os` 的 #8b939f 等）——
+     它们在暗黑模式下是刺眼的浅灰块。
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── ① 蜜罐字段：必须真的看不见 ──
+   ★ 四条都要 `!important`：它必须压过 `.cm-form input:not([type=hidden])` 那条
+     `width:100%; display:block`（特异性 0,2,1 高于 `.cm-hp` 的 0,1,0）。
+     实测漏掉 width 的 `!important` 时，它虽然移出了屏幕，但宽度还是 1440px ——
+     靠 `opacity:0` 才没露出来，属于"碰巧看不见"，不是"设计成看不见"。
+   ★ `pointer-events:none` 让真实用户点不到它（同时 `tabindex=-1` 让它不能被 tab 聚焦）。 */
+.cm-hp {
+  position: absolute !important;
+  left: -9999px !important;
+  top: auto;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── ② 投票表单不参与布局 ──
+   `.cm-vote` 是个 <form>（为了无 JS 也能提交），默认是 block，会独占一行 →
+   把「有用 / 回复 / 举报」三个按钮挤成上下两行。`display:contents` 让它"消失"，
+   里面的按钮直接参与 `.cm-acts` 的 flex 排布。 */
+.cm-vote { display: contents; }
+
+/* ── ③ 作者信息行（昵称 / 时间 / 徽章）── */
+.cm-who time { font-variant-numeric: tabular-nums; }
+
+/* MOD 徽章：黑底白字直角小胶囊。
+   ★ 刻意用纯黑不用品牌色 —— 品牌色在这个页面已经是「可点」的语义，徽章不该抢。 */
+.cm-mod {
+  display: inline-flex; align-items: center;
+  height: 17px; padding: 0 5px;
+  border-radius: 4px; background: #111; color: #fff;
+  font-size: 12px; font-weight: 700; letter-spacing: .04em;
+  line-height: 1; vertical-align: 1px;
+}
+/* 浏览器徽章：浅灰胶囊；系统徽章：纯文字。两者都不可点，只靠底色区分层级 */
+.cm-br {
+  display: inline-flex; align-items: center;
+  height: 19px; padding: 0 7px;
+  border-radius: 999px; background: var(--pg-3);
+  font-size: 12px; color: var(--tx-3);
+}
+.cm-os { font-size: 12px; color: var(--tx-4); }
+
+/* 楼层号：#1 #2 …… 品牌浅底 */
+.cm-floors {
+  display: inline-flex; align-items: center;
+  height: 19px; padding: 0 7px;
+  border-radius: 999px; background: var(--accent-dim);
+  font-size: 12px; color: var(--accent-ink);
+}
+/* 「回复 @某某」 */
+.cm-to { display: inline-flex; align-items: baseline; gap: 3px; }
+.cm-to em { font-style: normal; color: var(--tx-2); }
+/* 正文里的 @提及 */
+.cm-mention { color: var(--accent-ink); font-weight: 700; }
+
+/* ── ④ 动作条（有用 / 回复 / 举报）── */
+.cm-act i { font-style: normal; font-variant-numeric: tabular-nums; }
+
+/* ── ⑤ 表单细节 ── */
+textarea.cm-input { resize: vertical; min-height: 96px; }
+
+/* 「正在回复 @某某」的浮条右上角关闭按钮 */
+.cm-cancel {
+  margin-left: auto; width: 24px; height: 24px;
+  border: 0; border-radius: 50%; background: var(--panel);
+  color: var(--accent-ink); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.cm-cancel:hover { background: var(--box); }
+
+/* 段评的段落选择器（原来没有任何样式 → 浏览器默认灰框，和旁边输入框不搭） */
+.cm-row select {
+  height: 46px; padding: 0 10px; min-width: 130px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--pg-2); font: inherit; font-size: 16px; color: var(--tx);
+}
+
+/* ── ⑥ 评论分页 ── */
+.cm-pager a,
+.cm-pager span {
+  min-width: 32px; height: 32px; font-size: 13.5px;
+}
+
+/* ── ⑦ 段评（按段落写评论）── */
+.cm-seg { margin-bottom: 6px; }
+.cm-seg-write { margin-top: 18px; }
+.cm-seg-write > summary {
+  display: flex; align-items: center; min-height: 40px;
+  padding: 8px 12px; cursor: pointer; list-style: none;
+  background: var(--box); border: 1px solid var(--box-line);
+  border-radius: 8px; font-size: 14px; color: var(--tx-2);
+}
+.cm-seg-write > summary::-webkit-details-marker { display: none; }
+.cm-seg-write > summary:hover { border-color: var(--accent-line); color: var(--accent-ink); }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   用户中心（/user 及其 9 个子页，2026-11-28）
+   ----------------------------------------------------------------------------
+   老吕：「主题都应该有自己风格的用户中心。」
+
+   ★★★ 为什么必须写：`.uc-*` 原来**只写在 laolv/theme.css**，teabook 不加载那个文件
+     → 用户中心整页裸奔（.uc-wrap 变 block、头像 9×18、导航是默认蓝）。
+     ★ 这是**正式站在跑的版式**（xuecha.org），也就是说线上用户中心一直是裸的。
+
+   ★★ 茶书的语言（照 `docs/频道-学茶网主题v2-茶书.md`）：
+     · **标题用 serif、400 字重** —— 书没有"粗体标题"，靠字号与字距立层级。
+       全站最独特的一点，用户中心的 h1 必须跟上，否则一眼就不像茶书。
+     · **书眉式小标签**：12.5px / 700 / `letter-spacing: .08em`（`.bk-panel-h` 同款）。
+     · 卡片 `--pg-3` 底 + `--rule` 1px 边框 + **6px 圆角**（`.bk-panel` 完全一致）。
+     · 容器 **1372**（`--bk-wrap`），比留墨宽、比简白窄。
+     · 强调色只用 `--accent`（= 品牌色），不做第二强调色。
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.uc-wrap {
+  max-width: var(--bk-wrap);
+  margin: 0 auto;
+  padding: 32px var(--pad) 56px;
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: var(--gutter);
+  align-items: start;
+}
+
+/* ── 左栏 ─────────────────────────────────────────────────────────── */
+.uc-side {
+  position: sticky;
+  top: calc(var(--hd-all, 95px) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.uc-card-who {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 15px;
+  background: var(--pg-3);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  min-width: 0;
+}
+.uc-av {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.uc-av-t {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(var(--h, 200), 28%, 93%);
+  color: hsl(var(--h, 200), 34%, 32%);
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1;
+  user-select: none;
+}
+.uc-who-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.uc-who-t b {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: .02em;
+  color: var(--tx);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 角色：书眉式标签，不用彩色胶囊 */
+.uc-role {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--accent-dim);
+  color: var(--accent-ink);
+  font-size: 12px;
+  line-height: 1.75;
+  letter-spacing: .04em;
+}
+
+.uc-nav {
+  display: flex;
+  flex-direction: column;
+  background: var(--pg-3);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+  min-width: 0;
+}
+.uc-nav-i {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-left: 3px solid transparent;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--tx-2);
+  text-decoration: none;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.uc-nav-i + .uc-nav-i { border-top: 1px solid var(--rule-2); }
+.uc-nav-i:hover { color: var(--accent-ink); background: var(--accent-dim); }
+/* 当前项：左侧品牌色书脊条 + 浅底 + 主色（书签的样子） */
+.uc-nav-i.on {
+  color: var(--accent-ink);
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+  font-weight: 700;
+}
+.uc-nb {
+  margin-left: auto;
+  font-style: normal;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.uc-side-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+.uc-back {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--tx-3);
+  text-decoration: none;
+  transition: color .15s;
+}
+.uc-back:hover { color: var(--accent-ink); }
+/* 退出：静止态就带下划线（可点必须在静止态看得出来） */
+.uc-side-foot a:last-child {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--rule);
+}
+
+/* ── 右栏 ─────────────────────────────────────────────────────────── */
+.uc-main { min-width: 0; max-width: 820px; }
+/* ★ h1 用 serif + 400：茶书的标题从不加粗，靠字号和字距立层级 */
+.uc-h1 {
+  margin: 0 0 18px;
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: .04em;
+  color: var(--tx);
+}
+/* h2 用书眉式小标签（12.5 / 700 / .08em），不是"二级大标题" */
+.uc-h2 {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .08em;
+  color: var(--tx-3);
+}
+.uc-hero { margin-bottom: 4px; }
+.uc-mail { margin: 0 0 3px; font-size: 14px; line-height: 1.6; color: var(--tx-2); }
+.uc-meta { margin: 0; font-size: 13px; line-height: 1.6; color: var(--tx-3); }
+
+.uc-flash {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.65;
+  border: 1px solid var(--rule);
+  background: var(--pg-3);
+  color: var(--tx-2);
+}
+.uc-flash.ok  { background: var(--ok-dim); border-color: #cbe4d5; color: #1a7f4b; }
+.uc-flash.err { background: var(--danger-dim); border-color: var(--danger-line); color: #b42329; }
+
+.uc-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.uc-stat {
+  display: block;
+  padding: 14px 16px;
+  background: var(--pg-3);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  text-decoration: none;
+  min-width: 0;
+  transition: border-color .15s, background .15s;
+}
+a.uc-stat:hover { background: #fff; border-color: var(--accent-line); }
+/* 数字用 serif —— 茶书的数字也是"书里的数字" */
+.uc-stat b {
+  display: block;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: .02em;
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
+}
+.uc-stat span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  letter-spacing: .04em;
+  color: var(--tx-3);
+}
+
+.uc-blk {
+  margin-bottom: 20px;
+  padding: 18px;
+  background: var(--pg-3);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+.uc-hint {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.8;
+  color: var(--tx-3);
+}
+
+/* ── 表单 ─────────────────────────────────────────────────────────── */
+.uc-form { display: flex; flex-direction: column; max-width: 440px; }
+.uc-form label {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--tx-2);
+}
+.uc-form label + input,
+.uc-form label + textarea { margin-bottom: 14px; }
+.uc-form input,
+.uc-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tx);
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.uc-form input:focus,
+.uc-form textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.uc-form textarea { resize: vertical; min-height: 92px; }
+.uc-act { margin-top: 6px; }
+
+.uc-btn {
+  align-self: flex-start;
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  line-height: 1;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.uc-btn:hover { opacity: .88; }
+.uc-btn.ghost {
+  height: 32px;
+  padding: 0 12px;
+  background: #fff;
+  border-color: var(--rule);
+  color: var(--accent-ink);
+  font-weight: 400;
+}
+.uc-btn.ghost:hover { background: var(--accent-dim); border-color: var(--accent-line); opacity: 1; }
+
+/* ── 列表 ─────────────────────────────────────────────────────────── */
+.uc-list { list-style: none; margin: 0; padding: 0; }
+.uc-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--rule-2);
+}
+.uc-item:last-child { border-bottom: 0; }
+.uc-item-t {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: .01em;
+  color: var(--tx);
+  text-decoration: none;
+}
+.uc-item-t:hover { color: var(--accent-ink); }
+.uc-item-x {
+  margin: 0 0 5px;
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: var(--tx-3);
+  overflow-wrap: break-word;
+}
+.uc-item-x.quote {
+  padding-left: 11px;
+  border-left: 2px solid var(--accent-line);
+  color: var(--tx-2);
+}
+.uc-item-m {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--tx-3);
+}
+.uc-item-m.top { margin-bottom: 5px; }
+.uc-item-m.top b { font-size: 13.5px; font-weight: 700; color: var(--tx-2); }
+.uc-item.unread {
+  margin: 0 -12px;
+  padding: 14px 12px;
+  background: var(--accent-dim);
+}
+.uc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+.uc-inline { display: inline; margin: 0; }
+.uc-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--accent-line);
+}
+.uc-link:hover { text-decoration-color: currentColor; }
+.uc-link.danger { color: var(--tx-3); }
+.uc-link.danger:hover { color: #b42329; }
+.uc-dead { color: var(--tx-4); }
+.uc-empty {
+  padding: 30px 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--tx-3);
+}
+
+/* ── 笔记 ─────────────────────────────────────────────────────────── */
+.uc-group { margin-bottom: 26px; }
+.uc-group-h {
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--tx);
+}
+.uc-group-h a { color: var(--tx); text-decoration: none; }
+.uc-group-h a:hover { color: var(--accent-ink); }
+.uc-mark { margin: 0 0 14px; }
+/* 划线：颜色由 inline --mc 给
+   ★ 不用 color-mix()：老内核不支持会整条失效。用"填原色 + inset 白影压淡" */
+.uc-quote {
+  margin: 0 0 6px;
+  padding: 7px 11px;
+  background: var(--mc, #ffd66b);
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, .8);
+  border-left: 3px solid var(--mc, #ffd66b);
+  border-radius: 0 4px 4px 0;
+  font-size: 13.5px;
+  line-height: 1.78;
+  color: var(--tx-2);
+}
+.uc-para { font-size: 12.5px; line-height: 1.6; color: var(--tx-4); }
+.uc-ann {
+  margin: 6px 0 0 3px;
+  padding-left: 11px;
+  border-left: 1px solid var(--rule);
+}
+.uc-ann p { margin: 0 0 3px; font-size: 13.5px; line-height: 1.78; color: var(--tx-2); }
+
+/* 通知来源标签（2026-11-28）：合并博客与论坛两套通知后必须标明来源。
+   ★ 书眉式小标签（与 .bk-panel-h 同一口径：12px / 700 / 字距 .04em） */
+.uc-src {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .04em;
+  background: var(--accent-dim);
+  color: var(--accent-ink);
+}
+.uc-src-bbs { background: var(--pg-2); color: var(--tx-3); }
+
+/* ── 通知条与状态 ──────────────────────────────────────────────────── */
+.uc-notif-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.uc-notif-bar .uc-hint { margin: 0; }
+.uc-st {
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: .04em;
+}
+.uc-st.approved { background: var(--ok-dim); color: #1a7f4b; }
+.uc-st.pending  { background: var(--warm-dim, #fdf7ea); color: #8a5a00; }
+.uc-st.spam     { background: var(--pg-2); color: var(--tx-3); }
+.uc-st.seg      { background: var(--accent-dim); color: var(--accent-ink); }
+
+/* ── 窄屏（≤860，与茶书全局一致）────────────────────────────────────── */
+@media (max-width: 860px) {
+  .uc-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px var(--pad) 40px;
+    gap: 16px;
+  }
+  .uc-side { position: static; }
+  .uc-main { max-width: none; }
+  .uc-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    /* 无可见滚动条但还能滚（三写齐全） */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .uc-nav::-webkit-scrollbar { display: none; }
+  .uc-nav-i {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 10px 13px;
+    border-left: 0;
+    border-bottom: 3px solid transparent;
+  }
+  .uc-nav-i.on {
+    border-left: 0;
+    border-bottom-color: var(--accent);
+  }
+  .uc-h1 { font-size: 23px; }
+}

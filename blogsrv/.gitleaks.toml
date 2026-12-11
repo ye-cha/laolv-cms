@@ -1,0 +1,29 @@
+# gitleaks 配置（P0-10 / 开源前安全六项 第 1 条）
+#
+# ★ 为什么要 allowlist：gitleaks 的 `private-key` 规则命中的是
+#   `'-----BEGIN PRIVATE KEY-----\n'` 这种**用来拼 PEM 的模板字符串**，
+#   密钥本身来自环境变量。这不是泄露，是"从环境变量还原 PEM"的正常写法。
+#   ★ 但**不能因此关掉整条规则** —— 真泄露的私钥是"BEGIN 头 + 60 多字符 base64 正文"，
+#     所以下面只放行"单独的 BEGIN 标记"，带正文的 PEM 照样会红。
+#
+# 用法：gitleaks detect --no-git --source . --config .gitleaks.toml
+
+title = "laolv 开源前扫描"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "已逐条确认的误报 + 不该扫的二进制资源"
+# ① 上传目录与数据目录：里面是 webp/jpg 与 sqlite，二进制噪声会稳定误报
+paths = [
+  '''data/uploads/.*''',
+  '''data/.*\.db(-wal|-shm)?$''',
+  '''node_modules/.*''',
+  '''\.git/.*''',
+]
+# ② 支付通道里拼 PEM 的模板字符串（密钥来自 env，不在文件里）
+#    只放行"标记行"本身：如果同一行后面跟着真实 base64 正文，正则不会命中，仍会报红。
+regexes = [
+  '''-----BEGIN (RSA |EC |)PRIVATE KEY-----\\n''',
+]

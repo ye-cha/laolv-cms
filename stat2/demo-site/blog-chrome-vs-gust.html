@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么我不做"智能推荐" · 疾风博客</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="/"><i>疾</i>疾风浏览器</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/download">下载</a>
+    <a href="/pricing">定价</a>
+    <a href="/gustwriter">简记</a>
+    <a href="/docs">帮助</a>
+  </nav>
+  <div class="right"><a href="/download" class="btn p sm">免费下载</a></div>
+</header>
+
+<section class="sec">
+  <div class="wrap-n">
+    <p class="muted" style="margin-bottom:10px">2026 年 11 月 12 日　·　产品</p>
+    <h1 style="font-size:34px;line-height:1.35">为什么我不做"智能推荐"</h1>
+    <p class="lead" style="margin-bottom:34px">每次有人问我"新标签页能不能推点内容"，我都得重新解释一遍。</p>
+
+    <div class="article">
+      <p>上周又收到一封邮件，说新标签页太空了，"加个每日热点吧，别人家都有"。这大概是第 40 次收到类似建议。</p>
+
+      <p>我的答案一直是同一个：不做。</p>
+
+      <p>不是因为做不出来——恰恰相反，做出来太容易了。一个 API 请求，一张卡片，两行标题，半小时就能上线。真正的问题是，一旦做了，这件事就没有回头路。</p>
+
+      <h2>推荐系统一旦装上，就很难移除</h2>
+
+      <p>你今天加一个"每日热点"，明天就会有人问"能不能按我的兴趣推荐"，后天就会有运营同事问"能不能塞一条我们自己的活动"。</p>
+
+      <p>三个月后你会发现，这个位置带来的点击量已经变成 KPI 的一部分，谁也不敢砍。到那时候它已经不是功能了，是收入来源。</p>
+
+      <blockquote>一个"能不能再加一点"的建议背后，通常藏着一整套指标体系。你答应的不是一个功能，是让指标体系进来。</blockquote>
+
+      <h2>用户打开浏览器，不是为了看内容</h2>
+
+      <p>这一点经常被忽略。用户打开浏览器，是因为他要去某个地方——查一个文档、回一条消息、买一样东西。新标签页是他出发前的玄关，不是客厅。</p>
+
+      <p>在玄关摆一台电视，播着你没要求看的东西，这件事本身就不礼貌。</p>
+
+      <p>我们的做法是留白。空白页看起来"什么也没做"，但那正是它唯一该做的事：不挡路。</p>
+
+      <h2>那你们靠什么活</h2>
+
+      <p>浏览器免费，简记付费。简记是一个写作工具，用户愿意为"写好一篇文章"付钱，这是明确的、他自己知道自己在买什么的需求。</p>
+
+      <p>而"看推荐内容"这件事，用户从来不知道自己付了什么——他付的是注意力，收钱的是别人。</p>
+
+      <pre>// 我们的新标签页，全部代码
+export default function NewTab() {
+  return &lt;div className="blank" /&gt;;
+}</pre>
+
+      <p>就这么点代码。有时候少写代码比多写代码难，因为你得忍住。</p>
+
+      <h2>如果你还是想要内容</h2>
+
+      <p>有两条路，都不用我们改产品：</p>
+
+      <ul>
+        <li>把常去的几个站点放书签栏，点击直达，比推荐更准</li>
+        <li>启动页设成你自己的导航站，比如我们另一个产品 <a href="/docs">古书屋</a></li>
+      </ul>
+
+      <p>这两条路的好处是：决定权在你手上，随时能改。推荐系统给不了这个。</p>
+
+      <p class="muted" style="margin-top:36px">—— 老吕，2026 年 11 月，于勐海</p>
+    </div>
+
+    <div class="hr"></div>
+    <h3>相关文章</h3>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3 style="font-size:15px">我们为什么不用 Cookie 做统计</h3><p class="muted" style="margin:8px 0 0">无 Cookie 统计能做到什么、做不到什么，一次说清。</p></div>
+      <div class="card"><h3 style="font-size:15px">0.4 秒冷启动是怎么做到的</h3><p class="muted" style="margin:8px 0 0">把启动路径上的 30 个扩展调用一个个砍掉。</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><div class="cp">© 2026 疾风浏览器　｜　<a href="/">返回首页</a></div></div>
+</footer>
+
+<script async src="__STAT_URL__/s.js" data-site="__SITE_ID__"></script>
+</body>
+</html>

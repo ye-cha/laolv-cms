@@ -1,0 +1,158 @@
+{
+  "channels": [
+    {
+      "key": "blog",
+      "href": "https://laolv.org/",
+      "name": {
+        "zh": "博客",
+        "en": "Blog",
+        "tw": "部落格",
+        "ja": "ブログ",
+        "ko": "블로그",
+        "fr": "Blog",
+        "es": "Blog",
+        "ru": "Блог",
+        "ar": "المدونة"
+      },
+      "desc": {
+        "zh": "长文与茶笔记",
+        "en": "Articles",
+        "tw": "長文與茶筆記",
+        "ja": "長文とお茶のノート",
+        "ko": "장문과 차 노트",
+        "fr": "Articles et notes sur le thé",
+        "es": "Artículos y notas sobre el té",
+        "ru": "Статьи и заметки о чае",
+        "ar": "مقالات وملاحظات عن الشاي"
+      }
+    },
+    {
+      "key": "code",
+      "href": "https://mycode.laolv.org/",
+      "name": {
+        "zh": "源码",
+        "en": "Source",
+        "tw": "原始碼",
+        "ja": "ソースコード",
+        "ko": "소스코드",
+        "fr": "Code source",
+        "es": "Código fuente",
+        "ru": "Исходный код",
+        "ar": "الشيفرة المصدرية"
+      },
+      "desc": {
+        "zh": "程序下载与文档",
+        "en": "Downloads",
+        "tw": "程式下載與文件",
+        "ja": "プログラムのダウンロードと文書",
+        "ko": "프로그램 다운로드와 문서",
+        "fr": "Téléchargements et documentation",
+        "es": "Descargas y documentación",
+        "ru": "Загрузки и документация",
+        "ar": "تنزيلات ووثائق"
+      }
+    },
+    {
+      "key": "bbs",
+      "href": "https://bbs.laolv.org/",
+      "name": {
+        "zh": "论坛",
+        "en": "Forum",
+        "tw": "論壇",
+        "ja": "フォーラム",
+        "ko": "포럼",
+        "fr": "Forum",
+        "es": "Foro",
+        "ru": "Форум",
+        "ar": "المنتدى"
+      },
+      "desc": {
+        "zh": "程序讨论社区",
+        "en": "Community",
+        "tw": "交流與討論",
+        "ja": "交流と議論",
+        "ko": "교류와 토론",
+        "fr": "Échanges et discussions",
+        "es": "Intercambio y debates",
+        "ru": "Общение и обсуждения",
+        "ar": "تبادل ونقاش"
+      }
+    },
+    {
+      "key": "blogs",
+      "href": "https://blog.laolv.org/",
+      "name": {
+        "zh": "博客集",
+        "en": "Blogroll",
+        "tw": "部落格集",
+        "ja": "ブログ集",
+        "ko": "블로그 모음",
+        "fr": "Blogroll",
+        "es": "Blogroll",
+        "ru": "Блогролл",
+        "ar": "مجموعة المدونات"
+      },
+      "desc": {
+        "zh": "收录有意思的博客",
+        "en": "Blog directory",
+        "tw": "其它部落格",
+        "ja": "その他のブログ",
+        "ko": "다른 블로그",
+        "fr": "Autres blogs",
+        "es": "Otros blogs",
+        "ru": "Другие блоги",
+        "ar": "مدونات أخرى"
+      }
+    },
+    {
+      "key": "wp",
+      "href": "https://wordpress.laolv.org/",
+      "name": {
+        "zh": "WordPress",
+        "en": "WordPress"
+      },
+      "desc": {
+        "zh": "原创主题下载",
+        "en": "Themes"
+      }
+    },
+    {
+      "key": "tc",
+      "href": "https://typecho.laolv.org/",
+      "name": {
+        "zh": "Typecho",
+        "en": "Typecho"
+      },
+      "desc": {
+        "zh": "原创主题下载",
+        "en": "Themes"
+      }
+    },
+    {
+      "key": "stat",
+      "href": "https://stat.laolv.org/",
+      "name": {
+        "zh": "统计",
+        "en": "Stats",
+        "tw": "統計",
+        "ja": "統計",
+        "ko": "통계",
+        "fr": "Statistiques",
+        "es": "Estadísticas",
+        "ru": "Статистика",
+        "ar": "الإحصاءات"
+      },
+      "desc": {
+        "zh": "网站访问统计",
+        "en": "Analytics",
+        "tw": "網站流量",
+        "ja": "サイトのアクセス",
+        "ko": "사이트 트래픽",
+        "fr": "Trafic du site",
+        "es": "Tráfico del sitio",
+        "ru": "Трафик сайта",
+        "ar": "زيارات الموقع"
+      }
+    }
+  ]
+}

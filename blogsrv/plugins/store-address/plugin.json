@@ -1,0 +1,51 @@
+{
+  "key": "store-address",
+  "name": "店铺地址",
+  "desc": "列出所有门店：名称、地址、电话、营业时间、一键导航。",
+  "version": "1.0.0",
+  "requires": [
+    "corp"
+  ],
+  "placement": {
+    "default": "corp:contact",
+    "allowed": [
+      "corp:contact",
+      "corp:home",
+      "corp:footer",
+      "corp:page"
+    ],
+    "slot": "after-form",
+    "weight": 20
+  },
+  "enabledByDefault": true,
+  "settings": [
+    {
+      "k": "title",
+      "label": "小标题",
+      "t": "text",
+      "ph": "来店里喝茶"
+    },
+    {
+      "k": "intro",
+      "label": "一句说明",
+      "t": "text",
+      "ph": "平时都在店里，来之前打个电话，我们烧水等你。"
+    },
+    {
+      "k": "layout",
+      "label": "排列方式",
+      "t": "select",
+      "opts": [
+        "列表",
+        "两列"
+      ]
+    }
+  ],
+  "data": {
+    "table": "plugin_store",
+    "schema": "CREATE TABLE IF NOT EXISTS plugin_store (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '', addr TEXT DEFAULT '', tel TEXT DEFAULT '', hours TEXT DEFAULT '', lat REAL, lng REAL, note TEXT DEFAULT '', sort INTEGER DEFAULT 0, on_ INTEGER DEFAULT 1)"
+  },
+  "pages": [
+    "/stores/"
+  ]
+}

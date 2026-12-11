@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — laolv documentation</title>
+<meta name="description" content="How one core serves four shells: the module table, three-stage gating, one admin with a channel bar, and where the single sources of truth live.">
+<link rel="canonical" href="https://new.chake.org/docs-en/architecture.html">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+
+<aside class="side">
+  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <nav>
+    <a href="index.html">Overview</a>
+    <a href="quickstart.html">Quick start</a>
+    <a class="on" href="architecture.html">Architecture</a>
+    <a href="themes.html">Themes</a>
+    <a href="operations.html">Operations</a>
+    <a href="faq.html">FAQ and status</a>
+  </nav>
+  <div class="lang">
+    <a href="README.en.md">README (EN)</a> · <a href="README.zh.md">README (Chinese)</a>
+  </div>
+</aside>
+
+<main>
+<article>
+  <h1>Architecture</h1>
+  <p class="lead">A shell is a <code>modules</code> array. Everything else — login,
+  admin frame, media library, taxonomy, theme engine — is shared code that reads that
+  array.</p>
+
+  <h2>Why not four products</h2>
+  <p>The first version was four independent programs: 110k lines, 415 files. The line
+  count was not the problem. The problem was that <b>the same feature was written four
+  times</b>, so fixing one copy left three behind, and the four sites slowly stopped
+  behaving the same way.</p>
+
+  <p>The rewrite kept one copy of each shared concern and made the difference between
+  products a configuration value:</p>
+
+  <pre><code>        +---------------- laolvcore (one copy of the code) ----------------+
+        |  accounts - permissions - admin frame - media - taxonomy        |
+        |  theme engine - audit - backup - export - install wizard        |
+        +------------------------------+----------------------------------+
+                                       |  four site.config.js files
+        +--------------+---------------+--------------+------------------+
+     laolvblog      laolvforum                  laolvstat          laolvcom
+     modules:       modules:                    modules:           modules:
+     [blog]         [bbs]                       [stat]             [corp]</code></pre>
+
+  <h2>Three-stage gating</h2>
+  <p>The rule is <b>no module, no admin</b>. It has to hold in three separate places,
+  because each one alone can be defeated:</p>
+
+  <table>
+    <tr><th>Stage</th><th>Where</th><th>What breaks without it</th></tr>
+    <tr>
+      <td>Menu</td>
+      <td><code>menuFor()</code> in <code>shared/modules.js</code></td>
+      <td>Every module's menu entry appears even when the module is not installed.</td>
+    </tr>
+    <tr>
+      <td>Routing</td>
+      <td><code>ROUTE_OWNER</code> in <code>blogsrv/lib/installed.js</code></td>
+      <td>"Not in the menu, but type the URL and you are in."</td>
+    </tr>
+    <tr>
+      <td>Dashboard</td>
+      <td><code>NAV.needs</code> in <code>blogsrv/lib/uc.js</code></td>
+      <td>The personal dashboard advertises pages that 404.</td>
+    </tr>
+  </table>
+
+  <p>All three are measured: running <code>menuFor</code> against the four shells yields
+  16 / 12 / 12 / 26 menu entries. That number is a check in the test suite, so a module
+  that silently stops contributing its entries fails the build.</p>
+
+  <h2>One admin, switchable</h2>
+  <p>The admin is one shell with a channel bar (<code>channelBar()</code> in
+  <code>blogsrv/lib/admin.js</code>):</p>
+  <pre><code>[site]  [Blog] [Business] [Forum] [Analytics]     View site   Help       + Write   Logout</code></pre>
+  <ul>
+    <li>Only installed channels appear.</li>
+    <li>With one channel the bar is not rendered — a single-channel install should not
+    show a switcher with one choice.</li>
+    <li>The current channel is a static label, not a link. A link that does nothing is
+    worse than no link.</li>
+    <li>A red dot marks an unreachable service, the same signal used in the left menu.</li>
+  </ul>
+
+  <h2>Single sources of truth</h2>
+  <p>The project's rule is that one fact lives in one file. These are the ones that
+  matter when extending it:</p>
+  <table>
+    <tr><th>Fact</th><th>File</th></tr>
+    <tr><td>Module table and menu generation</td><td><code>shared/modules.js</code></td></tr>
+    <tr><td>Page header and footer</td><td><code>shared/shell.js</code>, generated into each shell's <code>lib/shell.js</code></td></tr>
+    <tr><td>Theme layout names</td><td><code>blogsrv/lib/theme-css.js</code></td></tr>
+    <tr><td>Navigation entries</td><td><code>nav_items</code> table, seeded from theme defaults</td></tr>
+    <tr><td>Time conversion</td><td><code>blogsrv/lib/time.js</code></td></tr>
+    <tr><td>Payment channel contract</td><td><code>blogsrv/lib/pay/index.js</code></td></tr>
+  </table>
+
+  <div class="note">
+    <p>Generated files carry a header naming their source and a hash, for example
+    <code>AUTO-GENERATED from shared/shell.js (570f75912b3c)</code>. The gate compares the
+    generated file against a fresh run of the generator, so a hand edit to a generated
+    file fails the build rather than surviving until the next regeneration.</p>
+  </div>
+
+  <h2>The four shells are not forks</h2>
+  <p>Nothing in <code>shells/</code> duplicates code. Each directory holds a
+  <code>site.config.js</code> with a <code>modules</code> array plus that deployment's
+  identity (name, origin, palette). Upgrading is replacing the core; the four
+  configurations stay as they are.</p>
+
+  <h2>Extending with a module</h2>
+  <ol>
+    <li>Add a row to the module table in <code>shared/modules.js</code>: key, label,
+    and the admin paths it owns.</li>
+    <li>Register those paths in <code>ROUTE_OWNER</code> so uninstalled deployments 404
+    instead of leaking an admin page.</li>
+    <li>Add a <code>NAV</code> entry with a <code>needs</code> field for the personal
+    dashboard.</li>
+    <li>Add the module key to the shells that should have it, and a gate that asserts the
+    menu count for at least one shell.</li>
+  </ol>
+
+  <div class="pager">
+    <a href="quickstart.html">← Quick start</a>
+    <a class="r" href="themes.html">Next: themes →</a>
+  </div>
+
+  <footer class="foot">laolv is MIT licensed. Documentation for the current release.</footer>
+</article>
+</main>
+
+</div>
+</body>
+</html>

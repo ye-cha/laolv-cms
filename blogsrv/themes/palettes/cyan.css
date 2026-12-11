@@ -1,0 +1,20 @@
+/* laolv style · 色系：青碧 Cyan
+   ----------------------------------------------------------------------------
+   只覆盖色 token，不碰布局（版式见 themes/laolv/theme.css）。
+   比蓝更冷更安静，技术长文与文档型站点用它最稳。
+   实测：--brand-ink #0b6570 → 白底 6.75:1；白字在 #0e7c86 上 4.95:1；
+         白字在 --foot-bg #0a5866 上 8.1:1。
+*/
+:root {
+  --brand:      #0e7c86;
+  --brand-deep: #0c6f79;
+  --brand-ink:  #0b6570;
+  --brand-ink2: #0a5866;
+  --brand-dim:  rgba(14, 124, 134, .08);
+  --brand-dim2: rgba(14, 124, 134, .15);
+  --brand-soft: rgba(14, 124, 134, .03);
+  --brand-line: rgba(14, 124, 134, .20);
+  --head-bg:    var(--brand);
+  --foot-bg:    var(--brand-ink2);
+  --cover-grad: linear-gradient(135deg, #0e7c86 0%, #2f9ea8 46%, #7cc8cf 100%);
+}

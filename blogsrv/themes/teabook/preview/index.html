@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-palette="tea">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学茶 · 从零开始，跟老吕学茶｜主题示例：首页</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/blocks.css">
+<link rel="stylesheet" href="assets/shell.css">
+<link rel="stylesheet" href="assets/palettes.css">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+  /* 示例页专用：仅补页头页脚需要的边距，不覆盖主题规则 */
+  .sh-hd { position: sticky; top: 0; z-index: 20; }
+</style>
+</head>
+<body class="page-home">
+
+<header class="sh-hd">
+  <div class="sh-hd-in">
+    <div class="sh-hd-l">
+      <a class="sh-brand" href="#top"><span class="sh-name">学茶网</span></a>
+      <nav class="sh-site-nav" aria-label="本站">
+        <a class="sh-site-nav-i on" href="index.html" aria-current="page">首页</a>
+        <a class="sh-site-nav-i" href="article.html">茶是什么？</a>
+        <a class="sh-site-nav-i" href="catalog.html">全部目录</a>
+      </nav>
+    </div>
+    <div class="sh-acts"><a class="sh-login" href="#">登录</a></div>
+  </div>
+  <div class="sh-hd-nav"><div class="sh-hd-nav-in">
+    <nav class="sh-ch" aria-label="频道">
+      <a class="ch-i on" href="#" aria-current="page" title="文档式学茶">学茶</a>
+      <a class="ch-i" href="#" title="长文与茶笔记">博客</a>
+      <a class="ch-i" href="#" title="程序讨论社区">论坛</a>
+      <a class="ch-i" href="#" title="网站访问统计">统计</a>
+    </nav>
+  </div></div>
+</header>
+
+<main class="bk-home" id="top">
+
+  <!-- ═══ 书封 + 三种优势 ═══ -->
+  <section class="bk-hero">
+    <div class="bk-hero-in">
+
+      <div class="bk-cover">
+        <p class="bk-kicker">文档 · 27 篇 · 9 种语言 · 全部原创</p>
+        <h1 class="bk-title">学茶</h1>
+        <p class="bk-sub">从零开始，跟老吕学茶</p>
+        <p class="bk-lede">不贩卖知识，只谈自己的认知。</p>
+        <div class="bk-acts">
+          <a class="btn btn-primary" href="article.html">从第一篇读起</a>
+          <a class="btn btn-ghost" href="#catalog">全部目录</a>
+        </div>
+        <ul class="bk-toc-mini">
+          <li><b>学茶入门</b><span class="n">15 篇</span></li>
+          <li><b>中阶学茶</b><span class="n">6 篇</span></li>
+          <li><b>高阶学习</b><span class="n">6 篇</span></li>
+        </ul>
+      </div>
+
+      <ol class="bk-cred">
+        <li class="bk-cred-i">
+          <span class="bk-cred-n">01</span>
+          <div>
+            <h2 class="bk-cred-t">真实经验</h2>
+            <p class="bk-cred-d">2008 年入行，从 51 普洱网、中木、众筹茶，到后月古茶、德宏古茶，近 20 年没离开过茶山与茶桌。这里写的每一条，都是从产区和茶杯里来的。</p>
+            <a class="bk-cred-a" href="#">老吕是谁？</a>
+          </div>
+        </li>
+        <li class="bk-cred-i">
+          <span class="bk-cred-n">02</span>
+          <div>
+            <h2 class="bk-cred-t">健康喝茶</h2>
+            <p class="bk-cred-d">健康茶概念的倡议者，「做熟做透」工艺的实践人。不是把茶当玄学讲，而是讲清楚什么茶喝了让身体舒服、什么茶喝了让人湿寒。</p>
+            <a class="bk-cred-a" href="#">何为健康茶？让身体不湿寒</a>
+          </div>
+        </li>
+        <li class="bk-cred-i">
+          <span class="bk-cred-n">03</span>
+          <div>
+            <h2 class="bk-cred-t">五因子评茶</h2>
+            <p class="bk-cred-d">自建的 LCPF 茶叶评分系统：把「好茶」拆成五个可打分的因子，茶因此可以分级、可以比较，不再只靠一句「我觉得好喝」。</p>
+            <a class="bk-cred-a" href="#">LCPF 老吕茶叶评分系统</a>
+          </div>
+        </li>
+      </ol>
+
+    </div>
+    <ul class="bk-facts">
+      <li>2008 年入行</li>
+      <li>27 篇文章，全部原创、零转载</li>
+      <li>LCPF 五因子评分系统</li>
+      <li>中文 · 繁體 · EN · 日本語 · 한국어 · ES · FR · AR · RU</li>
+    </ul>
+  </section>
+
+  <!-- ═══ 怎么读这本书 ═══ -->
+  <section class="bk-steps">
+    <h2 class="bk-h2">这本书怎么读 <small>按顺序读，不用跳</small></h2>
+    <div class="bk-step-grid">
+
+      <a class="bk-step" href="catalog.html">
+        <span class="bk-step-n">STEP 01</span>
+        <span class="bk-step-t">学茶入门</span>
+        <span class="bk-step-d">15 篇。茶是什么、怎么泡、六大茶类、怎么存。读完能自己泡一杯不苦不涩的茶。</span>
+        <span class="bk-step-l"><span>01</span>茶是什么？<br><span>02</span>何为茶艺？<br><span>03</span>怎么泡茶？</span>
+        <span class="bk-step-more">进入这一章 →</span>
+      </a>
+
+      <a class="bk-step" href="catalog.html">
+        <span class="bk-step-n">STEP 02</span>
+        <span class="bk-step-t">中阶学茶</span>
+        <span class="bk-step-d">6 篇。什么是高端茶、茶会怎么听、按采摘时间买茶、古树茶的生态。</span>
+        <span class="bk-step-l"><span>01</span>什么是高端茶？<br><span>02</span>茶会说话，怎么才能听懂？<br><span>03</span>学会根据采茶时间买茶</span>
+        <span class="bk-step-more">进入这一章 →</span>
+      </a>
+
+      <a class="bk-step" href="catalog.html">
+        <span class="bk-step-n">STEP 03</span>
+        <span class="bk-step-t">高阶学习</span>
+        <span class="bk-step-d">6 篇。LCPF 评分系统、健康茶、审美与整套的学茶方法。</span>
+        <span class="bk-step-l"><span>01</span>LCPF 老吕茶叶评分系统<br><span>02</span>何为健康茶？让身体不湿寒<br><span>03</span>学茶要学全套</span>
+        <span class="bk-step-more">进入这一章 →</span>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- ═══ 全目录 ═══ -->
+  <section class="bk-catalog" id="catalog">
+    <div class="bk-tree">
+
+      <div class="bk-tree-grp">
+        <h2 class="bk-tree-h">学茶入门 <span class="n">15 篇</span></h2>
+        <ul class="bk-tree-list">
+          <li><a class="bk-tree-i" href="article.html"><span class="idx">01</span>茶是什么？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">02</span>何为茶艺？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">03</span>怎么看茶艺师？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">04</span>怎么泡茶？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">05</span>六大茶类入门</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">06</span>一文说清楚越陈越香</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">07</span>如何健康喝茶？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">08</span>不苦不涩不是茶？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">09</span>贵的茶就好么？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">10</span>茶如何存储？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">11</span>我们应该存散茶还是紧压茶？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">12</span>好看的茶是好茶么？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">13</span>喝茶的快乐</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">14</span>不要迷信茶行业大师</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">15</span>如何学茶？</a></li>
+        </ul>
+      </div>
+
+      <div class="bk-tree-grp">
+        <h2 class="bk-tree-h">中阶学茶 <span class="n">6 篇</span></h2>
+        <ul class="bk-tree-list">
+          <li><a class="bk-tree-i" href="#"><span class="idx">01</span>什么是高端茶？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">02</span>茶会说话，怎么才能听懂？</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">03</span>学会根据采茶时间买茶</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">04</span>需要保持怀疑的茶</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">05</span>云南古树茶的生态之美！</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">06</span>身体舒服的茶之品饮篇</a></li>
+        </ul>
+      </div>
+
+      <div class="bk-tree-grp">
+        <h2 class="bk-tree-h">高阶学习 <span class="n">6 篇</span></h2>
+        <ul class="bk-tree-list">
+          <li><a class="bk-tree-i" href="#"><span class="idx">01</span>LCPF 老吕茶叶评分系统</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">02</span>学茶要学全套</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">03</span>何为健康茶？让身体不湿寒</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">04</span>喝茶是一个审美提高的历程</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">05</span>请给我建议</a></li>
+          <li><a class="bk-tree-i" href="#"><span class="idx">06</span>本没有这款茶、但市场有大量存在</a></li>
+        </ul>
+      </div>
+
+    </div>
+
+    <aside class="bk-about">
+      <h3>关于这本书</h3>
+      <p class="bk-quote">「把我对茶的理解做一个相对完整的梳理，就当我出本书吧。」</p>
+      <p>学茶网<strong>不转载任何内容</strong>，所有文章都是老吕原创。这里不提供「茶能防癌」这类我不懂的内容。</p>
+      <p>只有三种东西：产区里看到的、茶杯里喝到的、和你一样反复被问到的。</p>
+      <p><a href="#">做这个网站的初衷是什么？</a></p>
+    </aside>
+  </section>
+
+</main>
+
+<footer class="sh-ft sh-ft-min"><div class="sh-ft-in">
+  <nav class="sh-ft-links" aria-label="菜单">
+    <a href="index.html">首页</a><a href="catalog.html">全部目录</a><a href="#">标签</a><a href="#">归档</a><a href="#">RSS</a>
+  </nav>
+  <div class="sh-ft-bot"><span>© 2026 学茶网 · 全部内容原创</span></div>
+</div></footer>
+
+</body>
+</html>

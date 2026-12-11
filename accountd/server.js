@@ -1,0 +1,1072 @@
+'use strict';
+
+const http = require('http');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+const { openDb } = require('./lib/db');
+const P = require('./lib/pass');
+const ADMINAPI = require('./lib/channel-api');
+const DEV = require('./lib/devices');
+
+const HOST = process.env.HOST || '127.0.0.1';
+const PORT = Number(process.env.PORT || 3200);
+const PUBLIC_ORIGIN = process.env.PUBLIC_ORIGIN || 'https://laolv.org';
+const COOKIE_NAME = process.env.COOKIE_NAME || 'lvsess';
+/* 默认 cookie 域。七频道都在 .laolv.org 下，所以它是 .laolv.org。 */
+const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN == null ? '.laolv.org' : process.env.COOKIE_DOMAIN;
+/**
+ * 多域白名单（2026-11-26，学茶网 xuecha.org 上线时加）
+ *
+ * ★ 问题：cookie 的 Domain 只能是"当前站点所在域"。学茶网在 xuecha.org，
+ *   而 .laolv.org 的 cookie 浏览器**不会**发送给 xuecha.org —— 结果是切到正式域名后
+ *   学茶网站内登录/评论/收藏全部失效（页面能开，只有登录坏，极难联想）。
+ * ★ 做法：白名单里的域按请求来源分配 cookie 域，其余一律用 COOKIE_DOMAIN。
+ *   不在白名单就不认 —— 绝不能让调用方自己指定域，否则谁都能被签发别人的 cookie。
+ * ★ 不设这个变量时行为与以前完全一致（只有一个 COOKIE_DOMAIN）。
+ */
+const COOKIE_DOMAINS = String(process.env.COOKIE_DOMAINS || '')
+  .split(',').map(s => s.trim()).filter(Boolean)
+  .map(s => (s.startsWith('.') ? s : '.' + s));
+const SESSION_DAYS = Number(process.env.SESSION_DAYS || 30);
+const MAX_BODY = 64 * 1024;
+
+const db = openDb();
+
+const SALT = (() => {
+  if (process.env.SALT) return process.env.SALT;
+  const f = path.join(path.dirname(require('./lib/db').DB_FILE), '.salt');
+  try {
+    const s = fs.readFileSync(f, 'utf8').trim();
+    if (s.length >= 16) return s;
+  } catch (e) { /* 首次运行，下面生成 */ }
+  const s = crypto.randomBytes(24).toString('hex');
+  try { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s, { mode: 0o600 }); } catch (e) {}
+  return s;
+})();
+
+const now = () => Math.floor(Date.now() / 1000);
+const ipHash = ip => (ip ? crypto.createHash('sha256').update(SALT + '|' + ip).digest('hex').slice(0, 32) : '');
+
+
+function json(res, code, obj, extraHeaders) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, Object.assign({
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  }, extraHeaders || {}));
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', c => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(new Error('body_too_large')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+async function readJson(req) {
+  const raw = await readBody(req);
+  if (!raw) return {};
+  try {
+    const o = JSON.parse(raw);
+    return o && typeof o === 'object' ? o : {};
+  } catch (e) { return null; }
+}
+
+function parseCookies(req) {
+  const out = {};
+  const h = req.headers.cookie || '';
+  for (const part of h.split(';')) {
+    const i = part.indexOf('=');
+    if (i < 0) continue;
+    const k = part.slice(0, i).trim();
+    if (!k) continue;
+    out[k] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
+}
+
+function clientIp(req) {
+  const cf = req.headers['cf-connecting-ip'];
+  if (cf) return String(cf).trim();
+  const xr = req.headers['x-real-ip'];
+  if (xr) return String(xr).trim();
+  const xf = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  if (xf) return xf;
+  return (req.socket && req.socket.remoteAddress) || '';
+}
+
+function isHttps(req) {
+  const p = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  if (p) return p === 'https';
+  return !!(req.socket && req.socket.encrypted);
+}
+
+/**
+ * 这次请求该把 cookie 写到哪个域（2026-11-26）
+ *
+ * 来源优先级：X-Forwarded-Host（反向代理或其他频道转发时带）→ Host → Origin → Referer。
+ * 只认白名单：host 必须以白名单域结尾（`.xuecha.org` 认 xuecha.org 与 www.xuecha.org），
+ * 匹配不上就回默认 COOKIE_DOMAIN —— 绝不能让调用方自己指定域。
+ */
+function cookieDomainFor(req) {
+  if (!COOKIE_DOMAINS.length) return COOKIE_DOMAIN;
+  const raw = req.headers['x-forwarded-host'] || req.headers.host
+    || req.headers.origin || req.headers.referer || '';
+  let host = '';
+  try {
+    host = String(raw).split(',')[0].trim();
+    if (/^https?:\/\//i.test(host)) host = new URL(host).host;
+    host = host.split(':')[0].toLowerCase();
+  } catch (e) { host = ''; }
+  if (!host) return COOKIE_DOMAIN;
+  for (const d of COOKIE_DOMAINS) {
+    const bare = d.slice(1);
+    if (host === bare || host.endsWith(d)) return d;
+  }
+  return COOKIE_DOMAIN;
+}
+
+function cookieHeader(value, opts) {
+  const parts = [`${COOKIE_NAME}=${encodeURIComponent(value)}`, 'Path=/', 'HttpOnly', 'SameSite=Lax'];
+  const dom = (opts && opts.domain != null) ? opts.domain : COOKIE_DOMAIN;
+  if (dom) parts.push('Domain=' + dom);
+  if (opts && opts.maxAge != null) parts.push('Max-Age=' + opts.maxAge);
+  if (opts && opts.secure) parts.push('Secure');
+  return parts.join('; ');
+}
+
+
+/**
+ * 建一条 session 并返回 token。
+ * ★ 2026-11-28 拆出不依赖 req 的版本 —— 跨域 SSO 兑换票据时手上没有"用户那次请求"，
+ *   只有目标站服务端发来的内部请求。硬塞一个假 req 更糟（UA/IP 会失真）。
+ */
+function createSessionRaw(userId, ua, iph) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const t = now();
+  db.prepare(`INSERT INTO sessions (token,user_id,created_at,last_seen,expires_at,ua,ip_hash)
+    VALUES (?,?,?,?,?,?,?)`)
+    .run(token, userId, t, t, t + SESSION_DAYS * 86400,
+      String(ua || '').slice(0, 300), String(iph || ''));
+  return token;
+}
+function createSession(userId, req) {
+  return createSessionRaw(userId, req.headers['user-agent'] || '', ipHash(clientIp(req)));
+}
+
+function sessionUser(req) {
+  const token = parseCookies(req)[COOKIE_NAME];
+  if (!token || token.length !== 64) return null;
+  const t = now();
+  const s = db.prepare('SELECT user_id, last_seen FROM sessions WHERE token=? AND expires_at>?').get(token, t);
+  if (!s) return null;
+  const u = db.prepare(`SELECT id,username,email,nickname,bio,avatar,website,social,
+      role,status,approved,approved_at,audit_note,tier,site_name,site_url,apply_reason,
+      created_at,last_login_at FROM users WHERE id=?`).get(s.user_id);
+  if (!u || u.status !== 'active') return null;
+  if (t - s.last_seen > 300) {
+    db.prepare('UPDATE sessions SET last_seen=? WHERE token=?').run(t, token);
+  }
+  return { token, ...u };
+}
+
+function killSession(req) {
+  const token = parseCookies(req)[COOKIE_NAME];
+  if (token) db.prepare('DELETE FROM sessions WHERE token=?').run(token);
+}
+
+function killUserSessions(userId, exceptToken) {
+  if (exceptToken) db.prepare('DELETE FROM sessions WHERE user_id=? AND token<>?').run(userId, exceptToken);
+  else db.prepare('DELETE FROM sessions WHERE user_id=?').run(userId);
+}
+
+
+const FAILS = new Map();   // key → { n, until }
+const LOCK_N = 8;
+const LOCK_MS = 15 * 60 * 1000;
+
+function isLocked(key) {
+  const f = FAILS.get(key);
+  if (!f) return 0;
+  if (f.until && Date.now() < f.until) return Math.ceil((f.until - Date.now()) / 1000);
+  if (f.until && Date.now() >= f.until) { FAILS.delete(key); return 0; }
+  return 0;
+}
+function noteFail(key) {
+  const f = FAILS.get(key) || { n: 0, until: 0 };
+  f.n++;
+  if (f.n >= LOCK_N) { f.until = Date.now() + LOCK_MS; f.n = 0; }
+  FAILS.set(key, f);
+}
+function clearFail(key) { FAILS.delete(key); }
+
+
+const NAME_RE = /^[^\s\u0000-\u001f\u007f]{2,50}$/;
+const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function normDomain(s) {
+  let d = String(s || '').trim().toLowerCase()
+    .replace(/^https?:\/\//, '').replace(/^www\./, '')
+    .replace(/\/.*$/, '').replace(/:\d+$/, '');
+  return d;
+}
+function validDomain(d) {
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(d) && d.length <= 190;
+}
+
+function publicUser(u) {
+  if (!u) return null;
+  return {
+    id: u.id, username: u.username, nickname: u.nickname || u.username,
+    avatar: u.avatar || '', bio: u.bio || '', website: u.website || '',
+    social: safeJson(u.social),
+    role: u.role, tier: u.tier, approved: !!u.approved,
+    createdAt: u.created_at || 0,
+  };
+}
+
+function selfUser(u) {
+  if (!u) return null;
+  return {
+    ...publicUser(u),
+    email: u.email, status: u.status,
+    approvedAt: u.approved_at || 0, auditNote: u.audit_note || '',
+    siteName: u.site_name || '', siteUrl: u.site_url || '', applyReason: u.apply_reason || '',
+    lastLoginAt: u.last_login_at || 0,
+    /* P0-12：这个账号必须改密码后才能用后台。前端/各频道拿它决定跳哪。 */
+    mustChangePw: !!u.must_change_pw,
+  };
+}
+
+function safeJson(s) {
+  if (!s) return null;
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+
+function audit(actorId, actorName, action, targetId, note) {
+  db.prepare('INSERT INTO audit (at,actor_id,actor,action,target_id,note) VALUES (?,?,?,?,?,?)')
+    .run(now(), actorId | 0, String(actorName || ''), action, targetId | 0, String(note || ''));
+}
+
+
+const routes = [];
+
+function route(method, pattern, handler) {
+  const keys = [];
+  const re = new RegExp('^' + pattern.replace(/:[a-zA-Z]+/g, m => { keys.push(m.slice(1)); return '([^/]+)'; }) + '$');
+  routes.push({ method, re, keys, handler });
+}
+
+function match(method, pathname) {
+  for (const r of routes) {
+    if (r.method !== method) continue;
+    const m = r.re.exec(pathname);
+    if (!m) continue;
+    const params = {};
+    r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+    return { handler: r.handler, params };
+  }
+  return null;
+}
+
+function requireAdmin(req, res) {
+  const me = sessionUser(req);
+  if (!me) { json(res, 401, { ok: false, err: '请先登录' }); return null; }
+  if (me.role !== 'admin') { json(res, 403, { ok: false, err: '需要管理员权限' }); return null; }
+  return me;
+}
+
+function healthHandler(req, res) {
+  const users = db.prepare('SELECT COUNT(*) c FROM users').get().c;
+  json(res, 200, {
+    ok: true, service: 'accountd', version: 1,
+    users, php: P.PHP_AVAILABLE(), db: path.basename(require('./lib/db').DB_FILE),
+  });
+}
+route('GET', '/health', healthHandler);
+route('GET', '/api/health', healthHandler);
+
+route('POST', '/api/register', async (req, res) => {
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+
+  const username = String(b.username || '').trim();
+  const email = String(b.email || '').trim().toLowerCase();
+  const pw = String(b.pw || '');
+  const nickname = String(b.nickname || '').trim().slice(0, 20);
+  const siteName = String(b.siteName || '').trim().slice(0, 60);
+  const siteUrl = normDomain(b.siteUrl);
+  const reason = String(b.reason || '').trim().slice(0, 500);
+
+  if (!NAME_RE.test(username)) {
+    return json(res, 400, { ok: false, err: '账号 2~50 位，不能含空格' });
+  }
+  if (email && !MAIL_RE.test(email)) return json(res, 400, { ok: false, err: '邮箱格式不对' });
+  const weak = P.checkStrength(pw);
+  if (weak) return json(res, 400, { ok: false, err: weak });
+
+  if (!siteName) return json(res, 400, { ok: false, err: '请填网站名称' });
+  if (!siteUrl) return json(res, 400, { ok: false, err: '请填网站网址' });
+  if (!validDomain(siteUrl)) return json(res, 400, { ok: false, err: '网址格式不对，例如 example.com' });
+
+  const dup = db.prepare('SELECT id, username, email FROM users WHERE lower(username)=lower(?) OR (email<>? AND lower(email)=lower(?))')
+    .get(username, '', email || '\u0000');
+  if (dup) {
+    const isName = dup.username.toLowerCase() === username.toLowerCase();
+    return json(res, 409, { ok: false, err: isName ? '这个账号已经被用了' : '这个邮箱已经注册过了' });
+  }
+
+  const { hash, algo } = P.hashPassword(pw);
+  const t = now();
+  const isFirst = db.prepare('SELECT COUNT(*) c FROM users').get().c === 0;
+  const info = db.prepare(`INSERT INTO users
+    (username,email,pw_hash,pw_algo,nickname,role,status,approved,approved_at,audit_note,tier,
+     site_name,site_url,apply_reason,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(username, email, hash, algo, nickname || username,
+      isFirst ? 'admin' : 'user', 'active',
+      isFirst ? 1 : 0, isFirst ? t : 0,
+      isFirst ? '第一个账号，自动成为平台管理员' : '',
+      isFirst ? 'vip' : 'free',
+      siteName, siteUrl, reason, t, t);
+
+  const uid = Number(info.lastInsertRowid);
+  audit(uid, username, 'register', uid, isFirst ? '首个账号，自动超管' : '待审核');
+
+  const token = createSession(uid, req);
+  res.setHeader('Set-Cookie', cookieHeader(token, { maxAge: SESSION_DAYS * 86400, secure: isHttps(req), domain: cookieDomainFor(req) }));
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(uid);
+  json(res, 200, {
+    ok: true, user: selfUser(u),
+    message: isFirst ? '注册成功，你是第一个账号，已成为平台管理员' : '注册成功，已提交审核',
+  });
+});
+
+route('POST', '/api/login', async (req, res) => {
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+
+  const login = String(b.login || b.username || b.email || '').trim();
+  const pw = String(b.pw || b.password || '');
+  if (!login || !pw) return json(res, 400, { ok: false, err: '请输入账号和密码' });
+
+  const key = 'login:' + login.toLowerCase();
+  const locked = isLocked(key);
+  if (locked) {
+    return json(res, 429, { ok: false, err: `操作过于频繁，请 ${Math.ceil(locked / 60)} 分钟后再试` });
+  }
+
+  const u = db.prepare('SELECT * FROM users WHERE lower(username)=lower(?) OR (email<>? AND lower(email)=lower(?))')
+    .get(login, '', login);
+
+  if (!u) {
+    P.hashPassword(pw + '|dummy');
+    noteFail(key);
+    return json(res, 401, { ok: false, err: '账号或密码不对' });
+  }
+  if (u.status !== 'active') return json(res, 403, { ok: false, err: '账号已停用，请联系管理员' });
+
+  const v = P.verifyPassword(pw, u.pw_hash, u.pw_algo);
+  if (!v.ok) {
+    noteFail(key);
+    if (v.reason === 'bcrypt_unavailable') {
+      return json(res, 500, { ok: false, err: '这台服务器缺少密码校验组件，请联系管理员重置密码' });
+    }
+    return json(res, 401, { ok: false, err: '账号或密码不对' });
+  }
+  clearFail(key);
+
+  const t = now();
+  if (v.needUpgrade) {
+    const nh = P.hashPassword(pw);
+    db.prepare('UPDATE users SET pw_hash=?, pw_algo=?, updated_at=? WHERE id=?')
+      .run(nh.hash, nh.algo, t, u.id);
+    audit(u.id, u.username, 'hash_upgrade', u.id, 'bcrypt → scrypt');
+  }
+  db.prepare('UPDATE users SET last_login_at=?, last_login_ip=?, updated_at=? WHERE id=?')
+    .run(t, clientIp(req), t, u.id);
+
+  const token = createSession(u.id, req);
+  res.setHeader('Set-Cookie', cookieHeader(token, { maxAge: SESSION_DAYS * 86400, secure: isHttps(req), domain: cookieDomainFor(req) }));
+  const fresh = db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
+  /* 顶层再放一份 mustChangePw：各频道的登录页只读顶层字段，
+     埋进 user 里的话，五个频道都要记得去挖一次，漏一个就漏一个。 */
+  json(res, 200, { ok: true, mustChangePw: !!fresh.must_change_pw, user: selfUser(fresh) });
+});
+
+route('POST', '/api/logout', (req, res) => {
+  killSession(req);
+  res.setHeader('Set-Cookie', cookieHeader('', { maxAge: 0, secure: isHttps(req), domain: cookieDomainFor(req) }));
+  json(res, 200, { ok: true });
+});
+
+route('GET', '/api/session', (req, res) => {
+  const u = sessionUser(req);
+  json(res, 200, { ok: true, loggedIn: !!u, user: u ? selfUser(u) : null });
+});
+
+
+const NEED_TEXT = {
+  register: '这个操作要先登记这台设备：点下面的按钮，用指纹 / Windows Hello / 手机确认一下。只需登记这一次，以后不再问。',
+  verify: '这个操作影响不可逆，需要你本人确认一下：按一下指纹或点一下手机。5 分钟内再做同类操作不会重复问。',
+  upgrade: '当前这台设备的权限不够做这个操作。请用你登记过的主设备，或先在「安全」页把这台设备升级。',
+};
+
+const ENFORCE = String(process.env.DEVICE_AUTH || 'off') === 'on';
+
+function requireDevice(res, me, level, action) {
+  if (!ENFORCE) {
+    audit(me.id, me.username, 'gate_would_require', me.id, 'L' + level + ' ' + (action || ''));
+    return true;
+  }
+  const g = DEV.check(db, me, me.token, level);
+  if (g.ok) return true;
+  json(res, 403, {
+    ok: false, need: g.need, level,
+    err: NEED_TEXT[g.need] || NEED_TEXT.verify,
+  });
+  return false;
+}
+
+route('GET', '/api/device/state', (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  const devs = DEV.listDevices(db, me.id);
+  const active = devs.filter(d => !d.revoked_at);
+  json(res, 200, {
+    ok: true,
+    // 管控是否已开启：后台页面靠它决定要不要提示"敏感操作需要确认"。
+    // 不在前端猜（前端没有这个环境变量），由真源说。
+    enforce: ENFORCE,
+    devices: devs.map(d => ({
+      id: d.id, label: d.label, kind: d.kind, level: d.level,
+      createdAt: d.created_at, lastUsedAt: d.last_used_at,
+      revoked: !!d.revoked_at,
+    })),
+    hasDevice: active.length > 0,
+    maxLevel: active.reduce((m, d) => Math.max(m, d.level), 0),
+    verified: DEV.verifyState(me.token),
+  });
+});
+
+route('POST', '/api/device/register/options', async (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+
+  const row = db.prepare('SELECT pw_hash, pw_algo FROM users WHERE id=?').get(me.id);
+  if (!row || !P.verifyPassword(String(b.password || ''), row.pw_hash, row.pw_algo).ok) {
+    return json(res, 400, { ok: false, err: '密码不对，无法登记设备' });
+  }
+
+  const ch = DEV.newChallenge(db, me.id, 'register');
+  const existing = DEV.activeDevices(db, me.id).filter(d => d.cred_id);
+  json(res, 200, {
+    ok: true,
+    challengeId: ch.id,
+    publicKey: {
+      challenge: ch.data,
+      rp: { id: DEV.RP_ID, name: DEV.RP_NAME },
+      user: {
+        id: Buffer.from('u' + me.id).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+        name: me.username,
+        displayName: me.nickname || me.username,
+      },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      timeout: 60000,
+      attestation: 'none',
+      authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
+      excludeCredentials: existing.map(d => ({ type: 'public-key', id: d.cred_id })),
+    },
+  });
+});
+
+route('POST', '/api/device/register', async (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+  try {
+    const r = DEV.register(db, me, Object.assign({ ip: clientIp(req) }, b));
+    audit(me.id, me.username, 'device_register', me.id, String(b.label || '').slice(0, 40));
+    json(res, 200, { ok: true, id: r.id });
+  } catch (e) {
+    json(res, 400, { ok: false, err: '设备登记失败：' + e.message });
+  }
+});
+
+route('POST', '/api/device/verify/options', async (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+  const action = String(b.action || '').slice(0, 60);
+  if (!action) return json(res, 400, { ok: false, err: '缺少操作名' });
+
+  const devs = DEV.activeDevices(db, me.id).filter(d => d.cred_id);
+  if (!devs.length) return json(res, 409, { ok: false, need: 'register', err: '这台设备还没登记' });
+
+  const ch = DEV.newChallenge(db, me.id, 'action:' + action);
+  json(res, 200, {
+    ok: true,
+    challengeId: ch.id,
+    publicKey: {
+      challenge: ch.data,
+      rpId: DEV.RP_ID,
+      timeout: 60000,
+      userVerification: 'preferred',
+      allowCredentials: devs.map(d => ({ type: 'public-key', id: d.cred_id })),
+    },
+  });
+});
+
+route('POST', '/api/device/verify', async (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+  try {
+    const r = DEV.verify(db, me, me.token, Object.assign({ ip: clientIp(req) }, b));
+    audit(me.id, me.username, 'device_verify', me.id, String(b.action || '').slice(0, 40));
+    json(res, 200, { ok: true, level: r.level, until: r.until, remain: DEV.VERIFIED_TTL });
+  } catch (e) {
+    json(res, 400, { ok: false, err: '验证没通过：' + e.message });
+  }
+});
+
+route('GET', '/api/devices', (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  json(res, 200, { ok: true, devices: DEV.listDevices(db, me.id) });
+});
+
+route('POST', '/api/devices/:id/revoke', async (req, res, params) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  const gate = DEV.check(db, me, me.token, 3);
+  if (!gate.ok) return json(res, 403, { ok: false, need: gate.need, level: 3, err: NEED_TEXT[gate.need] || NEED_TEXT.verify });
+  if (!DEV.revoke(db, me.id, params.id)) return json(res, 404, { ok: false, err: '没有这台设备' });
+  audit(me.id, me.username, 'device_revoke', me.id, params.id);
+  json(res, 200, { ok: true });
+});
+
+route('POST', '/api/password', async (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  if (!requireDevice(res, me, 2, 'password')) return;
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+
+  const oldPw = String(b.old || '');
+  const newPw = String(b.pw || '');
+  const row = db.prepare('SELECT pw_hash, pw_algo FROM users WHERE id=?').get(me.id);
+  if (!row) return json(res, 404, { ok: false, err: '账号不存在' });
+
+  if (!P.verifyPassword(oldPw, row.pw_hash, row.pw_algo).ok) {
+    return json(res, 400, { ok: false, err: '当前密码不对' });
+  }
+  const weak = P.checkStrength(newPw);
+  if (weak) return json(res, 400, { ok: false, err: weak });
+
+  const { hash, algo } = P.hashPassword(newPw);
+  const t = now();
+  db.prepare('UPDATE users SET pw_hash=?, pw_algo=?, updated_at=?, must_change_pw=0 WHERE id=?').run(hash, algo, t, me.id);
+  killUserSessions(me.id, me.token);
+  audit(me.id, me.username, 'password_change', me.id, me.must_change_pw ? '一次性口令已更换' : '');
+  json(res, 200, { ok: true, message: '密码已更新，其它设备已退出登录' });
+});
+
+route('POST', '/api/profile', async (req, res) => {
+  const me = sessionUser(req);
+  if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+
+  const sets = [];
+  const args = [];
+  if (b.nickname != null) {
+    const n = String(b.nickname).trim().slice(0, 20);
+    if (/[\u0000-\u001f]/.test(n)) return json(res, 400, { ok: false, err: '昵称包含非法字符' });
+    sets.push('nickname=?'); args.push(n || me.username);
+  }
+  if (b.bio != null) { sets.push('bio=?'); args.push(String(b.bio).trim().slice(0, 500)); }
+  if (b.avatar != null) { sets.push('avatar=?'); args.push(String(b.avatar).trim().slice(0, 300)); }
+  if (b.website != null) { sets.push('website=?'); args.push(String(b.website).trim().slice(0, 300)); }
+  if (b.social != null) {
+    sets.push('social=?');
+    args.push(typeof b.social === 'string' ? b.social.slice(0, 2000) : JSON.stringify(b.social).slice(0, 2000));
+  }
+  if (!sets.length) return json(res, 400, { ok: false, err: '没有要改的内容' });
+  sets.push('updated_at=?'); args.push(now());
+  args.push(me.id);
+  db.prepare(`UPDATE users SET ${sets.join(',')} WHERE id=?`).run(...args);
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(me.id);
+  json(res, 200, { ok: true, user: selfUser(u) });
+});
+
+/* ── 内部接口：按用户名批量取邮箱（2026-11-25）────────────────────────────
+ *
+ * 谁用：论坛要发"你被回复了"的邮件。论坛不存邮箱（铁律 1：邮箱的唯一真源是账号中心），
+ * 所以每次发信前要来这里问一句。
+ *
+ * 为什么是**批量**（一次最多 200 个名字）：邮件队列是攒着一起发的（30 秒一批）。
+ * 逐个名字一次 HTTP，一批 50 封信就是 50 次往返 —— 内网也不该这么用。
+ *
+ * 为什么用 POST 而不是 GET 带一串 query：名字里有中文和特殊字符，
+ * query 里要编码两次；body 里直接 JSON 数组，没有转义问题。
+ *
+ * ★ 鉴权用 CHANNEL_ADMIN_KEY（与 channel-api 同一把），不是用户登录态 ——
+ *   这是服务对服务的调用，没有"用户"。用错会把邮箱暴露给任何登录用户。
+ * ★ 只返回 username + email，不返回昵称/密码哈希/角色。
+ *   一个"取邮箱"的接口不该顺手把整张用户表带出去。
+ */
+route('POST', '/api/internal/emails', async (req, res) => {
+  const KEY = String(process.env.CHANNEL_ADMIN_KEY || '');
+  const given = String(req.headers['x-channel-key'] || '');
+  if (!KEY) return json(res, 503, { ok: false, err: '账号中心没有配置 CHANNEL_ADMIN_KEY' });
+  /* 定长比较，避免按字符逐位试出密钥（时间侧信道） */
+  const a = Buffer.from(given, 'utf8');
+  const b = Buffer.from(KEY, 'utf8');
+  let same = a.length === b.length;
+  if (same) { try { same = require('crypto').timingSafeEqual(a, b); } catch (e) { same = false; } }
+  if (!same) return json(res, 403, { ok: false, err: '没有配置或密钥不对' });
+
+  const body = await readJson(req);
+  const names = Array.isArray(body && body.names) ? body.names.slice(0, 200) : [];
+  if (!names.length) return json(res, 200, { ok: true, users: [] });
+
+  const out = [];
+  const q = db.prepare(`SELECT username, email FROM users
+    WHERE lower(username)=lower(?) AND status='active' AND email<>''`);
+  for (const n of names) {
+    const u = q.get(String(n || '').trim());
+    if (u && u.email) out.push({ username: u.username, email: u.email });
+  }
+  json(res, 200, { ok: true, users: out });
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   跨域 SSO：一次性票据（2026-11-28）
+   ----------------------------------------------------------------------------
+   老吕：「xuecha.org，和 laolv.org 应该是一套用户系统，怎么 laolv 这个账号登陆不了？」
+
+   ★★★ 根因是**浏览器机制**，不是配置：cookie 的 Domain 只能是"当前站点所在域"，
+     所以 `.laolv.org` 的 cookie **永远不会**发给 `xuecha.org`。
+     实测（真浏览器）：cookie 种在 .laolv.org → laolv.org 已登录、xuecha.org 未登录；
+     种在 .xuecha.org → 反过来。两个方向都不通。
+     账号本身是一套（唯一 users 表，同一个密码到哪个站都能登录）——
+     不同步的只是"登录态"。
+
+   ⇒ 唯一可行的办法是**票据中转**（标准跨域 SSO）：
+     laolv.org 凭自己的 session 签一张票 → 浏览器带票跳到 xuecha.org →
+     xuecha.org **服务端**拿票（+ 服务端密钥）换一个新 session，种在自己域下。
+
+   四条硬约束（缺一条就是安全洞）：
+     ① 一次性   —— UPDATE ... WHERE used_at=0，靠 changes 判定，防重放
+     ② 60 秒过期 —— created_at 比对
+     ③ 绑定目标站 —— A 站签的票只能在 A 站兑
+     ④ 兑换要密钥 —— CHANNEL_ADMIN_KEY，浏览器拿不到，票泄漏也换不到 token
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** 允许接收票据的目标站（源，末尾不带斜杠）。默认就是两个学茶网域名。 */
+const SSO_ORIGINS = String(
+  process.env.SSO_ORIGINS || 'https://xuecha.org,https://test.xuecha.org'
+).split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean);
+const SSO_TTL = Number(process.env.SSO_TTL || 60);      // 票据有效期（秒）
+
+/** 定长比较密钥（与 /api/internal/emails 同一套，避免时间侧信道） */
+function keyOk(req, header, envName) {
+  const KEY = String(process.env[envName] || '');
+  const given = String(req.headers[header] || '');
+  if (!KEY) return { ok: false, why: '账号中心没有配置 ' + envName };
+  const a = Buffer.from(given, 'utf8');
+  const b = Buffer.from(KEY, 'utf8');
+  let same = a.length === b.length;
+  if (same) { try { same = crypto.timingSafeEqual(a, b); } catch (e) { same = false; } }
+  return same ? { ok: true } : { ok: false, why: '密钥不对' };
+}
+
+/** 对外公开的用户字段（绝不含任何凭证/内部字段） */
+function publicUser(u) {
+  return {
+    id: u.id, username: u.username, nickname: u.nickname,
+    avatar: u.avatar || '', bio: u.bio || '',
+    role: u.role, tier: u.tier || '',
+  };
+}
+
+/**
+ * 签票。两个入口共用：
+ *   POST /api/sso/issue       —— 凭 session cookie（laolv.org 的 /sso/start 用这个）
+ *   POST /api/sso/issue-by-key —— 凭服务端密钥（各站自己也能发起，比如引导登录）
+ */
+async function ssoIssue(req, res, byKey) {
+  /* ★ 请求体只能读一次（流被消费完就没了）。
+     第一版在 byKey 分支里读了一次、后面又读一次 → 第二次永远空对象，
+     `to` 变成空串 → 报"缺少目标站"。这里统一在最前面读一次。 */
+  const b = await readJson(req).catch(() => ({}));
+
+  let me = null;
+  if (byKey) {
+    const k = keyOk(req, 'x-channel-key', 'CHANNEL_ADMIN_KEY');
+    if (!k.ok) return json(res, k.why.includes('没有配置') ? 503 : 403, { ok: false, err: k.why });
+    const uname = String((b && b.username) || '').trim();
+    if (uname) {
+      me = db.prepare("SELECT * FROM users WHERE lower(username)=lower(?) AND status='active'").get(uname);
+    }
+    if (!me) return json(res, 404, { ok: false, err: '账号不存在或不可用' });
+  } else {
+    me = sessionUser(req);
+    if (!me) return json(res, 401, { ok: false, err: '请先登录' });
+  }
+
+  const to = String((b && b.to) || '').replace(/\/+$/, '');
+  if (!to) return json(res, 400, { ok: false, err: '缺少目标站' });
+  if (!SSO_ORIGINS.includes(to)) {
+    return json(res, 400, { ok: false, err: '目标站不在白名单', allowed: SSO_ORIGINS });
+  }
+
+  const t = now();
+  const code = crypto.randomBytes(32).toString('hex');   // 64 字符
+  db.prepare(`INSERT INTO sso_codes (code,user_id,to_origin,created_at,used_at,used_from)
+    VALUES (?,?,?,?,0,'')`).run(code, me.id, to, t);
+  /* 顺手清掉过期票据：这张表只该有几十秒内的东西，不清会一直长 */
+  try { db.prepare('DELETE FROM sso_codes WHERE created_at < ?').run(t - 600); } catch (e) { /* 清理失败不影响签票 */ }
+  audit(me.id, me.username, 'sso_issue', 0, to);
+  json(res, 200, { ok: true, code, exp: t + SSO_TTL, to, user: publicUser(me) });
+}
+
+route('POST', '/api/sso/issue', (req, res) => ssoIssue(req, res, false));
+route('POST', '/api/sso/issue-by-key', (req, res) => ssoIssue(req, res, true));
+
+/**
+ * 兑票。**只接受服务端密钥**（浏览器不许直接调）。
+ * 成功返回一个新 session token，由目标站种到自己域下。
+ */
+route('POST', '/api/sso/redeem', async (req, res) => {
+  const k = keyOk(req, 'x-channel-key', 'CHANNEL_ADMIN_KEY');
+  if (!k.ok) return json(res, k.why.includes('没有配置') ? 503 : 403, { ok: false, err: k.why });
+
+  const b = await readJson(req);
+  const code = String((b && b.code) || '');
+  const origin = String((b && b.origin) || '').replace(/\/+$/, '');
+  if (code.length !== 64) return json(res, 400, { ok: false, err: '票格式不对' });
+  if (!origin) return json(res, 400, { ok: false, err: '缺少来源站' });
+
+  const t = now();
+  /* 先查（要判断归属与时效），再原子占用 —— 顺序不能反：
+     反了会把票用掉再发现"不是给你的"，用户白跑一趟。 */
+  const row = db.prepare('SELECT code,user_id,to_origin,created_at,used_at FROM sso_codes WHERE code=?').get(code);
+  if (!row) return json(res, 400, { ok: false, err: '票不存在' });
+  if (row.used_at) return json(res, 400, { ok: false, err: '票已被使用' });
+  if (t - row.created_at > SSO_TTL) return json(res, 400, { ok: false, err: '票已过期，请重新跳转' });
+  if (row.to_origin && row.to_origin !== origin) {
+    return json(res, 400, { ok: false, err: '这张票不是签给这个站的' });
+  }
+
+  /* 原子占用：两个并发请求只有一个 changes=1 */
+  const used = db.prepare('UPDATE sso_codes SET used_at=?, used_from=? WHERE code=? AND used_at=0')
+    .run(t, origin, code);
+  if (used.changes !== 1) return json(res, 400, { ok: false, err: '票已被使用' });
+
+  const u = db.prepare(`SELECT id,username,email,nickname,bio,avatar,website,social,role,status,
+      approved,tier FROM users WHERE id=?`).get(row.user_id);
+  if (!u || u.status !== 'active') return json(res, 400, { ok: false, err: '账号不可用' });
+
+  const token = createSessionRaw(u.id, 'sso:' + origin, '');
+  audit(u.id, u.username, 'sso_redeem', 0, origin);
+  json(res, 200, { ok: true, token, user: publicUser(u) });
+});
+
+route('GET', '/api/users/:id', (req, res, params) => {
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(Number(params.id));
+  if (!u || u.status !== 'active') return json(res, 404, { ok: false, err: '用户不存在' });
+  json(res, 200, { ok: true, user: publicUser(u) });
+});
+
+/* 按用户名查人（2026-12-04，茶客 chake.org 的「注册即开通博客」要用）
+ * -------------------------------------------------------------------------
+ * 为什么必须有这个接口：chake 的用户访问 `名字.chake.org`，博客服务在本地库里
+ * 查不到这个子域时，要判断"这个用户名到底存不存在" —— 只有账号中心知道。
+ * 存在就**懒开通**一个博客，不存在才 404。
+ *
+ * ★ 只返回 publicUser（公开信息），不带 email / 手机号 / 密码哈希。
+ * ★ 只认 status='active'：注销/封禁的用户不该还能开博客。
+ * ★ 用 lower(username) 匹配：用户名大小写不敏感，而子域一定小写，
+ *   不忽略大小写的话 `Banshan_Tea` 这个用户永远开不出博客。 */
+route('GET', '/api/users/by-name/:name', (req, res, params) => {
+  /* ★ 不再 decode：`match()` 里已经 decodeURIComponent 过了，
+     再解一次，用户名里有 `%` 的就会抛 URIError → 500。 */
+  const name = String(params.name || '').trim();
+  if (!name) return json(res, 400, { ok: false, err: '缺少用户名' });
+  const u = db.prepare("SELECT * FROM users WHERE lower(username)=lower(?) AND status='active'").get(name);
+  if (!u) return json(res, 404, { ok: false, err: '用户不存在' });
+  json(res, 200, { ok: true, user: publicUser(u) });
+});
+
+route('GET', '/api/admin/users', (req, res) => {
+  const me = requireAdmin(req, res);
+  if (!me) return;
+  const u = new URL(req.url, 'http://x');
+  const kw = String(u.searchParams.get('kw') || '').trim();
+  const st = String(u.searchParams.get('status') || '');
+  const where = [];
+  const args = [];
+  if (kw) {
+    where.push('(username LIKE ? OR email LIKE ? OR nickname LIKE ? OR site_url LIKE ?)');
+    args.push('%' + kw + '%', '%' + kw + '%', '%' + kw + '%', '%' + kw + '%');
+  }
+  if (st === 'pending') where.push('approved=0');
+  else if (st === 'active') where.push("status='active' AND approved=1");
+  else if (st === 'disabled') where.push("status='disabled'");
+  const sql = `SELECT * FROM users ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY
+    CASE WHEN approved=0 THEN 0 ELSE 1 END, id DESC LIMIT 500`;
+  const rows = db.prepare(sql).all(...args);
+  json(res, 200, {
+    ok: true,
+    users: rows.map(r => ({ ...selfUser(r), legacyId: r.legacy_id || 0, legacySrc: r.legacy_src || '' })),
+    pending: db.prepare('SELECT COUNT(*) c FROM users WHERE approved=0').get().c,
+  });
+});
+
+route('POST', '/api/admin/users', async (req, res) => {
+  const me = requireAdmin(req, res);
+  if (!me) return;
+  if (!requireDevice(res, me, 3, 'admin_users_create')) return;
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+
+  const username = String(b.username || '').trim();
+  const email = String(b.email || '').trim().toLowerCase();
+  const nickname = String(b.nickname || '').trim().slice(0, 20);
+  const role = b.role === 'admin' ? 'admin' : 'user';
+  const tier = b.tier === 'vip' ? 'vip' : 'free';
+  const siteName = String(b.siteName || '').trim().slice(0, 60);
+  const siteUrl = normDomain(b.siteUrl);
+
+  if (!NAME_RE.test(username)) return json(res, 400, { ok: false, err: '账号 2~50 位，不能含空格' });
+  if (email && !MAIL_RE.test(email)) return json(res, 400, { ok: false, err: '邮箱格式不对' });
+  if (siteUrl && !validDomain(siteUrl)) return json(res, 400, { ok: false, err: '网址格式不对' });
+
+  const autoPw = !b.pw;
+  let pw = String(b.pw || '');
+  if (autoPw) pw = crypto.randomBytes(9).toString('base64').replace(/[+/=]/g, '').slice(0, 12) + 'aA1';
+  const weak = P.checkStrength(pw);
+  if (weak) return json(res, 400, { ok: false, err: weak });
+
+  const dup = db.prepare('SELECT id FROM users WHERE lower(username)=lower(?) OR (email<>? AND lower(email)=lower(?))')
+    .get(username, '', email || '\u0000');
+  if (dup) return json(res, 409, { ok: false, err: '账号或邮箱已被占用' });
+
+  const { hash, algo } = P.hashPassword(pw);
+  const t = now();
+  /* P0-12：自动生成的口令是"一次性"的 —— 标记 must_change_pw，
+     首次登录必须换掉。用户自己填的密码不强制（他刚想过用什么）。
+     ★ 装站向导走的就是这条路（pw 留空），所以这条路一定要标上，
+       否则"随机密码"会变成长久使用的密码，等于没做防护。 */
+  const mustChange = autoPw ? 1 : 0;
+  const info = db.prepare(`INSERT INTO users
+    (username,email,pw_hash,pw_algo,nickname,role,status,approved,approved_at,audit_note,tier,
+     site_name,site_url,apply_reason,must_change_pw,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(username, email, hash, algo, nickname || username, role, 'active', 1, t,
+      '管理员直接开通', tier, siteName, siteUrl, '', mustChange, t, t);
+  const uid = Number(info.lastInsertRowid);
+  audit(me.id, me.username, 'admin_create_user', uid, username + (mustChange ? '（一次性口令）' : ''));
+
+  json(res, 200, {
+    ok: true, id: uid,
+    password: autoPw ? pw : undefined,
+    mustChangePw: !!mustChange,
+    user: selfUser(db.prepare('SELECT * FROM users WHERE id=?').get(uid)),
+  });
+});
+
+route('PATCH', '/api/admin/users/:id', async (req, res, params) => {
+  const me = requireAdmin(req, res);
+  if (!me) return;
+  if (!requireDevice(res, me, 3, 'admin_users_patch')) return;
+  const uid = Number(params.id);
+  const target = db.prepare('SELECT * FROM users WHERE id=?').get(uid);
+  if (!target) return json(res, 404, { ok: false, err: '用户不存在' });
+
+  const b = await readJson(req);
+  if (!b) return json(res, 400, { ok: false, err: '请求格式不对' });
+  const t = now();
+  const sets = [];
+  const args = [];
+  const changes = [];
+
+  if (b.approved != null) {
+    const v = b.approved ? 1 : 0;
+    sets.push('approved=?'); args.push(v);
+    if (v) { sets.push('approved_at=?'); args.push(t); }
+    changes.push('审核=' + (v ? '通过' : '驳回'));
+  }
+  if (b.status != null) {
+    const v = b.status === 'disabled' ? 'disabled' : 'active';
+    if (v === 'disabled' && uid === me.id) return json(res, 400, { ok: false, err: '不能停用自己的账号' });
+    sets.push('status=?'); args.push(v);
+    changes.push('状态=' + v);
+  }
+  if (b.role != null) {
+    const v = b.role === 'admin' ? 'admin' : 'user';
+    if (v !== 'admin' && uid === me.id) return json(res, 400, { ok: false, err: '不能撤销自己的超管权限' });
+    if (v !== 'admin' && target.role === 'admin') {
+      const left = db.prepare("SELECT COUNT(*) c FROM users WHERE role='admin' AND status='active' AND id<>?").get(uid).c;
+      if (left === 0) return json(res, 400, { ok: false, err: '这是最后一个超管，不能降级' });
+    }
+    sets.push('role=?'); args.push(v);
+    changes.push('角色=' + v);
+  }
+  if (b.tier != null) {
+    sets.push('tier=?'); args.push(b.tier === 'vip' ? 'vip' : 'free');
+    changes.push('等级=' + (b.tier === 'vip' ? 'VIP' : '普通'));
+  }
+  if (b.note != null) { sets.push('audit_note=?'); args.push(String(b.note).slice(0, 500)); }
+  if (b.nickname != null) { sets.push('nickname=?'); args.push(String(b.nickname).trim().slice(0, 20)); }
+
+  let newPw;
+  if (b.pw != null && String(b.pw) !== '') {
+    newPw = String(b.pw);
+    const weak = P.checkStrength(newPw);
+    if (weak) return json(res, 400, { ok: false, err: weak });
+    const h = P.hashPassword(newPw);
+    sets.push('pw_hash=?', 'pw_algo=?'); args.push(h.hash, h.algo);
+    changes.push('重置密码');
+  }
+
+  if (!sets.length) return json(res, 400, { ok: false, err: '没有要改的内容' });
+  sets.push('updated_at=?'); args.push(t); args.push(uid);
+  db.prepare(`UPDATE users SET ${sets.join(',')} WHERE id=?`).run(...args);
+
+  if ((b.approved === 0 || b.status === 'disabled') || newPw) killUserSessions(uid);
+
+  audit(me.id, me.username, 'admin_update_user', uid, changes.join(' '));
+  json(res, 200, { ok: true, user: selfUser(db.prepare('SELECT * FROM users WHERE id=?').get(uid)) });
+});
+
+route('DELETE', '/api/admin/users/:id', (req, res, params) => {
+  const me = requireAdmin(req, res);
+  if (!me) return;
+  if (!requireDevice(res, me, 3, 'admin_users_delete')) return;
+  const uid = Number(params.id);
+  if (uid === me.id) return json(res, 400, { ok: false, err: '不能删除自己的账号' });
+  const target = db.prepare('SELECT * FROM users WHERE id=?').get(uid);
+  if (!target) return json(res, 404, { ok: false, err: '用户不存在' });
+  if (target.role === 'admin') {
+    const left = db.prepare("SELECT COUNT(*) c FROM users WHERE role='admin' AND id<>?").get(uid).c;
+    if (left === 0) return json(res, 400, { ok: false, err: '这是最后一个超管，不能删除' });
+  }
+  db.prepare('DELETE FROM users WHERE id=?').run(uid);   // 级联删 sessions / sites
+  audit(me.id, me.username, 'admin_delete_user', uid, target.username);
+  json(res, 200, { ok: true });
+});
+
+route('GET', '/api/admin/stats', (req, res) => {
+  const me = requireAdmin(req, res);
+  if (!me) return;
+  const t = now();
+  json(res, 200, {
+    ok: true,
+    users: db.prepare('SELECT COUNT(*) c FROM users').get().c,
+    pending: db.prepare('SELECT COUNT(*) c FROM users WHERE approved=0').get().c,
+    disabled: db.prepare("SELECT COUNT(*) c FROM users WHERE status='disabled'").get().c,
+    admins: db.prepare("SELECT COUNT(*) c FROM users WHERE role='admin'").get().c,
+    online: db.prepare('SELECT COUNT(DISTINCT user_id) c FROM sessions WHERE expires_at>?').get(t).c,
+    sites: db.prepare('SELECT COUNT(*) c FROM sites').get().c,
+    recent: db.prepare('SELECT id,username,nickname,created_at,approved FROM users ORDER BY id DESC LIMIT 10').all(),
+  });
+});
+
+
+const server = http.createServer(async (req, res) => {
+  let pathname = '/';
+  try {
+    const u = new URL(req.url, 'http://' + (req.headers.host || 'x'));
+    pathname = u.pathname.replace(/\/+$/, '') || '/';
+  } catch (e) {
+    return json(res, 400, { ok: false, err: 'bad url' });
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': req.headers.origin || '*',
+      'Access-Control-Allow-Credentials': 'true',
+      'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+      'Access-Control-Allow-Headers': 'content-type',
+      'Access-Control-Max-Age': '86400',
+    });
+    return res.end();
+  }
+
+  if (pathname.startsWith('/account-api/')) pathname = '/api' + pathname.slice('/account-api'.length);
+
+  if (await ADMINAPI.mount(req, res, pathname, {
+    channel: 'account',
+    label: '账号',
+    /* 不挂 /api/channel/theme：账号中心没有 lib/theme.js，也不渲染前台页面，
+       没有任何地方要用默认色系。没人会往这里推 —— 关掉是把"不可能"写出来。 */
+    palette: false,
+    dataDir: path.dirname(require('./lib/db').DB_FILE),
+    db: () => db,
+    summary: () => {
+      const t = now();
+      const one = (sql, ...a) => { try { return db.prepare(sql).get(...a).c || 0; } catch (e) { return 0; } };
+      return {
+        users: one('SELECT COUNT(*) c FROM users'),
+        pending: one('SELECT COUNT(*) c FROM users WHERE approved=0'),
+        disabled: one("SELECT COUNT(*) c FROM users WHERE status='disabled'"),
+        admins: one("SELECT COUNT(*) c FROM users WHERE role='admin'"),
+        online: one('SELECT COUNT(DISTINCT user_id) c FROM sessions WHERE expires_at>?', t),
+        todayNew: one('SELECT COUNT(*) c FROM users WHERE created_at>?', t - 86400),
+      };
+    },
+  })) return;
+
+  const m = match(req.method, pathname);
+  if (!m) return json(res, 404, { ok: false, err: '接口不存在' });
+
+  const origin = req.headers.origin;
+  if (origin) {
+    try {
+      const oh = new URL(origin).hostname;
+      if (oh === 'laolv.org' || oh.endsWith('.laolv.org') || oh === '127.0.0.1' || oh === 'localhost') {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        res.setHeader('Vary', 'Origin');
+      }
+    } catch (e) { /* 畸形 Origin 直接忽略 */ }
+  }
+
+  Promise.resolve()
+    .then(() => m.handler(req, res, m.params))
+    .catch(err => {
+      console.error('[accountd]', req.method, pathname, err && err.message);
+      if (!res.headersSent) json(res, 500, { ok: false, err: '服务器开小差了，稍后再试' });
+    });
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`accountd listening on http://${HOST}:${PORT}`);
+  console.log(`  db=${require('./lib/db').DB_FILE}`);
+  console.log(`  cookie=${COOKIE_NAME} domain=${COOKIE_DOMAIN || '(host-only)'}`);
+  console.log(`  php=${P.PHP_AVAILABLE() ? '可用（老站 bcrypt 密码可校验）' : '不可用（bcrypt 账号需重置密码）'}`);
+});
+
+process.on('SIGTERM', () => { server.close(() => process.exit(0)); });
+process.on('SIGINT', () => { server.close(() => process.exit(0)); });
+
+module.exports = { server, db };

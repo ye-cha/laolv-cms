@@ -1,0 +1,12 @@
+{
+  "key": "share",
+  "name": "分享",
+  "desc": "文章底部：复制链接、微信、微博。不引第三方脚本。",
+  "version": "1.0.0",
+  "requires": ["blog"],
+  "placement": { "default": "blog:after", "allowed": ["blog:after"], "slot": "", "weight": 150 },
+  "enabledByDefault": true,
+  "settings": [
+    { "k": "showWeibo", "label": "显示微博按钮", "t": "switch" }
+  ]
+}

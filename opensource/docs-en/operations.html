@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operations — laolv documentation</title>
+<meta name="description" content="Backups with VACUUM INTO, the two login modes, why time is stored in UTC, and what to do when a deploy goes wrong.">
+<link rel="canonical" href="https://new.chake.org/docs-en/operations.html">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+
+<aside class="side">
+  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <nav>
+    <a href="index.html">Overview</a>
+    <a href="quickstart.html">Quick start</a>
+    <a href="architecture.html">Architecture</a>
+    <a href="themes.html">Themes</a>
+    <a class="on" href="operations.html">Operations</a>
+    <a href="faq.html">FAQ and status</a>
+  </nav>
+  <div class="lang">
+    <a href="README.en.md">README (EN)</a> · <a href="README.zh.md">README (Chinese)</a>
+  </div>
+</aside>
+
+<main>
+<article>
+  <h1>Operations</h1>
+  <p class="lead">Three things break self-hosted sites more often than features:
+  a backup that was never verified, a login entry point configured twice, and a timezone
+  offset applied in two places.</p>
+
+  <h2>Backups</h2>
+  <p>One command backs up all installed databases and verifies each copy immediately:</p>
+  <pre><code>node laolvctl backup --all --keep 7     # all databases, keep 7 generations
+node laolvctl backup --db blog          # one database
+node laolvctl list                      # what exists</code></pre>
+
+  <h3>Why <code>VACUUM INTO</code> instead of <code>cp</code></h3>
+  <p>Copying a live SQLite file — which in WAL mode also has <code>-wal</code> and
+  <code>-shm</code> siblings — can capture a half-finished transaction. Restoring it later
+  fails <code>integrity_check</code> with errors that point at random pages, and at that
+  moment it is the only copy you have. <code>VACUUM INTO</code> produces a consistent
+  snapshot whether or not writes are in flight.</p>
+
+  <h3>Every backup is verified on the spot</h3>
+  <p>The backup is not reported as successful until <code>integrity_check</code> passes and
+  the row counts of key tables match the source. A backup you have not verified is not a
+  backup; it is a file with a reassuring name.</p>
+
+  <h3>The honest version of "all databases at one instant"</h3>
+  <p>These are independent SQLite files with no cross-database transaction. What the tool
+  guarantees is that every database is captured inside one window, and records the window
+  size as <code>window_ms</code> in <code>manifest.json</code> together with each
+  database's own <code>snapshot_at</code>. Measured across five databases: about
+  <b>55 ms</b>. Claiming a true single instant would be a stronger promise than the storage
+  engine can keep.</p>
+
+  <p>A database that does not exist is <b>skipped, not failed</b>, so a two-shell install
+  backs up cleanly and cron does not go red every night.</p>
+
+  <pre><code>20 4 * * * cd /opt/laolv/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1</code></pre>
+
+  <h2>The login entry point</h2>
+  <p>There is one login page. Which domain serves it is decided by a single variable:</p>
+  <table>
+    <tr><th><code>PUBLIC_ORIGIN_BLOG</code></th><th>Mode</th><th>Behaviour</th></tr>
+    <tr>
+      <td>unset</td>
+      <td>single site (default)</td>
+      <td>The login page renders on this site. The password is still checked by the account
+      service; the session cookie is set on this domain.</td>
+    </tr>
+    <tr>
+      <td>set, e.g. <code>https://example.com</code></td>
+      <td>multi site</td>
+      <td><code>/login</code>, <code>/register</code> and other login-required redirects go
+      to that domain, so several sites share one session.</td>
+    </tr>
+  </table>
+
+  <div class="warn">
+    <p><b>Do not set it to the same address as <code>PUBLIC_ORIGIN</code>.</b> It is
+    collapsed to single-site mode automatically, because otherwise <code>/login</code>
+    redirects to itself and the browser reports "too many redirects".</p>
+  </div>
+
+  <p>Single-site mode is <b>not</b> a second account system. Password checks, lockouts and
+  audit all stay in the account service; the other shell only sets the session on its own
+  domain. With <code>AUTH_LOCAL=1</code> (reading a shared read-only account database) no
+  login form is rendered at all, since only the main site can create a session in that
+  deployment and a form that cannot submit is dishonest.</p>
+
+  <h2>Time</h2>
+  <p><code>published_at</code> is stored as a UTC second-precision string. Display code
+  adds eight hours and formats for Asia/Shanghai. Storage and presentation never both
+  apply the offset.</p>
+  <p>Getting this wrong is quiet and expensive: a value stored in local time and then
+  offset again on display showed 20:15 as 04:15 the next day. It also corrupts CSV exports
+  and sorting across a data migration. When importing old data that was stored in local
+  time, subtract eight hours before inserting.</p>
+
+  <h2>After a bad deploy</h2>
+  <ol>
+    <li><b>Check what actually broke before changing anything.</b> A page that renders
+    without styles is usually a failing asset request, not a rendering bug — look at the
+    response code for the stylesheet before touching templates.</li>
+    <li><b>Restore the previous release directory, not individual files.</b> Partial copies
+    are how a working site turns into a half-updated one.</li>
+    <li><b>Re-run the gate suite</b> for the shell you touched. A single green page load
+    proves less than one failing gate.</li>
+  </ol>
+
+  <div class="note">
+    <p>Log lines worth knowing: a request that fails inside a route handler is logged with
+    the path and the exception message, and the response is a 500 with a short body. If you
+    see the same path failing repeatedly with an exception that names a function, the
+    function is missing from a module's exports — that is a code problem, not a
+    configuration problem, and no amount of restarting will fix it.</p>
+  </div>
+
+  <div class="pager">
+    <a href="themes.html">← Themes</a>
+    <a class="r" href="faq.html">Next: FAQ and status →</a>
+  </div>
+
+  <footer class="foot">laolv is MIT licensed. Documentation for the current release.</footer>
+</article>
+</main>
+
+</div>
+</body>
+</html>

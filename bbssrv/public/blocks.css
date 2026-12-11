@@ -1,0 +1,251 @@
+/* AUTO-GENERATED from shared/blocks.css (b13c3fbb3387) — 不要直接改这个文件，改 shared/blocks.css 后跑 node shared/gen-css.js */
+/* ============================================================================
+   公用积木（Block）—— 页内元素的固定画法
+   ----------------------------------------------------------------------------
+   ★ shared/blocks.css，由 shared/gen-css.js 复制到各站 public/blocks.css。
+   ★★ 这里只有一个原则：**画法固定，容量自由**。
+     按钮永远 36px、胶囊永远 26px、行永远 44px、圆角永远 4px；
+     频道能决定的只有"放几列、放哪几块、有没有简介"。
+     改尺寸要改这里（一处），不许在某站 CSS 里另写一个高度。
+
+   依赖 shared/tokens.css 的变量。**必须放在本站样式之前**，
+   这样本站已有的同名规则（历史遗留）仍然优先，迁移可以一站一站做。
+   ============================================================================ */
+
+/* ───────── 按钮 ─────────
+   36px 高 / 700 字重 / 主色实心。次按钮白底主色字。
+   ★ 白字在 --brand 上只有 3.3:1，所以实心底一律用 --brand-deep（5.1:1）。 */
+.btn,
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 36px; padding: 0 16px;
+  border: 1px solid var(--brand-deep); border-radius: var(--r);
+  background-color: var(--brand-deep); color: #fff;
+  font-size: 15px; font-weight: 700; line-height: 1;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.btn:hover,
+.btn-primary:hover {
+  background: var(--brand); border-color: var(--brand); color: #fff;
+  text-decoration: none;
+}
+.btn-ghost,
+.btn.ghost {
+  background: #fff; color: var(--brand-ink); border-color: var(--line);
+}
+.btn-ghost:hover,
+.btn.ghost:hover {
+  background: var(--brand-dim); border-color: var(--brand-line); color: var(--brand-ink);
+}
+.btn-sm { height: 30px; padding: 0 12px; font-size: 15px; }
+.btn-lg { height: 42px; padding: 0 20px; font-size: 15px; }
+/* 危险动作（删除 / 下架）：只有真危险才用，别拿它做强调 */
+.btn-danger { background: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: #97141b; border-color: #97141b; }
+/* 禁用态：不靠变淡表达，直接降不透明度并禁指针 */
+.btn[disabled], .btn.is-off { opacity: .55; pointer-events: none; }
+
+/* ───────── 输入框 ─────────
+   16px 起：iOS Safari 对 <16px 的输入框会自动放大页面，那是"打字突然变全屏"。 */
+.input,
+input[type="text"].input,
+input[type="search"].input,
+input[type="url"].input,
+input[type="email"].input,
+textarea.input,
+select.input {
+  width: 100%; min-width: 0; height: 36px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: #fff; color: var(--ink);
+  /* 显式写全字体栈，不用 inherit：部分浏览器内置表单样式会覆盖继承值，
+     落到系统默认字体后汉字字形跨平台不一致（雅黑 / 苹方 / 思源各有各的宽度）。 */
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+               "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  font-size: 16px; line-height: 1.4;
+}
+textarea.input { height: auto; min-height: 96px; padding: 9px 11px; resize: vertical; }
+.input:focus {
+  outline: none; border-color: var(--brand-deep);
+  box-shadow: 0 0 0 3px rgba(63, 129, 240, .16);
+}
+.input::placeholder { color: var(--ink-4); }
+
+/* ───────── 卡片 ───────── */
+.card {
+  padding: 14px 16px;
+  border: 1px solid var(--line-2); border-radius: var(--r);
+  background: #fff; min-width: 0;
+}
+.card-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.card-h h3, .card-h h4 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.card-t { font-size: 13px; line-height: 1.7; color: var(--ink-3); }
+
+/* ───────── 胶囊（筛选 / 标签 / 切换） ─────────
+   26px 高、圆角 99。选中态实心主色 —— 静止态就看得出来，不靠 hover。 */
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 26px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 99px;
+  background: #fff; color: var(--ink-2);
+  font-size: 13px; text-decoration: none; white-space: nowrap;
+}
+.pill:hover { border-color: var(--brand-line); background: var(--brand-dim); color: var(--brand-ink); text-decoration: none; }
+.pill.on, .pill[aria-current="page"] {
+  background-color: var(--brand-deep); border-color: var(--brand-deep);
+  color: #fff; font-weight: 700;
+}
+.pill.on:hover { background-color: var(--brand-deep); color: #fff; }
+
+/* ───────── 行列表 ─────────
+   44px 高、虚线下边。虚线与实线混用是原型的辨识度，保留。
+   ★ 当前项用左侧 3px 实心竖条 + 浅底：静止态看得出来，不靠 hover。 */
+.row {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 8px 10px;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--ink); text-decoration: none; min-width: 0;
+}
+.row:last-child { border-bottom: 0; }
+.row:hover { background: var(--brand-soft); text-decoration: none; }
+.row.on, .row[aria-current="page"] {
+  background: var(--brand-dim); box-shadow: inset 3px 0 0 var(--brand-deep);
+  font-weight: 700;
+}
+.row-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 1.5; }
+.row-m { flex: 0 0 auto; font-size: 13px; color: var(--ink-4); }
+
+/* ───────── 区块标题 ─────────
+   20px/700 + 「共 N 个」+ 右侧"查看全部 →"。（中文 18px 标题在页面里分不出层，
+   与 .prose h3 同档 20px；层次靠字号 + 颜色 + 上方留白，不靠字重 —— 只有 400/700 两档。）
+   右侧那个链接必须有常驻下划线（虚线），否则读者看不出能点。 */
+.sec-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.sec-h { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.45; color: var(--ink); }
+.sec-n { font-size: 13px; color: var(--ink-4); }
+.sec-more {
+  margin-left: auto; font-size: 13.5px; color: var(--brand-ink);
+  border-bottom: 1px dashed var(--brand-line); padding-bottom: 1px; text-decoration: none;
+}
+.sec-more:hover { border-bottom-style: solid; text-decoration: none; }
+
+/* ───────── 空态 ─────────
+   图标 + 一句说明 + **一个出路**。只说"没有"等于把门关掉。 */
+.empty {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 40px 20px; text-align: center; color: var(--ink-3);
+}
+.empty svg { color: var(--ink-4); }
+.empty h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-2); }
+.empty p { margin: 0; font-size: 14px; line-height: 1.7; max-width: 30em; }
+
+/* ───────── 分页 ─────────
+   ★ 只有一页时**不渲染**（服务端判断），不要靠 CSS 藏 —— 藏了仍然占位、仍然被读屏念。 */
+.pager { display: flex; align-items: center; gap: 6px; margin: 22px 0 0; flex-wrap: wrap; }
+.pager a, .pager span {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 32px; height: 32px; padding: 0 9px;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: #fff; color: var(--ink-2); font-size: 13.5px; text-decoration: none;
+}
+.pager a:hover { border-color: var(--brand-line); background: var(--brand-dim); color: var(--brand-ink); text-decoration: none; }
+.pager .on { background-color: var(--brand-deep); border-color: var(--brand-deep); color: #fff; font-weight: 700; }
+.pager .is-off { color: var(--ink-4); background: var(--line-3); }
+
+/* ───────── 提示条 ─────────
+   ★ 只许在页面顶部通栏出现，不许浮在右下角挡内容（老吕第一原则）。 */
+.notice {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--brand-line); border-left: 3px solid var(--brand-deep);
+  border-radius: var(--r); background: var(--brand-soft);
+  font-size: 14px; line-height: 1.7; color: var(--ink-2);
+}
+.notice.is-warn { border-color: var(--warm-line); border-left-color: var(--warm); background: var(--warm-dim); }
+.notice.is-bad { border-color: #f2c9c6; border-left-color: var(--danger); background: #fdf1f0; }
+.notice.is-ok { border-color: #c6e6d4; border-left-color: var(--ok); background: #f0f9f4; }
+
+/* ───────── 表格 ─────────
+   表头 13px --ink-4、行高 40、数字右对齐（读数时不用来回找位数）。 */
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tbl th {
+  padding: 8px 10px; text-align: left; font-weight: 400; font-size: 13px;
+  color: var(--ink-4); border-bottom: 1px solid var(--line);
+}
+.tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line-2); color: var(--ink-2); }
+.tbl th.num, .tbl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl tr:hover td { background: var(--brand-soft); }
+
+/* ───────── 标签（标签云里的 tag，比 pill 更轻） ───────── */
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border: 1px solid var(--warm-line); border-radius: var(--r-sm);
+  background: var(--warm-dim); color: var(--warm);
+  font-size: 12.5px; text-decoration: none;
+}
+.tag:hover { border-color: var(--warm); text-decoration: none; }
+
+/* ───────── 正文排版基线 ─────────
+   汉字是等高墨块：1.5 行高会挤成灰墙；80 字一行会丢行；微软雅黑只有 400/700 两档。 */
+.prose { font-size: 17px; line-height: 1.78; color: var(--ink); }
+.prose > * + * { margin-top: 1.1em; }
+/* ★ 标题行高 1.35 是规范值，不是笔误：中文一二级标题（24–34px）该用 1.25–1.35。
+   1.7 是**正文**的要求 —— 标题用 1.7 会散成两行、层次也没了。
+   tools 里的审计脚本只认「行高 <1.6 = FAIL」，会把这一条误报出来，已确认可忽略。 */
+.prose h2 { font-size: 24px; line-height: 1.35; margin-top: 1.8em; }
+.prose h3 { font-size: 20px; line-height: 1.45; margin-top: 1.5em; }
+/* 行宽按字算：38em ≈ 38 个汉字，落在中文长文 30–40 字的甜区 */
+.prose p, .prose li { max-width: 38em; }
+.prose a { color: var(--brand-ink); text-decoration: underline; text-decoration-color: rgba(31, 106, 212, .32); text-underline-offset: 3px; }
+.prose a:hover { text-decoration-color: currentColor; }
+.prose img { max-width: 100%; height: auto; }
+.prose blockquote {
+  margin: 1.2em 0; padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--brand-line); color: var(--ink-2);
+}
+
+/* ───────── 工具类（只留真正常用的，别让它变成第二个框架） ───────── */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.wrap { max-width: var(--wrap); margin: 0 auto; padding-left: var(--pad); padding-right: var(--pad); }
+.hr { height: 1px; background: var(--line-2); border: 0; margin: 22px 0; }
+
+/* ============================================================================
+   关于中文排版的审计告警（chinese-frontend 的 audit_cn.py）
+   ----------------------------------------------------------------------------
+   这个检查器只按「行高 <1.6 = 问题」判，不区分标题 / 按钮 / 输入框。以下三类
+   **确认可忽略**，不要再"按规范"改成 1.7：
+
+     · .prose h2 / h3 的行高 1.35 / 1.45 —— 中文一二级/三级标题的规范值就是
+       1.25–1.35 与 1.45。1.7 是**正文**的要求，标题用 1.7 会散掉、层次也没了。
+       ★ 2026-12-02 复核：审计器会报 CN004 FAIL，因为它的"正文级"按选择器前缀认
+       （`body|.prose|.post|p|article|…`），而标题必须带 `.prose` 才能只作用于正文区
+       → 标题被当成正文判了 1.45 的门槛。同一个 h2 写成裸 `h2{}` 就能过，
+       但那会把站点级标题一起改掉。**这是启发式的局限，不是排版错误。**
+     · .btn / 输入框的 line-height:1 —— 单行控件，高度由 height 定、内容 flex 居中，
+       行高只影响行盒，不影响视觉。
+     · 12px–12.5px 的非汉字文本（`.ch-sep` 的「·」、`.atag` 里的英文）——
+       规范允许拉丁字母/符号用 12px，13px 的下限是针对**汉字**的。
+       （页头原来那行域名 `.sh-host` 已于 2026-11-24 删除，不再提它。）
+   ============================================================================ */
+
+/* ── 联系页（/contact）：地图卡 + 联系方式清单（2026-12-02）──────────────
+   地图卡本身在 map.css（公用组件）；这里只排它下面那张清单。
+   两个类都中性，企业站与博客共用，不进任何主题。 */
+.ct-wrap { max-width: 720px; }
+.ct-list { margin: 4px 0 0; border-top: 1px solid var(--line); }
+.ct-list > div {
+  display: flex; gap: 18px; align-items: baseline;
+  padding: 11px 0; border-bottom: 1px solid var(--line-2);
+  font-size: 16px; line-height: 1.75;
+}
+.ct-list dt { flex: 0 0 6em; color: var(--ink-3); font-size: 14px; }
+.ct-list dd { margin: 0; min-width: 0; word-break: break-word; }
+.ct-list a { color: var(--brand-ink); text-decoration: underline;
+  text-decoration-color: rgba(31,106,212,.32); text-underline-offset: 2px; }
+.ct-list a:hover { text-decoration-color: currentColor; }
+@media (max-width: 640px) {
+  .ct-list > div { flex-direction: column; gap: 2px; }
+  .ct-list dt { flex: none; }
+}

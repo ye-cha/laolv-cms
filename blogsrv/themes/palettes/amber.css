@@ -1,0 +1,19 @@
+/* laolv style · 色系：琥珀 Amber
+   ----------------------------------------------------------------------------
+   只覆盖色 token，不碰布局（版式见 themes/laolv/theme.css）。
+   秋茶、旧纸、灯光 —— 暖但不发黄，底色仍是白（发黄会让正文对比度掉）。
+   实测：--brand-ink #8a4a08 → 白底 6.6:1；白字在 #b45309 上 5.02:1。
+*/
+:root {
+  --brand:      #b45309;
+  --brand-deep: #9d4808;
+  --brand-ink:  #8a4a08;
+  --brand-ink2: #6f3b06;
+  --brand-dim:  rgba(180, 83, 9, .08);
+  --brand-dim2: rgba(180, 83, 9, .15);
+  --brand-soft: rgba(180, 83, 9, .03);
+  --brand-line: rgba(180, 83, 9, .20);
+  --head-bg:    var(--brand);
+  --foot-bg:    var(--brand-ink2);
+  --cover-grad: linear-gradient(135deg, #b45309 0%, #d07a25 46%, #e8b478 100%);
+}

@@ -1,0 +1,1 @@
+(function(){var s=document.currentScript;if(!s)return;var i=s.getAttribute('data-site');if(!i)return;try{var o=new URL(s.src).origin,n=s.nonce||'',t=document.createElement('script');t.async=1;t.src=o+'/a.js?s='+encodeURIComponent(i)+'&o='+encodeURIComponent(o)+(n?'&n='+encodeURIComponent(n):'');(document.head||document.documentElement).appendChild(t)}catch(e){}})();

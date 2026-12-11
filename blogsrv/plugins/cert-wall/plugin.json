@@ -1,0 +1,13 @@
+{
+  "key": "cert-wall",
+  "name": "资质证书",
+  "desc": "证书、检测报告、荣誉墙：图 + 说明一行一个。",
+  "version": "1.0.0",
+  "requires": ["corp"],
+  "placement": { "default": "corp:page", "allowed": ["corp:page", "corp:home"], "slot": "", "weight": 80 },
+  "enabledByDefault": false,
+  "settings": [
+    { "k": "title", "label": "小标题", "t": "text", "ph": "资质与检测" }
+  ],
+  "data": { "table": "plugin_cert", "schema": "CREATE TABLE IF NOT EXISTS plugin_cert (id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL DEFAULT '', caption TEXT DEFAULT '', sort INTEGER DEFAULT 0, on_ INTEGER DEFAULT 1)" }
+}

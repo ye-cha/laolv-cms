@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>问题反馈 · 疾风浏览器</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="/"><i>疾</i>疾风浏览器</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/download">下载</a>
+    <a href="/pricing">定价</a>
+    <a href="/gustwriter">简记</a>
+    <a href="/docs">帮助</a>
+  </nav>
+  <div class="right"><a href="/download" class="btn p sm">免费下载</a></div>
+</header>
+
+<section class="sec">
+  <div class="wrap-n">
+    <h1 style="font-size:32px">提个建议 / 报个问题</h1>
+    <p class="lead" style="margin-bottom:34px">不用注册就能提交。我们会逐条看，但不一定每条都回。</p>
+
+    <form class="form" onsubmit="return false">
+      <div class="fld">
+        <label for="kind">属于哪一类</label>
+        <select id="kind" data-ms="反馈-选择类型">
+          <option>功能建议</option>
+          <option>遇到了 bug</option>
+          <option>界面 / 体验问题</option>
+          <option>性能问题（慢、卡、占内存）</option>
+          <option>其它</option>
+        </select>
+      </div>
+
+      <div class="fld">
+        <label for="title">一句话概括</label>
+        <input type="text" id="title" placeholder="例如：书签栏折叠后重启会展开" data-ms="反馈-标题">
+        <div class="hint">越具体越好，方便我们复现</div>
+      </div>
+
+      <div class="fld">
+        <label for="detail">详细说说</label>
+        <textarea id="detail" placeholder="做了什么操作 → 期望看到什么 → 实际看到什么" data-ms="反馈-详情"></textarea>
+      </div>
+
+      <div class="fld">
+        <label>你的系统</label>
+        <div class="radios">
+          <label><input type="radio" name="os" checked> Windows</label>
+          <label><input type="radio" name="os"> macOS</label>
+          <label><input type="radio" name="os"> Linux</label>
+        </div>
+      </div>
+
+      <div class="fld">
+        <label for="mail">邮箱（可选）</label>
+        <input type="email" id="mail" placeholder="需要回复时填，我们只用来回这一件事" data-ms="反馈-邮箱">
+        <div class="hint">不会加入任何邮件列表，也不会发推广</div>
+      </div>
+
+      <button class="btn p lg" data-ms="反馈-提交">提交反馈</button>
+      <span class="muted" style="margin-left:14px">平均 2 个工作日内看一遍</span>
+    </form>
+
+    <div class="hr"></div>
+    <h3>急事可以直接发邮件</h3>
+    <p>如果是安全问题（比如发现能绕过隐私设置），请发 <a href="mailto:security@liulanqi.com">security@liulanqi.com</a>，我们会优先处理。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap"><div class="cp">© 2026 疾风浏览器　｜　<a href="/">返回首页</a></div></div>
+</footer>
+
+<script async src="__STAT_URL__/s.js" data-site="__SITE_ID__"></script>
+</body>
+</html>

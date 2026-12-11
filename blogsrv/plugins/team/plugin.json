@@ -1,0 +1,13 @@
+{
+  "key": "team",
+  "name": "团队成员",
+  "desc": "人像 + 姓名 + 职务 + 一句话。律所、咨询、工作室刚需。",
+  "version": "1.0.0",
+  "requires": ["corp"],
+  "placement": { "default": "corp:page", "allowed": ["corp:page", "corp:home"], "slot": "", "weight": 90 },
+  "enabledByDefault": false,
+  "settings": [
+    { "k": "title", "label": "小标题", "t": "text", "ph": "认识我们" }
+  ],
+  "data": { "table": "plugin_team", "schema": "CREATE TABLE IF NOT EXISTS plugin_team (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL DEFAULT '', title TEXT DEFAULT '', bio TEXT DEFAULT '', photo TEXT DEFAULT '', sort INTEGER DEFAULT 0, on_ INTEGER DEFAULT 1)" }
+}

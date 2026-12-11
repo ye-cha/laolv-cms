@@ -1,0 +1,19 @@
+/* laolv style · 色系：紫罗兰 Violet
+   ----------------------------------------------------------------------------
+   只覆盖色 token，不碰布局（版式见 themes/laolv/theme.css）。
+   低饱和紫：比蓝多一个性，又没到"设计师站"那种刺眼。
+   实测：--brand-ink #5b3fb0 → 白底 7.55:1；白字在 #6d4bc9 上 6.00:1。
+*/
+:root {
+  --brand:      #6d4bc9;
+  --brand-deep: #5f3fb5;
+  --brand-ink:  #5b3fb0;
+  --brand-ink2: #4b339a;
+  --brand-dim:  rgba(109, 75, 201, .08);
+  --brand-dim2: rgba(109, 75, 201, .15);
+  --brand-soft: rgba(109, 75, 201, .03);
+  --brand-line: rgba(109, 75, 201, .20);
+  --head-bg:    var(--brand);
+  --foot-bg:    var(--brand-ink2);
+  --cover-grad: linear-gradient(135deg, #6d4bc9 0%, #8d72dc 46%, #bdabeb 100%);
+}

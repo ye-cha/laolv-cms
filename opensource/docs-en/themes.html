@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Themes — laolv documentation</title>
+<meta name="description" content="How layouts and palettes are separated, the six blog layouts, the business-site themes, and the rules a new layout must follow.">
+<link rel="canonical" href="https://new.chake.org/docs-en/themes.html">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div class="wrap">
+
+<aside class="side">
+  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <nav>
+    <a href="index.html">Overview</a>
+    <a href="quickstart.html">Quick start</a>
+    <a href="architecture.html">Architecture</a>
+    <a class="on" href="themes.html">Themes</a>
+    <a href="operations.html">Operations</a>
+    <a href="faq.html">FAQ and status</a>
+  </nav>
+  <div class="lang">
+    <a href="README.en.md">README (EN)</a> · <a href="README.zh.md">README (Chinese)</a>
+  </div>
+</aside>
+
+<main>
+<article>
+  <h1>Themes</h1>
+  <p class="lead">A theme is two independent things: a <b>layout</b> (structure, type
+  scale, spacing) and a <b>palette</b> (colour only). Mixing them is how theme systems
+  end up with sixteen near-identical copies of the same page.</p>
+
+  <h2>Two layers, two storage keys</h2>
+  <table>
+    <tr><th>Layer</th><th>Controls</th><th>Stored in</th></tr>
+    <tr><td>Layout</td><td>DOM shape, type scale, spacing, responsive behaviour</td><td><code>blog.layout</code></td></tr>
+    <tr><td>Palette</td><td>Brand colour and background only — never structure</td><td><code>blog.theme</code></td></tr>
+  </table>
+  <p>They are separate keys on purpose. Sharing one key means "change the layout"
+  silently changes the colour, and old sites that stored a palette name suddenly have it
+  interpreted as a layout name — which fails by falling back to the default, without an
+  error.</p>
+
+  <h2>Blog layouts</h2>
+  <table>
+    <tr><th>Key</th><th>Name</th><th>Shape</th></tr>
+    <tr><td><code>laolv</code></td><td>Laolv</td><td>The baseline. Two columns, generous line height, reading-mode controls.</td></tr>
+    <tr><td><code>teabook</code></td><td>Tea Book</td><td>Book-like measure, tighter headings, chapter feel.</td></tr>
+    <tr><td><code>teadoc</code></td><td>Tea Doc (legacy)</td><td>Documentation layout with a left article tree.</td></tr>
+    <tr><td><code>liumo</code></td><td>Liu Mo</td><td>1120px container, main column 752, sidebar 264, no hero. Built around whitespace.</td></tr>
+    <tr><td><code>jianbai</code></td><td>Simple White</td><td>1500px white card, 1px rules, a narrow icon rail on the left. Built around boundaries.</td></tr>
+    <tr><td><code>vitedoc</code></td><td>Vite Doc</td><td>Left sidebar flush to the top, logo inside the rail, full-height grey field.</td></tr>
+  </table>
+
+  <p>Two of these exist to prove the architecture: <code>liumo</code> and
+  <code>jianbai</code> hold opposite world views about whitespace versus boundaries, and
+  each required its own <code>views.js</code> because the base DOM could not be
+  restyled into either.</p>
+
+  <h2>Business-site themes</h2>
+  <table>
+    <tr><th>Key</th><th>Name</th><th>Character</th></tr>
+    <tr><td><code>corp</code></td><td>Forest Tea</td><td>Green, calm, product-first.</td></tr>
+    <tr><td><code>corp-sujian</code></td><td>Plain Paper</td><td>Warm paper, minimal rules, text-led.</td></tr>
+    <tr><td><code>corp-huojia</code></td><td>Shelf</td><td>Dense grid, built for catalogue pages.</td></tr>
+    <tr><td><code>corp-yeshan</code></td><td>Night Mountain</td><td>Dark field, high contrast, editorial.</td></tr>
+    <tr><td><code>corp-zhusha</code></td><td>Cinnabar</td><td>Red accent, ceremonial, for heritage brands.</td></tr>
+  </table>
+
+  <div class="warn">
+    <p><b>Business themes are exempt from the shared header and footer gate on purpose.</b>
+    Each <code>corp*</code> theme owns the whole page including its header and footer,
+    because a company site's chrome is part of its identity. The gate enforces the single
+    implementation for blog layouts and explicitly allows the <code>corp</code> family
+    through — an exemption written into the check, not an accidental hole.</p>
+  </div>
+
+  <h2>Rules for a new layout</h2>
+  <ol>
+    <li><b>Add the key to the layout registry</b> in <code>blogsrv/lib/theme-css.js</code>.
+    An unregistered key falls back to <code>laolv</code> without an error, which is the
+    hardest kind of bug to notice: the page returns 200 and looks like a different site.</li>
+    <li><b>Provide <code>themes/&lt;name&gt;/theme.css</code></b>. Colour overrides belong
+    in <code>themes/palettes/</code>, not here.</li>
+    <li><b>Provide <code>themes/&lt;name&gt;/views.js</code></b> if the DOM differs. Without
+    it the base views render and your CSS will not match the markup.</li>
+    <li><b>Never reference a CSS variable that does not exist.</b> <code>var(--x)</code>
+    pointing at an undefined name does not fall back — the whole declaration is dropped,
+    and the result looks deliberate.</li>
+    <li><b>Give it a display name</b> in the same registry. The admin reads names from
+    there; a second copy of that table drifts.</li>
+  </ol>
+
+  <h2>Palettes</h2>
+  <p>Palettes live in <code>themes/palettes/</code> with an index file, and only ever set
+  brand and surface variables. Switching palette never changes spacing or structure, and
+  switching layout never changes hue. That separation is what lets six layouts share one
+  set of palettes instead of maintaining six times N stylesheets.</p>
+
+  <div class="pager">
+    <a href="architecture.html">← Architecture</a>
+    <a class="r" href="operations.html">Next: operations →</a>
+  </div>
+
+  <footer class="foot">laolv is MIT licensed. Documentation for the current release.</footer>
+</article>
+</main>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,1084 @@
+{
+  "_meta": "来源判定字典。判定顺序见 lib/attr.js（bot → internal → ai → search → campaign → social → spam → referral → direct）。匹配方式：hosts=精确主机；domains=域（含所有子域，m.sogou.com 这类靠它）；wildcard=主机前缀（yandex. 收各国后缀）；aliases=utm_source 里的裸名（copilot / chatgpt 这种不带 .com 的写法）。2026-11-22 按线上真实漏判修正过一轮，回归用例见 test/ai-sources.test.js。",
+  "ai": [
+    {
+      "name": "chatgpt",
+      "hosts": [
+        "chatgpt.com",
+        "chat.openai.com"
+      ],
+      "domains": [
+        "chatgpt.com"
+      ],
+      "aliases": [
+        "chatgpt",
+        "openai"
+      ]
+    },
+    {
+      "name": "perplexity",
+      "hosts": [
+        "perplexity.ai"
+      ],
+      "domains": [
+        "perplexity.ai"
+      ],
+      "aliases": [
+        "perplexity"
+      ]
+    },
+    {
+      "name": "gemini",
+      "hosts": [
+        "gemini.google.com",
+        "bard.google.com"
+      ],
+      "aliases": [
+        "gemini",
+        "bard"
+      ],
+      "queryRules": [
+        {
+          "domain": "google.com",
+          "param": "udm",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "name": "copilot",
+      "hosts": [
+        "copilot.microsoft.com",
+        "copilot.com"
+      ],
+      "aliases": [
+        "copilot",
+        "bingchat"
+      ],
+      "pathRules": [
+        {
+          "domain": "bing.com",
+          "includes": "/chat"
+        }
+      ]
+    },
+    {
+      "name": "claude",
+      "hosts": [
+        "claude.ai"
+      ],
+      "domains": [
+        "claude.ai"
+      ],
+      "aliases": [
+        "claude",
+        "anthropic"
+      ]
+    },
+    {
+      "name": "deepseek",
+      "hosts": [
+        "chat.deepseek.com"
+      ],
+      "domains": [
+        "deepseek.com"
+      ],
+      "aliases": [
+        "deepseek"
+      ]
+    },
+    {
+      "name": "kimi",
+      "hosts": [
+        "kimi.moonshot.cn",
+        "kimi.com",
+        "www.kimi.com"
+      ],
+      "domains": [
+        "kimi.com",
+        "moonshot.cn"
+      ],
+      "aliases": [
+        "kimi",
+        "moonshot"
+      ]
+    },
+    {
+      "name": "doubao",
+      "hosts": [
+        "doubao.com",
+        "www.doubao.com"
+      ],
+      "domains": [
+        "doubao.com"
+      ],
+      "aliases": [
+        "doubao"
+      ]
+    },
+    {
+      "name": "yuanbao",
+      "hosts": [
+        "yuanbao.tencent.com"
+      ],
+      "aliases": [
+        "yuanbao"
+      ]
+    },
+    {
+      "name": "hunyuan",
+      "hosts": [
+        "hunyuan.tencent.com"
+      ],
+      "aliases": [
+        "hunyuan"
+      ]
+    },
+    {
+      "name": "grok",
+      "hosts": [
+        "grok.com",
+        "x.ai"
+      ],
+      "domains": [
+        "grok.com"
+      ],
+      "aliases": [
+        "grok"
+      ]
+    },
+    {
+      "name": "qwen",
+      "hosts": [
+        "chat.qwen.ai",
+        "tongyi.aliyun.com",
+        "qwen.ai"
+      ],
+      "domains": [
+        "qwen.ai"
+      ],
+      "aliases": [
+        "qwen",
+        "tongyi"
+      ]
+    },
+    {
+      "name": "wenxin",
+      "hosts": [
+        "yiyan.baidu.com",
+        "chat.baidu.com"
+      ],
+      "aliases": [
+        "wenxin",
+        "yiyan"
+      ]
+    },
+    {
+      "name": "zhipu",
+      "hosts": [
+        "chatglm.cn",
+        "chatglm.zhipuai.cn",
+        "chat.z.ai"
+      ],
+      "aliases": [
+        "zhipu",
+        "chatglm"
+      ]
+    },
+    {
+      "name": "xinghuo",
+      "hosts": [
+        "xinghuo.xfyun.cn"
+      ],
+      "aliases": [
+        "xinghuo",
+        "spark"
+      ]
+    },
+    {
+      "name": "metaso",
+      "hosts": [
+        "metaso.cn",
+        "www.metaso.cn"
+      ],
+      "domains": [
+        "metaso.cn"
+      ],
+      "aliases": [
+        "metaso"
+      ]
+    },
+    {
+      "name": "quark",
+      "hosts": [
+        "quark.sm.cn",
+        "quark.cn",
+        "www.quark.cn"
+      ],
+      "domains": [
+        "quark.cn"
+      ],
+      "aliases": [
+        "quark"
+      ]
+    },
+    {
+      "name": "sogouai",
+      "hosts": [
+        "aisearch.sogou.com"
+      ]
+    },
+    {
+      "name": "felo",
+      "hosts": [
+        "felo.ai"
+      ],
+      "domains": [
+        "felo.ai"
+      ]
+    },
+    {
+      "name": "genspark",
+      "hosts": [
+        "genspark.ai"
+      ],
+      "domains": [
+        "genspark.ai"
+      ]
+    },
+    {
+      "name": "you",
+      "hosts": [
+        "you.com"
+      ],
+      "domains": [
+        "you.com"
+      ]
+    },
+    {
+      "name": "phind",
+      "hosts": [
+        "phind.com"
+      ],
+      "domains": [
+        "phind.com"
+      ]
+    },
+    {
+      "name": "poe",
+      "hosts": [
+        "poe.com"
+      ],
+      "domains": [
+        "poe.com"
+      ]
+    },
+    {
+      "name": "mistral",
+      "hosts": [
+        "chat.mistral.ai"
+      ],
+      "domains": [
+        "mistral.ai"
+      ],
+      "aliases": [
+        "mistral"
+      ]
+    },
+    {
+      "name": "groq",
+      "hosts": [
+        "groq.com"
+      ],
+      "aliases": [
+        "groq"
+      ]
+    }
+  ],
+  "search": [
+    {
+      "name": "google",
+      "hosts": [
+        "google.com"
+      ],
+      "domains": [
+        "google.com"
+      ],
+      "wildcard": [
+        "google."
+      ],
+      "termParams": [
+        "q"
+      ]
+    },
+    {
+      "name": "bing",
+      "hosts": [
+        "bing.com",
+        "cn.bing.com"
+      ],
+      "domains": [
+        "bing.com"
+      ],
+      "termParams": [
+        "q"
+      ]
+    },
+    {
+      "name": "baidu",
+      "hosts": [
+        "baidu.com"
+      ],
+      "domains": [
+        "baidu.com"
+      ],
+      "termParams": [
+        "wd",
+        "word"
+      ]
+    },
+    {
+      "name": "duckduckgo",
+      "hosts": [
+        "duckduckgo.com"
+      ],
+      "domains": [
+        "duckduckgo.com"
+      ],
+      "termParams": [
+        "q"
+      ]
+    },
+    {
+      "name": "sogou",
+      "hosts": [
+        "sogou.com"
+      ],
+      "domains": [
+        "sogou.com"
+      ],
+      "termParams": [
+        "query",
+        "keyword"
+      ]
+    },
+    {
+      "name": "so360",
+      "hosts": [
+        "so.com"
+      ],
+      "domains": [
+        "so.com"
+      ],
+      "termParams": [
+        "q"
+      ]
+    },
+    {
+      "name": "sm",
+      "hosts": [
+        "sm.cn"
+      ],
+      "domains": [
+        "sm.cn"
+      ],
+      "termParams": [
+        "q"
+      ]
+    },
+    {
+      "name": "yandex",
+      "hosts": [
+        "yandex.com",
+        "yandex.ru"
+      ],
+      "wildcard": [
+        "yandex."
+      ],
+      "termParams": [
+        "text"
+      ]
+    },
+    {
+      "name": "ecosia",
+      "hosts": [
+        "ecosia.org"
+      ],
+      "domains": [
+        "ecosia.org"
+      ],
+      "termParams": [
+        "q"
+      ]
+    },
+    {
+      "name": "brave",
+      "hosts": [
+        "search.brave.com"
+      ],
+      "domains": [
+        "search.brave.com"
+      ],
+      "termParams": [
+        "q"
+      ]
+    },
+    {
+      "name": "startpage",
+      "hosts": [
+        "startpage.com"
+      ],
+      "domains": [
+        "startpage.com"
+      ],
+      "termParams": [
+        "query"
+      ]
+    },
+    {
+      "name": "yahoo",
+      "hosts": [
+        "search.yahoo.com"
+      ],
+      "wildcard": [
+        "search.yahoo."
+      ],
+      "termParams": [
+        "p"
+      ]
+    },
+    {
+      "name": "naver",
+      "hosts": [
+        "search.naver.com"
+      ],
+      "domains": [
+        "search.naver.com"
+      ],
+      "termParams": [
+        "query"
+      ]
+    },
+    {
+      "name": "toutiao",
+      "hosts": [
+        "so.toutiao.com"
+      ],
+      "domains": [
+        "so.toutiao.com"
+      ],
+      "termParams": [
+        "keyword"
+      ]
+    }
+  ],
+  "social": [
+    {
+      "name": "wechat",
+      "hosts": [],
+      "domains": [
+        "weixin.qq.com"
+      ],
+      "ua": [
+        "MicroMessenger"
+      ]
+    },
+    {
+      "name": "qq",
+      "hosts": [],
+      "domains": [
+        "qq.com"
+      ],
+      "ua": [
+        "QQ/"
+      ]
+    },
+    {
+      "name": "weibo",
+      "hosts": [
+        "weibo.com"
+      ],
+      "domains": [
+        "weibo.com",
+        "weibo.cn"
+      ],
+      "ua": [
+        "Weibo"
+      ]
+    },
+    {
+      "name": "douyin",
+      "hosts": [
+        "douyin.com"
+      ],
+      "domains": [
+        "douyin.com"
+      ],
+      "ua": [
+        "douyin"
+      ]
+    },
+    {
+      "name": "telegram",
+      "hosts": [
+        "t.me",
+        "telegram.org"
+      ],
+      "domains": [
+        "telegram.org"
+      ],
+      "ua": [
+        "Telegram"
+      ]
+    },
+    {
+      "name": "x",
+      "hosts": [
+        "x.com",
+        "twitter.com",
+        "t.co"
+      ]
+    },
+    {
+      "name": "facebook",
+      "hosts": [
+        "facebook.com"
+      ],
+      "domains": [
+        "facebook.com"
+      ]
+    },
+    {
+      "name": "reddit",
+      "hosts": [
+        "reddit.com"
+      ],
+      "domains": [
+        "reddit.com"
+      ]
+    },
+    {
+      "name": "xiaohongshu",
+      "hosts": [
+        "xiaohongshu.com"
+      ],
+      "domains": [
+        "xiaohongshu.com"
+      ]
+    },
+    {
+      "name": "zhihu",
+      "hosts": [
+        "zhihu.com"
+      ],
+      "domains": [
+        "zhihu.com"
+      ]
+    },
+    {
+      "name": "bilibili",
+      "hosts": [
+        "bilibili.com"
+      ],
+      "domains": [
+        "bilibili.com"
+      ]
+    },
+    {
+      "name": "douban",
+      "hosts": [
+        "douban.com"
+      ],
+      "domains": [
+        "douban.com"
+      ]
+    },
+    {
+      "name": "linkedin",
+      "hosts": [
+        "linkedin.com"
+      ],
+      "domains": [
+        "linkedin.com"
+      ]
+    },
+    {
+      "name": "youtube",
+      "hosts": [
+        "youtube.com"
+      ],
+      "domains": [
+        "youtube.com"
+      ]
+    }
+  ],
+  "spam": {
+    "_meta": "被大量伪造的垃圾来路。它们不是真实访客来的地方，混进 referral 会把真外链挤下去（线上实测 referral 里 1/3 是这种）。命中后 category=spam，访问明细默认屏蔽。",
+    "hostPatterns": [
+      "\\.72\\.chat$",
+      "^qq\\.(?!com$)",
+      "wocaoo\\d*\\.com$",
+      "qmvcq\\.cn$",
+      "^(www\\.)?semalt\\.com$",
+      "buttons-for-website\\.com$",
+      "darodar\\.com$",
+      "social-buttons\\.com$",
+      "free-share-buttons\\.com$",
+      "best-seo-offer\\.com$",
+      "best-seo-solution\\.com$",
+      "7makemoneyonline\\.com$",
+      "success-seo\\.com$",
+      "sitevaluation\\.org$",
+      "event-tracking\\.com$",
+      "humanorightswatch\\.org$",
+      "kambasoft\\.com$",
+      "luxup2?\\.ru$",
+      "trafficmonsoon\\.com$",
+      "forum69\\.info$",
+      "4webmasters\\.org$",
+      "mystrument\\.com$",
+      "webmonetizer\\.net$",
+      "iloveitaly\\.com$",
+      "uptimebot\\.com$",
+      "seo-kings\\.com$",
+      "get-free-traffic-now\\.com$",
+      "video--production\\.com$",
+      "econom\\.co$"
+    ]
+  },
+  "searchBots": [
+    {
+      "name": "Googlebot",
+      "ua": [
+        "Googlebot"
+      ]
+    },
+    {
+      "name": "Baiduspider",
+      "ua": [
+        "Baiduspider",
+        "baiduspider"
+      ]
+    },
+    {
+      "name": "Bingbot",
+      "ua": [
+        "bingbot"
+      ]
+    },
+    {
+      "name": "Sogou spider",
+      "ua": [
+        "Sogou web spider",
+        "Sogou-Test-Spider",
+        "sogouspider"
+      ]
+    },
+    {
+      "name": "YisouSpider(神马)",
+      "ua": [
+        "YisouSpider"
+      ]
+    },
+    {
+      "name": "360 spider",
+      "ua": [
+        "360Spider",
+        "HaoSpider",
+        "Qihoo"
+      ]
+    },
+    {
+      "name": "YandexBot",
+      "ua": [
+        "YandexBot"
+      ]
+    },
+    {
+      "name": "DuckDuckBot",
+      "ua": [
+        "DuckDuckBot"
+      ]
+    }
+  ],
+  "aiBots": [
+    {
+      "name": "GPTBot",
+      "ua": [
+        "GPTBot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "OAI-SearchBot",
+      "ua": [
+        "OAI-SearchBot"
+      ],
+      "kind": "search"
+    },
+    {
+      "name": "ChatGPT-User",
+      "ua": [
+        "ChatGPT-User"
+      ],
+      "kind": "search"
+    },
+    {
+      "name": "ClaudeBot",
+      "ua": [
+        "ClaudeBot",
+        "claude-web"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Claude-User",
+      "ua": [
+        "Claude-User",
+        "Claude-SearchBot"
+      ],
+      "kind": "search"
+    },
+    {
+      "name": "PerplexityBot",
+      "ua": [
+        "PerplexityBot"
+      ],
+      "kind": "search"
+    },
+    {
+      "name": "Perplexity-User",
+      "ua": [
+        "Perplexity-User"
+      ],
+      "kind": "search"
+    },
+    {
+      "name": "Google-Extended",
+      "ua": [
+        "Google-Extended",
+        "Google-CloudVertexBot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Applebot-Extended",
+      "ua": [
+        "Applebot-Extended"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Bytespider",
+      "ua": [
+        "Bytespider"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "cc-bots",
+      "ua": [
+        "CCBot",
+        "anthropic-ai"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Meta-ExternalAgent",
+      "ua": [
+        "Meta-ExternalAgent"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "MistralAI-User",
+      "ua": [
+        "MistralAI-User"
+      ],
+      "kind": "search"
+    },
+    {
+      "name": "cohere-ai",
+      "ua": [
+        "cohere-ai"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Amazonbot",
+      "ua": [
+        "Amazonbot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Applebot",
+      "ua": [
+        "Applebot"
+      ],
+      "kind": "search"
+    },
+    {
+      "name": "Diffbot",
+      "ua": [
+        "Diffbot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "YouBot",
+      "ua": [
+        "YouBot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Timpibot",
+      "ua": [
+        "Timpibot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "AI2Bot",
+      "ua": [
+        "AI2Bot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "friendlycrawler",
+      "ua": [
+        "friendlycrawler"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "omgilibot",
+      "ua": [
+        "omgilibot",
+        "omgili"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "ImagesiftBot",
+      "ua": [
+        "ImagesiftBot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "PanguBot",
+      "ua": [
+        "PanguBot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "ChatGLM-Spider",
+      "ua": [
+        "ChatGLM-Spider"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "DeepSeek-Bot",
+      "ua": [
+        "DeepSeek",
+        "deepseek-bot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Qwen-Bot",
+      "ua": [
+        "Qwen",
+        "qwen-bot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Doubao-Bot",
+      "ua": [
+        "Doubao",
+        "ByteDance-Bot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "NovaAct",
+      "ua": [
+        "NovaAct"
+      ],
+      "kind": "agent"
+    },
+    {
+      "name": "CommonCrawl",
+      "ua": [
+        "commoncrawl"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "MistralAI-Training",
+      "ua": [
+        "MistralAI-Training"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "GoogleOther",
+      "ua": [
+        "GoogleOther"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "KimiBot",
+      "ua": [
+        "KimiBot",
+        "MoonshotAI-Bot"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "Yuewen",
+      "ua": [
+        "YuewenBot",
+        "Stepfun"
+      ],
+      "kind": "training"
+    },
+    {
+      "name": "MiniMax",
+      "ua": [
+        "MiniMax-Bot",
+        "MiniMaxBot"
+      ],
+      "kind": "training"
+    }
+  ],
+  "otherBots": [
+    {
+      "name": "semrush",
+      "ua": [
+        "SemrushBot"
+      ]
+    },
+    {
+      "name": "ahrefs",
+      "ua": [
+        "AhrefsBot"
+      ]
+    },
+    {
+      "name": "petalbot",
+      "ua": [
+        "PetalBot"
+      ]
+    },
+    {
+      "name": "mj12bot",
+      "ua": [
+        "MJ12bot"
+      ]
+    },
+    {
+      "name": "generic-bot",
+      "ua": [
+        "spider",
+        "crawler",
+        "Scrapy",
+        "bot/",
+        "Bot/",
+        "Masscan",
+        "Nmap"
+      ]
+    },
+    {
+      "name": "HeadlessChrome",
+      "ua": [
+        "HeadlessChrome",
+        "Headless",
+        "headless"
+      ]
+    },
+    {
+      "name": "PhantomJS",
+      "ua": [
+        "PhantomJS",
+        "SlimerJS"
+      ]
+    },
+    {
+      "name": "Puppeteer/Playwright",
+      "ua": [
+        "Puppeteer",
+        "Playwright"
+      ]
+    },
+    {
+      "name": "Selenium",
+      "ua": [
+        "Selenium",
+        "WebDriver"
+      ]
+    },
+    {
+      "name": "node-fetch/axios",
+      "ua": [
+        "node-fetch",
+        "axios/",
+        "undici"
+      ]
+    },
+    {
+      "name": "python-requests",
+      "ua": [
+        "python-requests",
+        "aiohttp",
+        "httpx"
+      ]
+    },
+    {
+      "name": "Go-http-client",
+      "ua": [
+        "Go-http-client"
+      ]
+    },
+    {
+      "name": "okhttp/java",
+      "ua": [
+        "okhttp",
+        "Apache-HttpClient",
+        "Java/"
+      ]
+    },
+    {
+      "name": "libwww/perl",
+      "ua": [
+        "libwww-perl",
+        "Wget/",
+        "curl/"
+      ]
+    },
+    {
+      "name": "facebook/twitter preview",
+      "ua": [
+        "facebookexternalhit",
+        "Twitterbot",
+        "Slackbot",
+        "TelegramBot",
+        "Discordbot"
+      ]
+    }
+  ],
+  "fakeBot": {
+    "_meta": "伪造爬虫判定。只放**硬判据** —— 真蜘蛛的 UA 一定带 Mozilla 前缀或版本号+说明链接，「UA 恰好等于引擎名」是 100% 伪造。2026-12-03 实测：51puer 7 天 294,023 次纯 `YisouSpider`。",
+    "uaEqualsName": true,
+    "uaMinLen": 25,
+    "requireMozillaIfLong": false,
+    "note": "uaEqualsName=UA 去掉空白后恰好等于引擎名；uaMinLen=短于这个长度且不含 Mozilla 也算伪造"
+  }
+}

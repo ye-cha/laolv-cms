@@ -1,0 +1,15 @@
+data/
+tmp-site/
+shot-*.png
+preview-*.png
+*.log
+node_modules/
+package-lock.json
+_*.txt
+_*.js
+_p_*.html
+_p_*.txt
+_chk_*.html
+_en*.html
+_e2e-*.png
+_sb-*.png

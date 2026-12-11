@@ -1,0 +1,18 @@
+{
+  "key": "toc",
+  "name": "本页目录",
+  "desc": "文章右侧跟随滚动的小目录。长文必备，短于三个小标题时自动不显示。",
+  "version": "1.0.0",
+  "requires": ["blog"],
+  "placement": {
+    "default": "blog:single",
+    "allowed": ["blog:single"],
+    "slot": "side",
+    "weight": 10
+  },
+  "enabledByDefault": true,
+  "settings": [
+    { "k": "minHeadings", "label": "至少几个小标题才显示", "t": "num", "ph": "3" },
+    { "k": "sticky", "label": "跟随滚动", "t": "switch", "hint": "关掉就是普通列表，在手机上更省地方" }
+  ]
+}

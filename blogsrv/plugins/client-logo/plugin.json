@@ -1,0 +1,13 @@
+{
+  "key": "client-logo",
+  "name": "客户墙",
+  "desc": "一排客户 logo，B 端建立信任最快的一屏。",
+  "version": "1.0.0",
+  "requires": ["corp"],
+  "placement": { "default": "corp:home", "allowed": ["corp:home", "corp:page"], "slot": "", "weight": 70 },
+  "enabledByDefault": false,
+  "settings": [
+    { "k": "title", "label": "小标题", "t": "text", "ph": "合作过的客户" }
+  ],
+  "data": { "table": "plugin_client", "schema": "CREATE TABLE IF NOT EXISTS plugin_client (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT DEFAULT '', logo TEXT NOT NULL DEFAULT '', url TEXT DEFAULT '', sort INTEGER DEFAULT 0, on_ INTEGER DEFAULT 1)" }
+}

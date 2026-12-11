@@ -1,0 +1,19 @@
+/* laolv style · 色系：石墨 Slate
+   ----------------------------------------------------------------------------
+   只覆盖色 token，不碰布局（版式见 themes/laolv/theme.css）。
+   中性灰蓝，接近黑白稿 —— 图片多、截图多的站用它，页面最不抢内容。
+   实测：--brand-ink #334155 → 白底 10.35:1；白字在 #475569 上 7.58:1。
+*/
+:root {
+  --brand:      #475569;
+  --brand-deep: #3d4a5c;
+  --brand-ink:  #334155;
+  --brand-ink2: #2b3648;
+  --brand-dim:  rgba(71, 85, 105, .08);
+  --brand-dim2: rgba(71, 85, 105, .15);
+  --brand-soft: rgba(71, 85, 105, .03);
+  --brand-line: rgba(71, 85, 105, .20);
+  --head-bg:    var(--brand);
+  --foot-bg:    var(--brand-ink2);
+  --cover-grad: linear-gradient(135deg, #475569 0%, #6b7b91 46%, #a3aebd 100%);
+}
