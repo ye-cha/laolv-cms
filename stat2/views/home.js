@@ -5,14 +5,14 @@ const { BLOG, STAT: STAT_ORIGIN_RAW } = require('../lib/origins');
 
 /* ── 站名与站点地址（2026-12-11 开源版）───────────────────────────────────
    ★ 原来这一页的 title / description / keywords / canonical / og:url
-     全是写死的「老吕统计」+ `https://stat.laolv.org/`。
+     全是写死的站名 + 作者自己的域名。
      别人装了统计站，页面 source 里 canonical 指着我们的域名 ——
-     等于告诉搜索引擎"这页的正版在 stat.laolv.org"，是最伤的一种错。
+     等于告诉搜索引擎「这页的正版在别人的域名上」，是最伤的一种错。
    ★ 默认值保持原样（不改生产行为）：STAT_SITE_NAME 不设 = 仍是「老吕统计」，
-     PUBLIC_ORIGIN 不设 = 仍退回 stat.laolv.org。
+     PUBLIC_ORIGIN 不配 = 不输出 canonical（不输出好过指向别人）。
    ★ 开源版在 compose 里传 STAT_SITE_NAME + PUBLIC_ORIGIN 即可换成自己的。 */
 const SITE_NAME = String(process.env.STAT_SITE_NAME || '').trim() || '老吕统计';
-const ORIGIN = String(STAT_ORIGIN_RAW || '').replace(/\/+$/, '') || 'https://stat.laolv.org';
+const ORIGIN = String(STAT_ORIGIN_RAW || '').replace(/\/+$/, '');
 const i18n = require('../lib/i18n');
 const { t } = i18n;
 const esc = H.esc;
@@ -187,7 +187,7 @@ ${T.boot()}
 ${ICONS.HEAD_LINKS}
 <meta name="description" content="${esc(SITE_NAME)}是自建的网站统计系统：实时在线访客、AI 来路精确归因、点击热区、屏幕录制、事件埋点。不写 Cookie、不存明文 IP、代码贴一次永不用改。免费申请，人工审核后开通。">
 <meta name="keywords" content="网站统计,流量统计,访问统计,AI来路,热力图,屏幕录制,${esc(SITE_NAME)}">
-<link rel="canonical" href="${esc(ORIGIN)}/">
+${ORIGIN ? `<link rel="canonical" href="${esc(ORIGIN)}/">` : ''}
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(SITE_NAME)} · 看得清每一个访客">
 <meta property="og:description" content="实时在线、AI 来路归因、点击热区、屏幕录制。不写 Cookie、不存明文 IP。">

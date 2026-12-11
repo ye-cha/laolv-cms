@@ -1762,7 +1762,7 @@ function shareCard(db, site, canWrite) {
       .all(site.id) || [];
   } catch (e) { rows = []; }
 
-  const base = (process.env.PUBLIC_ORIGIN || 'https://stat.laolv.org').replace(/\/$/, '');
+  const base = require('../lib/origins').STAT;
   const fmtExp = (exp) => {
     if (!exp) return '永久有效';
     const d = new Date(Number(exp));
@@ -1797,7 +1797,7 @@ function shareCard(db, site, canWrite) {
 }
 
 function config(db, site, w, q, ctx) {
-  const origin = ctx.origin || 'https://stat.laolv.org';
+  const origin = ctx.origin || require('../lib/origins').STAT;
   const snippet = `<script async src="${origin}/s.js" data-site="${site.id}"></script>`;
   const f = (site.features || '').split(',').map(s => s.trim()).filter(Boolean);
   const canWrite = ctx.role === 'owner' || ctx.role === 'admin';

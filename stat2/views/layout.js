@@ -1,6 +1,6 @@
 'use strict';
 const H = require('./html');
-const { BLOG } = require('../lib/origins');
+const { BLOG, HUB } = require('../lib/origins');
 const i18n = require('../lib/i18n');
 const CH = require('../lib/chrome');
 const S = require('../lib/shell');   // 前端重构 M2：页脚唯一实现
@@ -186,12 +186,17 @@ function homeButton() {
 
 function footBar(ctx) {
   const c = ctx || {};
+  /* ★ 页脚（2026-12-11）：原来这三条写死 https://laolv.org —— 别人装的统计站，
+     每页页脚都链到作者的博客，点「隐私政策」跳去别人家。与 bbssrv 页脚同一个问题。
+     现在按 BLOG 拼（单站模式 BLOG = 本站）；`HUB` 没配时**不渲染这三条外链**：
+     单站部署自己不一定有 /about、/privacy，链过去 404，比不挂更糟。 */
   const links = [
     ['/admin', t('数据后台')],
     ['/account', t('用户中心')],
-    ['https://laolv.org/', t('博客')],
-    ['https://laolv.org/privacy-policy.html', t('隐私政策')],   // 原 /privacy 是 404
-  ].filter(([href]) => !(c.isShare && href === '/account'));   // 只读分享没有账号
+  ].concat(HUB ? [
+    [BLOG + '/', t('博客')],
+    [BLOG + '/privacy-policy.html', t('隐私政策')],
+  ] : []).filter(([href]) => !(c.isShare && href === '/account'));   // 只读分享没有账号
 
   return S.footer({
     skin: SK.skinOf('stat'),
@@ -200,7 +205,7 @@ function footBar(ctx) {
       { title: t('产品'), links: links.slice(0, 2).map(([href, label]) => ({ href, label })) },
       { title: t('频道'), links: links.slice(2).map(([href, label]) => ({ href, label })) },
     ],
-    about: { href: 'https://laolv.org/about.html' },
+    about: HUB ? { href: BLOG + '/about.html' } : null,
     rights: t('版权所有'),
     year: new Date().getFullYear(),
   });

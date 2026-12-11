@@ -90,7 +90,7 @@ function isCorp(key) {
 /**
  * 当前站（按 Host 解析出的租户博客）的默认版式。
  *
- * ★★ 为什么必须收在这一个函数里（2026-12-11，new.chake.org 全站无样式的事故）：
+ * ★★ 为什么必须收在这一个函数里（2026-12-11：某站全站无样式的事故）：
  *    server.js 的 /theme.css 分支调了 CSS.blogLayout()，但 theme-css.js
  *    当时**根本没导出这个函数** → TypeError: CSS.blogLayout is not a function
  *    → 每条 /theme.css 都 500，浏览器拿不到 CSS，整站裸奔（老吕看到的就是这个）。

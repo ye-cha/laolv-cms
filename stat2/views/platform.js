@@ -183,11 +183,11 @@ function usersPage(db, q) {
       <th style="width:150px">${esc(t('操作'))}</th>
     </tr></thead>
     <tbody>${rowsHtml}</tbody></table></div>`
-    : `<div class="ms-empty"><b>${esc(kw ? t('没有匹配的用户') : t('还没有用户'))}</b>${esc(t('等有人在 laolv.org 注册并登录统计后，就会出现在这里。'))}</div>`;
+    : `<div class="ms-empty"><b>${esc(kw ? t('没有匹配的用户') : t('还没有用户'))}</b>${esc(t('等有人注册并登录统计后，就会出现在这里。'))}</div>`;
 
   const pendingBox = pendingList.length ? `<div class="ms-alert" style="margin-bottom:14px">
     <b>${esc(t('有 {n} 个账号等着开通统计权限', { n: pendingList.length }))}</b>
-    <div style="margin-top:6px;font-size:13px">${esc(t('他们在 laolv.org 注册了账号，但没有统计权限（不能建站采集）。点下面的人名直接开通。'))}</div>
+    <div style="margin-top:6px;font-size:13px">${esc(t('他们注册了账号，但没有统计权限（不能建站采集）。点下面的人名直接开通。'))}</div>
     <div class="pf-pending">${pendingList.map(r =>
       `<button class="ms-seg primary" onclick="PF.setApproved(${r.id},1,'${esc(r.email)}')">
         ${esc(r.nickname || String(r.email).split('@')[0])}

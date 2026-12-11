@@ -11,7 +11,7 @@
  *
  * 跑法：
  *   node tools/check-tz.js                                  # 只查库与换算
- *   BASE=https://new.chake.org node tools/check-tz.js       # 再加端到端抓页
+ *   BASE=https://your-site.example node tools/check-tz.js       # 再加端到端抓页
  *   node tools/check-tz.js --db /path/to/content.db
  *
  * ★ T3 只在给了 BASE 时跑。没给就记 SKIP 并**明确写原因**，不算通过。

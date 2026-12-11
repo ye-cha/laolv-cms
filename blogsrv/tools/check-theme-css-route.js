@@ -2,7 +2,7 @@
 /**
  * G-THEME 闸门：/theme.css 这条**路由**（不是函数）真的能发出 CSS
  * ===========================================================================
- * 事故（2026-12-11，老吕：「https://new.chake.org/，都是乱码」）：
+ * 事故（2026-12-11：某站点全站中文乱码） ：
  *   server.js 的 /theme.css 分支调了 `CSS.blogLayout()`，而 lib/theme-css.js
  *   **根本没导出这个函数** → 每次请求都 `TypeError: CSS.blogLayout is not a
  *   function` → 500 → 浏览器拿不到样式表 → 整站是一坨裸文字。
