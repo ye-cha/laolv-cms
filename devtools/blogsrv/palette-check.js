@@ -4,7 +4,9 @@
 const fs = require('fs');
 const path = require('path');
 
-const THEMES = path.join(__dirname, '..', 'themes');
+const THEMES = fs.existsSync(path.join(__dirname, '..', 'themes'))
+  ? path.join(__dirname, '..', 'themes')
+  : path.join(__dirname, '..', '..', 'blogsrv', 'themes');
 const BASE_FILE = path.join(THEMES, 'laolv', 'theme.css');
 const PAL_DIR = path.join(THEMES, 'palettes');
 const INDEX = path.join(PAL_DIR, '_index.json');

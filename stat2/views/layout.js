@@ -45,6 +45,7 @@ const MENU = [
   {
     t: '渠道追踪', i: 'utm', items: [
       ['utm-analysis', '渠道分析'], ['utm-setup', '渠道设置'],
+      ['ga-import', 'GA 导入'],
     ],
   },
   { p: 'heatmap', t: '热力图', i: 'heat' },

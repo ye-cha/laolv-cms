@@ -590,6 +590,13 @@ function trend(db, site, w, q) {
   );
 
   const kSum = R.kpi(db, site, w);
+  const gaNote = tr.gaDays
+    ? '<div class="ms-alert"><b>' + esc(__('GA 导入')) + '</b>' +
+      esc(__('这段区间有 {n} 天是 GA 导入的汇总数。', { n: tr.gaDays })) +
+      esc(__('它只有每日 PV / UV / 会话，没有页面、来源、地域、会话明细，')) +
+      esc(__('所以不进下面的明细表，也不算进区间 KPI（两套口径不能相加）。')) +
+      '</div>'
+    : '';
   const sumKpi = '<div class="ms-kpis">' + [
     [__('区间浏览量(PV)'), fmt(kSum.pv), __('不含爬虫'), 1],
     [__('区间访客数(UV)'), fmt(kSum.uv), __('去重人数')],
@@ -600,7 +607,7 @@ function trend(db, site, w, q) {
   ].map(a => `<div class="ms-kpi${a[3] ? ' accent' : ''}"><div class="k">${esc(a[0])}</div>` +
     `<div class="v">${a[1]}</div><div class="s">${esc(a[2] || '')}</div></div>`).join('') + '</div>';
 
-  return h1(__('趋势分析')) + W.filters(q || {}, { province: true }) + sumKpi +
+  return h1(__('趋势分析')) + W.filters(q || {}, { province: true }) + gaNote + sumKpi +
     chartCard +
     card(`按${tr.bucket === '小时' ? '小时' : '天'}明细`, W.metricTable(cols, rows, {
       compare: true,
@@ -1828,8 +1835,86 @@ function config(db, site, w, q, ctx) {
     })();
 }
 
+function gaImport(db, site, w, q, ctx) {
+  const GA = require('../lib/ga-import');
+  let s = { days: 0, d1: null, d2: null, pv: 0, uv: 0, last: null };
+  try { s = GA.summary(db, site.id) || s; } catch (e) {  }
+
+  const canWrite = !!(ctx && (ctx.role === 'owner' || ctx.role === 'admin'));
+  const msg = q && q.m ? String(q.m) : '';
+  const bad = /失败|拒收|不是|不对|没有/.test(msg);
+  const msgBar = msg
+    ? '<div class="ms-alert"><b>' + esc(bad ? __('没能导入') : __('已处理')) + '</b>' + esc(msg) + '</div>'
+    : '';
+
+  const tsText = (t) => {
+    const n = Number(t) || 0;
+    if (!n) return '-';
+    const d = new Date(n * 1000);
+    const p = (x) => String(x).padStart(2, '0');
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) +
+      ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
+  };
+
+  const sumTable = s.days
+    ? '<table class="ms-t"><tbody>' +
+      '<tr><td style="width:170px">' + esc(__('已导入天数')) + '</td><td><b>' + fmt(s.days) + '</b> ' + esc(__('天')) + '</td></tr>' +
+      '<tr><td>' + esc(__('日期区间')) + '</td><td>' + esc(s.d1 || '-') + ' → ' + esc(s.d2 || '-') + '</td></tr>' +
+      '<tr><td>' + esc(__('累计浏览量')) + '</td><td>' + fmt(s.pv) + '</td></tr>' +
+      '<tr><td>' + esc(__('累计访客数')) + '</td><td>' + fmt(s.uv) + '</td></tr>' +
+      '<tr><td>' + esc(__('最近一次导入')) + '</td><td>' + esc(tsText(s.last && s.last.imported_at)) + '</td></tr>' +
+      '</tbody></table>'
+    : '<p class="ms-note" style="margin:0">' + esc(__('还没有导入过任何数据。')) + '</p>';
+
+  const form = canWrite
+    ? '<form method="post" action="/api/ga/import" accept-charset="utf-8" style="margin:0">' +
+      '<input type="hidden" name="site" value="' + esc(site.id) + '">' +
+      '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px">' +
+      '<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange="MS.gaRead(this)">' +
+      '<span class="ms-note" style="margin:0">' + esc(__('选好文件会自动填进下面的框，也可以直接把表格内容粘进来')) + '</span>' +
+      '</div>' +
+      '<textarea id="gaText" name="text" rows="9" spellcheck="false" ' +
+      'placeholder="Date,Users,Pageviews&#10;2024-01-01,1204,3456&#10;2024-01-02,980,2100" ' +
+      'style="width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;' +
+      'line-height:1.65;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:#fff;resize:vertical"></textarea>' +
+      '<div style="display:flex;gap:16px;align-items:center;margin-top:11px;flex-wrap:wrap">' +
+      '<button class="ms-seg" type="submit" style="padding:7px 18px">' + esc(__('导入')) + '</button>' +
+      '<label style="display:inline-flex;gap:7px;align-items:center;cursor:pointer">' +
+      '<input type="checkbox" name="force" value="1">' + esc(__('覆盖已有实测的日期')) + '</label>' +
+      '<span class="ms-note" style="margin:0">' + esc(__('不勾就跳过那一天，我们的实测数据优先')) + '</span>' +
+      '</div></form>'
+    : '<p class="ms-note" style="margin:0">' + esc(__('只读成员不能导入数据，请让站点所有者来操作。')) + '</p>';
+
+  const clearBox = canWrite && s.days
+    ? '<form method="post" action="/api/ga/clear" style="margin:0" ' +
+      'onsubmit="return confirm(\'' + esc(__('清空后已导入的 GA 汇总全部删除，实测数据不受影响。确定吗？')) + '\')">' +
+      '<input type="hidden" name="site" value="' + esc(site.id) + '">' +
+      '<button class="ms-seg" type="submit" style="padding:7px 16px">' + esc(__('清空 GA 导入数据')) + '</button>' +
+      '<span class="ms-note" style="margin-left:10px">' + esc(__('只删 GA 那部分，我们自己采集的数据一条都不动')) + '</span>' +
+      '</form>'
+    : '';
+
+  return h1(__('GA 导入')) + msgBar +
+    card(__('这个页面的用途') ,
+      '<p class="ms-note" style="margin-top:0">' +
+      esc(__('从 Google Analytics 后台导出每日汇总（CSV），把统计上线之前、或者还在用 GA 的那段时间补进来，趋势图才不会有断档。')) +
+      '</p>' +
+      '<p class="ms-note"><b>' + esc(__('只有每日汇总')) + '</b>：GA 导出的这个维度只给 PV、UV、会话三个数，' +
+      esc(__('没有页面、来源、地域、会话明细')) + esc(__('，所以它不参与受访页面、来路、地域这些明细分析，只在趋势里单独画一条线。')) + '</p>' +
+      '<p class="ms-note"><b>' + esc(__('两套口径不能相加')) + '</b>：' +
+      esc(__('区间 KPI、访客数、跳出率、平均时长都只用我们自己的实测数据；GA 那几天单独标注，绝不并进实测里。')) + '</p>') +
+    card(__('导入'), form) +
+    card(__('已经导进来的'), sumTable) +
+    (clearBox ? card(__('清空'), clearBox) : '') +
+    card(__('怎么导出'),
+      '<p class="ms-note" style="margin-top:0">' + esc(__('GA4：报告 → 获取 → 流量获取概览，右上角选「导出」→「CSV」，日期维度只保留「日期」一个，别加页面或其他维度。')) + '</p>' +
+      '<p class="ms-note">' + esc(__('老版 UA：受众群体 → 概览 → 导出 → CSV，列里要有日期、用户数、浏览量、会话数。')) + '</p>' +
+      '<p class="ms-note">' + esc(__('同一个文件导两次不会翻倍（覆盖语义，不是累加）；报告里的「总计」行会被跳过，不会当成某一天。')) + '</p>');
+}
+
 const MAP = {
   overview, realtime, visits,
+  'ga-import': gaImport,
   trend, weekmonth,
   'src-overview': srcOverview, 'src-detail': srcDetail, 'src-search': srcSearch,
   'src-external': srcExternal, 'src-keywords': srcKeywords, 'src-ai': srcAi,
@@ -1858,6 +1943,7 @@ const PANEL_PARTS = {
   'aud-isp': ['audience'], 'aud-ip': ['audience'],
   'utm-analysis': ['audience'], 'utm-setup': [],
   heatmap: ['pages'], record: [], events: [],
+  'ga-import': [],
   bots: ['bots'], config: [],
 };
 

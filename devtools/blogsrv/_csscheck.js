@@ -7,6 +7,12 @@ const { minifyCss } = require('../../blogsrv/lib/theme-css');
 const THEMES = ['laolv', 'teadoc', 'teabook'];
 let fails = 0;
 
+const THEME_DIR = (() => {
+  const a = path.join(__dirname, '..', 'themes');
+  if (fs.existsSync(a)) return a;
+  return path.join(__dirname, '..', '..', 'blogsrv', 'themes');
+})();
+
 const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/"(?:[^"\\]|\\.)*"/g, '""')
   .replace(/'(?:[^'\\]|\\.)*'/g, "''");
@@ -19,7 +25,7 @@ function braceBalance(s) {
 const count = (s, re) => (s.match(re) || []).length;
 
 for (const th of THEMES) {
-  const file = path.join(__dirname, '..', 'themes', th, 'theme.css');
+  const file = path.join(THEME_DIR, th, 'theme.css');
   if (!fs.existsSync(file)) continue;
   const src = fs.readFileSync(file, 'utf8');
   const min = minifyCss(src);
@@ -39,7 +45,7 @@ for (const th of THEMES) {
 }
 
 
-const srcL = fs.readFileSync(path.join(__dirname, '..', 'themes', 'laolv', 'theme.css'), 'utf8');
+const srcL = fs.readFileSync(path.join(THEME_DIR, 'laolv', 'theme.css'), 'utf8');
 const minL = minifyCss(srcL);
 const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
 console.log('\n抽样（laolv，压缩前后应为同一值）：');

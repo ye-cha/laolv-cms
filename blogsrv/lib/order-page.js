@@ -228,7 +228,7 @@ function orderPage(ctx) {
 
   const activeBox = st === 'active' ? `
 <div class="bg-ok">已开通，有效期到 <b>${esc(String(o.ends_at || '').slice(0, 10))}</b>。
-  可以 <a href="https://${esc(host)}/admin">进后台</a> 或 <a href="/domains">回我的站点</a>。</div>` : '';
+  可以 <a href="https://${esc(o.subdomain)}.${esc(base)}/admin">进后台</a> 或 <a href="/domains">回我的站点</a>。</div>` : '';
 
   const rejectBox = st === 'rejected' ? `
 <div class="bg-warn"><b>这次没通过：</b>${esc(o.audit_note || '凭证看不清')}<br>重新传一张就行，下面还是原单号。</div>` : '';

@@ -112,6 +112,8 @@ const MODULES = {
       
       { key: 'subscribers', href: '/admin/subscribers', label: '邮件订阅', icon: 'mail', group: '内容', minRole: 'editor', onlyWith: ['blog'], kinds: ['blog'] },
       { key: 'import', href: '/admin/import', label: '导入', icon: 'upload', group: '内容', minRole: 'editor', onlyWith: ['blog'], kinds: ['blog'] },
+
+      { key: 'i18n', href: '/admin/i18n', label: '多语言', icon: 'globe', group: '内容', minRole: 'admin', kinds: ['blog'] },
       
       { key: 'appearance', href: '/admin/appearance', label: '主题与色系', icon: 'appearance', group: '外观', minRole: 'admin', kinds: ['blog'] },
       
