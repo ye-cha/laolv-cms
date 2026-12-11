@@ -14,12 +14,40 @@ function sha(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
+// 可复现打包：条目按名排序、mtime 归零、属主归零、gzip 不存时间戳。
+// 目的是「同样的源码 → 同样的 sha256」，跨机器跨时间都能对账；
+// 否则 tar 会把文件 mtime 写进包头，每次构建 sha 都变，catalog 与 manifest 永远没基线。
+const TAR_OPTS = [
+  '--force-local',
+  '--sort=name',
+  '--mtime=@0',
+  '--owner=0',
+  '--group=0',
+  '--numeric-owner',
+  '--format=gnu',
+  '--use-compress-program=gzip -9n'
+];
+
 function tar(dirName, outName, cwd) {
   const out = path.join(OUT, outName);
-  fs.rmSync(out, { force: true });
   const base = cwd || DIST;
-  execFileSync('tar', ['--force-local', '-czf', path.join(OUT, outName), '-C', base, dirName], { cwd: base });
-  return { file: out, bytes: fs.statSync(out).size, sha256: sha(out) };
+  const pack = (target) => {
+    fs.rmSync(target, { force: true });
+    execFileSync('tar', [...TAR_OPTS, '-cf', target, '-C', base, dirName], { cwd: base });
+    return sha(target);
+  };
+  const h1 = pack(out);
+  // REPRO=1 时同参数再打一份比对，不同即失败（判据：不许只喊口号）
+  if (process.env.REPRO === '1') {
+    const again = out + '.repro';
+    const h2 = pack(again);
+    fs.rmSync(again, { force: true });
+    if (h1 !== h2) {
+      console.error('FAIL 不可复现：' + outName + ' ' + h1.slice(0, 12) + ' ≠ ' + h2.slice(0, 12));
+      process.exitCode = 1;
+    }
+  }
+  return { file: out, bytes: fs.statSync(out).size, sha256: h1 };
 }
 
 function main() {
