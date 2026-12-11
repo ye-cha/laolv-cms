@@ -1,6 +1,6 @@
 # accountd —— laolv 账号中心
 
-**一个用户中心，laolv.org 与 stat.laolv.org（以及以后任何子域）共用同一套账号和登录态。**
+**一个用户中心：这套账号可以被任意多个站共用 —— 同域的子域也好，不同域也好。**
 
 零依赖：只用 Node 内置的 `http` / `crypto` / `node:sqlite`，`dependencies` 是空对象。
 不需要 `npm install`，不需要 MySQL，不需要 Redis。
@@ -24,7 +24,7 @@
 
 ```
                     ┌──────────────────────────────┐
-   浏览器 ──https──▶ │ nginx (laolv.org / stat.*)   │
+   浏览器 ──https──▶ │ nginx (example.com / stats.*)│
                     └───────┬──────────────┬───────┘
                             │              │
               /account-api/ │              │ /
@@ -35,24 +35,24 @@
                   │ account.db   │◀─┤ 需要用户时来问│
                   └──────────────┘  └──────────────┘
                         ▲
-                        │ Cookie: lvsess  Domain=.laolv.org
+                        │ Cookie: lvsess  Domain=.example.com
                         └── 浏览器在任一子域登录，其它子域自动是登录态
 ```
 
-- 服务：`/opt/accountd`，systemd 单元 `accountd.service`，只监听 `127.0.0.1:3200`
-- 数据库：`/opt/accountd/data/account.db`（SQLite，WAL）
-- 反向代理：`https://laolv.org/account-api/*` → `http://127.0.0.1:3200/api/*`
-- 会话 Cookie：`lvsess`，`Domain=.laolv.org`、`HttpOnly`、`Secure`、`SameSite=Lax`、30 天
+- 服务：`/path/to/accountd`，systemd 单元 `accountd.service`，只监听 `127.0.0.1:3200`
+- 数据库：`/path/to/accountd/data/account.db`（SQLite，WAL）
+- 反向代理：`https://example.com/account-api/*` → `http://127.0.0.1:3200/api/*`
+- 会话 Cookie：`lvsess`，`Domain=.example.com`、`HttpOnly`、`Secure`、`SameSite=Lax`、30 天
 
-**跨子域共享的全部秘密就是那个 `Domain=.laolv.org`** —— 不是加密、不是 token 交换。
-浏览器只会把 cookie 发给匹配 Domain 的域，所以设成 `.laolv.org` 后，
-`stat.laolv.org` 和 `laolv.org` 拿到的就是同一个 `lvsess`。
+**跨子域共享的全部秘密就是那个 `Domain=.example.com`** —— 不是加密、不是 token 交换。
+浏览器只会把 cookie 发给匹配 Domain 的域，所以设成 `.example.com` 后，
+`stats.example.com` 和 `example.com` 拿到的就是同一个 `lvsess`。
 
 ---
 
 ## 接口
 
-前缀：直连 `http://127.0.0.1:3200`，经 nginx 为 `https://laolv.org/account-api`。
+前缀：直连 `http://127.0.0.1:3200`，经 nginx 为 `https://example.com/account-api`。
 
 ### 账号自身
 
@@ -100,7 +100,7 @@ const { loggedIn, user } = await r.json();
 | 来源 | 算法 | 处理 |
 |---|---|---|
 | 新注册 / 改密码 | **scrypt**（`node:crypto`，N=16384 r=8 p=1） | 直接验证 |
-| 老站 laolv.org 迁来的 4 个账号 | **bcrypt**（`$2y$10$…`，PHP 产的） | 登录时调一次系统 PHP 验，通过后**立刻改写成 scrypt** |
+| 从 PHP 老站迁来的账号 | **bcrypt**（`$2y$10$…`，PHP 产的） | 登录时调一次系统 PHP 验，通过后**立刻改写成 scrypt** |
 
 Node 内置 crypto 没有 blowfish，纯 JS 实现 bcrypt 需要硬编码 1042 个 S 盒常量，
 写错了就是密码验证错误（这种 bug 上线后极难发现），不值得。
@@ -134,9 +134,9 @@ node tools/create-user.js --delete 5
 node test/selftest.js
 
 # 备份（一个文件，直接拷走即完整）
-systemctl stop accountd && cp /opt/accountd/data/account.db /backup/ && systemctl start accountd
+systemctl stop accountd && cp /path/to/accountd/data/account.db /backup/ && systemctl start accountd
 # 或者不停机：
-node -e "const{DatabaseSync}=require('node:sqlite');new DatabaseSync('/opt/accountd/data/account.db').exec(\"VACUUM INTO '/backup/account.db'\")"
+node -e "const{DatabaseSync}=require('node:sqlite');new DatabaseSync('/path/to/accountd/data/account.db').exec(\"VACUUM INTO '/backup/account.db'\")"
 ```
 
 ## 安全口径

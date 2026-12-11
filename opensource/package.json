@@ -1,0 +1,10 @@
+{
+  "name": "laolv-cms",
+  "version": "1.0.1",
+  "private": true,
+  "description": "laolv CMS 发行包：docker compose、Caddyfile、四个壳的 site.config.js、验收闸门",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}

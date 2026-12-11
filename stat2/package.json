@@ -2,6 +2,7 @@
   "name": "mini-stats",
   "version": "2.0.0",
   "private": true,
+  "license": "MIT",
   "description": "轻量网站统计 —— 与 51.la V6 对齐的 10 模块，AI 来路精确归因，永久接入代码",
   "type": "commonjs",
   "engines": {

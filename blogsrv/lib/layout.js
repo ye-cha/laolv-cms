@@ -1298,8 +1298,19 @@ function page(ctx) {
   const rawTitle = String(ctx.title || '').trim();
   const title = rawTitle
     ? (rawTitle === SN || rawTitle.endsWith(' · ' + SN) ? rawTitle : `${rawTitle} · ${SN}`)
-    : `${SN} · ${siteSub(lang)}`;
-  const desc = ctx.desc || siteSub(lang) || '';
+    /* ★ 副标题为空时不要拼「站名 · 」—— 新装的站首页 <title> 会变成
+       「我的站点 · 」，末尾那个点看起来像少了一半。 */
+    : (String(siteSub(lang) || '').trim() ? `${SN} · ${siteSub(lang)}` : SN);
+  /* ★★ 2026-12-11（G1d 抓到）：全新装的站，desc 与 canonical 是空的。
+     · `desc` 只取「页面自己的 desc」和「站点副标题」，而新装的站副标题没填 →
+       首页 <head> 里没有 meta description，也没有 og:description。搜索引擎与
+       分享卡片读到的是空；这不报错，只是每个新站都少一块。
+     · `canonical` 只有列表页/翻页显式传（views.js），首页压根没传 → 一个
+       canonical 都没有。规范上首页是最该有 canonical 的那一页。
+     兜底不改已有行为：ctx.desc / siteSub / ctx.canonical 有值时一律优先用原值。 */
+  const desc = String(ctx.desc || siteSub(lang) || '').trim() || SN || '';
+  const canonPath = String(ctx.path || '/').split('?')[0] || '/';
+  const canon = ctx.canonical || (ctx.origin ? ctx.origin + canonPath : '');
   const side = ctx.noSide ? { left: '', right: '' } : sidebar(ctx, ctx.sideType);
   const hasSide = !!(side.left || side.right);
   const cls = [hasSide ? '' : 'nowrap', side.left ? 'with-l' : '', side.right ? 'with-r' : '']
@@ -1356,7 +1367,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
 }catch(e){}})();</script>`;
   const headHtml = S.head({
     title, desc,
-    canonical: ctx.canonical || '',
+    canonical: canon,
     noindex: !!ctx.noindex,
     /* ★ 站点可覆盖图标（2026-11-30）。老吕：「icon 图标用 kangri 网站图标」。
        公共图标是七站共用的（gen-icons 打进 icons.js 的 base64），
@@ -1376,7 +1387,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
       title: ctx.title || siteName(lang),
       desc,
       image: ctx.ogImage || '',
-      url: ctx.canonical || '',
+      url: canon,
     },
     /* ★ 2026-12-02：这条管线一直是断的 —— shell.js:47 收 `opt.jsonld` 就输出
        <script type="application/ld+json">，但 layout.js 从来没往这里传过值，

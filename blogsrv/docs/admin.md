@@ -119,11 +119,11 @@ accountd 在两种部署里路由不同：
 所以 `server.js` 的 `session()` 与 `lib/auth.js` 的 `forward()` 都按顺序探测一次，
 把能用的路径缓存在进程里，之后直连。
 
-线上由 Caddy 把 `bbs.laolv.org/account-api/*` 反代到 `laolv.org`（Cookie 是
-`Domain=.laolv.org`，全站共用登录态）。重载 Caddy 时**不要带 Origin 头**：
+多站部署时，由反向代理把 `<站点域>/account-api/*` 转到账号中心所在的域；
+Cookie 的 `Domain` 设成共同上级域，几个站才是同一套登录态。重载 Caddy 时**不要带 Origin 头**：
 
 ```sh
-docker exec myforum-caddy-1 curl -sS -X POST http://localhost:2019/load \
+docker exec <caddy容器名> curl -sS -X POST http://localhost:2019/load \
   -H 'Content-Type: text/caddyfile' --data-binary @/etc/caddy/Caddyfile
 # 带 Origin 会 403（admin API 的 origin 检查）
 ```
@@ -141,5 +141,5 @@ node tools/admin-editor-test.js
 MSYS_NO_PATHCONV=1 node tools/shot-admin.js /admin dash 1440
 ```
 
-**测试账号**：本地 `laolv` / `test12345`（重置过本地 account 库；
-线上账号密码见你自己的记录，别写进代码）。
+**测试账号**：自己在本地库里建一个（`node tools/create-user.js`）。密码不要写进代码，
+也不要写进文档 —— 文档会跟着发行包发出去。

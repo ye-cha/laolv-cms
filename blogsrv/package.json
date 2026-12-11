@@ -1,0 +1,15 @@
+{
+  "name": "laolvblog-core",
+  "version": "1.0.1",
+  "private": true,
+  "description": "laolv CMS 内容内核 + 后台 + 主题引擎（laolvblog 与 laolvcom 共用）",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {},
+  "scripts": {
+    "start": "node server.js"
+  }
+}

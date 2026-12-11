@@ -10,7 +10,7 @@
 接入方只要贴**一行代码，永远不用改**：
 
 ```html
-<script async src="https://stat.laolv.org/s.js" data-site="xxxxxxxx"></script>
+<script async src="https://stats.example.com/s.js" data-site="YOUR_SITE_ID"></script>
 ```
 
 以后加功能、改逻辑、修 bug、开热力图/录屏/事件埋点 —— **全在后台勾选，客户网站一个字都不用动**。
@@ -142,7 +142,7 @@ npm test        # 一条命令跑全部
 - **滚动深度按 leave 计数**：按 `session_id` 分组会把全部 leave 并成一条（该字段为空）
 
 > **测试不能在线上容器里跑**：`core/http/admin` 会固定占端口。用独立容器：
-> `docker run --rm -v /opt/mini-stats:/app -w /app --network none node:22-bookworm-slim node test/all.js`
+> `docker run --rm -v "$PWD":/app -w /app --network none node:22-bookworm-slim node test/all.js`
 
 ---
 
@@ -150,13 +150,13 @@ npm test        # 一条命令跑全部
 
 ```bash
 # 部署（改完必须重启，node 不热载）
-rsync -r ./ root@host:/opt/mini-stats/ && docker restart mini-stats
+rsync -r ./ user@server:/path/to/stat2/ && docker restart <容器名>
 
 # 备份（VACUUM INTO 一致性快照 + integrity_check + gzip，保留 14 天）
 sh backup.sh
 
 # 健康检查
-curl -s https://stat.laolv.org/api/health
+curl -s http://127.0.0.1:3100/api/health
 # {"ok":true,"db":"/app/data/stats.db","queue":0,"lastFlushAgo":0,"up":1234}
 ```
 

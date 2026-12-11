@@ -1,6 +1,9 @@
 # 来源判定与 AI 可见度（2026-12-03 实测）
 
-> 起因：老吕「查 liulanqi.com 和 51puer.com 的统计日志，把 AI、搜索浏览真正搞清楚」
+> 本文的域名与站点 ID 已替换为示例（`example.com` / `example.net` / `example.org`），
+> 结论与判据不变。
+
+> 起因：老吕「查 example.net 和 example.org 的统计日志，把 AI、搜索浏览真正搞清楚」
 > 结论先说：**统计代码没坏，是流量本身看不见 + 被机器人淹没。**
 
 ## 一、AI 数据为什么少（三条原因，都有实测证据）
@@ -8,7 +11,7 @@
 | 原因 | 证据 | 能不能修 |
 |---|---|---|
 | **AI 出链默认 noreferrer** | ChatGPT/Claude/Perplexity 的链接带 rel="noreferrer"，浏览器不发 Referer → document.referrer 为空 → 只能落 direct | 不能。Web 协议层，谁都拿不到 |
-| **robots.txt 主动挡了训练爬虫** | 两站都 `Disallow: /` 给 GPTBot / ClaudeBot / anthropic-ai / Bytespider / CCBot / Google-Extended / Applebot-Extended / Amazonbot / Diffbot / omgili / cohere-ai | 能。但要老吕决定（内容策略） |
+| **robots.txt 主动挡了训练爬虫** | 两站都 `Disallow: /` 给 GPTBot / ClaudeBot / anthropic-ai / Bytespider / CCBot / Google-Extended / Applebot-Extended / Amazonbot / Diffbot / omgili / cohere-ai | 能。但要作者决定（内容策略） |
 | **搜索类 AI 没挡，量本来就小** | OAI-SearchBot 7 条、PerplexityBot 18 条（11 月） | 不用改，已经在抓 |
 
 **能识别的那部分做得很好**：实测 55 个真实写法（域名 + utm 变体），AI 域名全部正确命中，没有误伤搜索/社媒。
@@ -19,8 +22,8 @@
 
 | 站 | 总 PV | bot_search | 占比 | 真人会话 |
 |---|---|---|---|---|
-| 51puer.com | 296,509 | 293,262 | **98.9%** | 2,258（13 天） |
-| liulanqi.com | 27,692 | 16,301 | **58.9%** | 16,481（13 天） |
+| example.org | 296,509 | 293,262 | **98.9%** | 2,258（13 天） |
+| example.net | 27,692 | 16,301 | **58.9%** | 16,481（13 天） |
 
 ### 其中最大的一股是伪造的神马蜘蛛
 
@@ -39,7 +42,7 @@ IP:  4,273 个，集中在中国移动段 124.239.12 / 106.8.136-139 / 116.132.2
 
 ```
 node tools/ai-audit.js                     # 全站，默认 30 天
-node tools/ai-audit.js liulanqi.com --days 7
+node tools/ai-audit.js example.net --days 7
 node tools/ai-audit.js --db /app/data/stats.db
 ```
 

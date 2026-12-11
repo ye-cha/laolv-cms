@@ -2,6 +2,7 @@
   "name": "accountd",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "laolv 账号中心 —— 零依赖，stat 与 blog 共用的唯一用户中心",
   "engines": {
     "node": ">=22"

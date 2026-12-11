@@ -1,0 +1,16 @@
+{
+  "name": "laolvforum",
+  "version": "1.0.1",
+  "private": true,
+  "description": "laolv CMS 论坛前台 —— 板块 / 帖子 / 私信 / 举报 / 信任等级",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {},
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/all.js"
+  }
+}

@@ -1,7 +1,7 @@
 # 主题设计规范（laolv style）
 
 > 2026-11-24：本名 Clean → DeepBlue → **laolv style**（老吕定名）。文件路径 `blogsrv/themes/laolv/theme.css`，
-> 颜色已抽成 `themes/palettes/*.css`，见 `docs/主题规范-版式与色系.md`。下面这些口径仍然有效。
+> 颜色已抽成 `themes/palettes/*.css`，色系清单见 `themes/palettes/_index.json`。下面这些口径仍然有效。
 
 这份文档记录**为什么这么写**。改样式前先读，避免把已经解决的坑重新踩回来。
 

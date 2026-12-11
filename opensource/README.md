@@ -207,7 +207,7 @@ opensource/
 
 ---
 
-## 六·二、备份：`laolvctl backup --all`
+## 七、备份：`laolvctl backup --all`
 
 一个开源产品敢让你装，就得让你能把数据完整搬走。
 
@@ -235,12 +235,12 @@ node laolvctl list
 放一条 cron（示例，按需改时间）：
 
 ```cron
-20 4 * * * cd /opt/laolv/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1
+20 4 * * * cd /path/to/laolv-cms/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1
 ```
 
 ---
 
-## 六·三、登录入口配在哪（两种模式，别配错）
+## 八、登录入口配在哪（两种模式，别配错）
 
 登录页只有一个，但它在哪个域上，由 `PUBLIC_ORIGIN_BLOG` 决定：
 
@@ -258,7 +258,7 @@ node laolvctl list
 
 ---
 
-## 七、状态
+## 九、状态
 
 | 项 | 状态 |
 |---|---|
@@ -272,3 +272,12 @@ node laolvctl list
 | 交易系统 | **已实现**（订单/库存预留/优惠券/退款/对账/五个渠道，`check-p11-shop.js` 14/14）；商户配置要自己填 |
 
 有问题请开 issue。要求里请写清：哪个壳（modules 是什么）、哪一步、期望与实际。
+
+---
+
+## 十、许可
+
+**MIT**。见 `LICENSE`。
+
+用、改、再发布、商用都可以，不用署名也不用付钱；只要求保留版权声明与许可原文。
+没有「社区版 / 企业版」这种功能阉割 —— 仓库里这份代码就是线上跑的那份。

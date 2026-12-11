@@ -225,7 +225,7 @@ before storing.
 
 ---
 
-## 6b. Backup: `laolvctl backup --all`
+## 7. Backup: `laolvctl backup --all`
 
 A product that asks you to install it must let you take your data out intact.
 
@@ -256,12 +256,12 @@ node laolvctl list
 A crontab entry (adjust the time):
 
 ```cron
-20 4 * * * cd /opt/laolv/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1
+20 4 * * * cd /path/to/laolv-cms/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1
 ```
 
 ---
 
-## 6c. Where the login page lives (two modes, don't mix them up)
+## 8. Where the login page lives (two modes, don't mix them up)
 
 There is one login page, but which domain serves it is decided by `PUBLIC_ORIGIN_BLOG`:
 
@@ -282,7 +282,7 @@ There is one login page, but which domain serves it is decided by `PUBLIC_ORIGIN
 
 ---
 
-## 7. Status
+## 9. Status
 
 | Item | Status |
 |---|---|
@@ -294,6 +294,20 @@ There is one login page, but which domain serves it is decided by `PUBLIC_ORIGIN
 | Backup | **measured**: `laolvctl backup --all`, five databases, consistent snapshot while writing (`tools/check-p1-8-backup.js`, 7/7) |
 | Forum open registration | **not recommended**, see section 6 |
 | Payments | **implemented** (orders, stock reservation, coupons, refunds, reconciliation, five channels, `check-p11-shop.js` 14/14); merchant config is yours |
+
+
+---
+
+## 10. License
+
+**MIT**. See `LICENSE`.
+
+Use it, change it, redistribute it, sell it — no attribution payment, no permission
+needed. All it asks is that you keep the copyright notice and the license text.
+There is no "community edition" crippled on purpose: this repository is the code
+that runs in production.
+
+---
 
 Open an issue if something is off. In the report please state: which shell (what
 `modules`), which step, expected versus actual.

@@ -1,15 +1,15 @@
 #!/bin/sh
 # ============================================================================
-# mini-stats 每日备份（systemd 直跑版，43.155.166.26）
+# mini-stats 每日备份（systemd 直跑版，不用容器）
 #
-# 和 101 上的容器版区别：不再 docker exec，直接读本地库。
+# 与 backup.sh（容器版）的区别：不再 docker exec，直接读本地库。
 # 逻辑保持不变 —— 先 VACUUM INTO 出干净快照，再 integrity_check，全过了才 gzip 并清理旧备份。
 #
 # ★ 为什么要"半成功最危险"这句注释：旧版曾出现 DIR 指向旧目录，
 #   snap 因为读容器内路径而"看起来成功"，gzip 却在旧目录找不到文件 → 备份从来没生成。
 #   所以这里每一步都 set -eu，失败就非零退出，让 cron 日志里能看到 FAIL。
 #
-# 部署：/etc/cron.d/mini-stats-backup → 15 4 * * * ubuntu sh /opt/mini-stats/backup-sysd.sh
+# 部署：cron 每天跑一次（示例 15 4 * * *）—— sh /path/to/backup-sysd.sh
 # ============================================================================
 set -eu
 DIR=/opt/mini-stats/data

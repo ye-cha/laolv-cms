@@ -7,12 +7,12 @@
      做成网页按钮就得有人点 —— 那就不叫"自动更新"了。
      网页只留两件事：看已发布的、下架。写和发都由这里做。
 
-   用法（在 43.155.168.125 上，node ≥22）：
-     /opt/node22/bin/node tools/ai-run.js plan   --weeks 1 [--apply]
-     /opt/node22/bin/node tools/ai-run.js list   [--status queued]
-     /opt/node22/bin/node tools/ai-run.js run    --limit 2 [--dry]
-     /opt/node22/bin/node tools/ai-run.js review [--state pending]
-     /opt/node22/bin/node tools/ai-run.js act    --id 3 --action hidden --by laolv
+   用法（node ≥22）：
+     node tools/ai-run.js plan   --weeks 1 [--apply]
+     node tools/ai-run.js list   [--status queued]
+     node tools/ai-run.js run    --limit 2 [--dry]
+     node tools/ai-run.js review [--state pending]
+     node tools/ai-run.js act    --id 3 --action hidden --by laolv
    ========================================================================== */
 
 const AI = require('../lib/ai-content');
