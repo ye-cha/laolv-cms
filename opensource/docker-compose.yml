@@ -197,6 +197,14 @@ services:
       CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
       AUTH_TIMEOUT_MS: "800"
       SITE_CHANNELS: ${SITE_CHANNELS:-off}
+      # ★ 站名与页脚三页（2026-12-11 开源版）：
+      #   BBS_SITE_NAME 不传时程序里默认是「老吕论坛」——那是 laolv.org 的站名，
+      #   别人装出来页头写着别人的论坛名，明显不对。这里给一个中性默认值。
+      BBS_SITE_NAME: ${BBS_SITE_NAME:-论坛}
+      #   BBS_LOCAL_PAGES=1 让页脚的「关于/隐私政策/条款」指向站内三页，
+      #   而不是外链到 laolv.org/about.html（别人站的隐私政策写着我们的名字）。
+      #   三页的占位文件随包发布在 bbssrv/data/pages/，改文件即生效。
+      BBS_LOCAL_PAGES: ${BBS_LOCAL_PAGES:-1}
     volumes:
       - ${LAOLV_SRC:-../..}/bbssrv:/app:ro
       - ${LAOLV_DATA:-./data}/bbs:/app/data:rw
@@ -262,6 +270,11 @@ services:
       SALT: ${STAT_SALT:?先在 .env 里设一个随机串，之后永不改动}
       CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
       SITE_CHANNELS: ${SITE_CHANNELS:-off}
+      # ★ 站名（2026-12-11 开源版）：不传时程序里默认「老吕统计」，
+      #   而且 canonical / og:url 会退回 https://stat.laolv.org/ ——
+      #   等于告诉搜索引擎"这页正版在别人的域名上"。这里给中性默认值，
+      #   PUBLIC_ORIGIN 已经在上面按 STAT_ORIGIN 传了，canonical 就跟着对。
+      STAT_SITE_NAME: ${STAT_SITE_NAME:-网站统计}
     volumes:
       - ${LAOLV_SRC:-../..}/stat2:/app:ro
       - ${LAOLV_DATA:-./data}/stat:/app/data:rw
