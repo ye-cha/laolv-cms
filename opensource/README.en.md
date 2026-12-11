@@ -110,13 +110,17 @@ Secrets are never printed.
 <summary>No Node? Run the same command in Docker</summary>
 
 ```bash
-# Run from inside opensource/. Mounts the repository root so node can run laolvctl.
-docker run --rm -v "$PWD/..":/w -w /w/opensource \
-  -u "$(id -u):$(id -g)" node:22-alpine node ./laolvctl init
+# Run from inside opensource/. A container cannot know your host paths, so pass it in:
+ABS="$(cd .. && pwd)"
+docker run --rm -v "$ABS":/w -w /w/opensource \
+  -u "$(id -u):$(id -g)" -e LAOLV_SRC="$ABS" \
+  node:22-alpine node ./laolvctl init
 ```
 
-Keep the `-u`: without it `.env` is written as root with mode 600, and your
-non-root `docker compose` cannot read it afterwards.
+`-e LAOLV_SRC` is not optional: without it `.env` gets the in-container `/w`, which
+does not exist on your host, and `docker compose up` then fails with a mount error
+that does not mention paths at all. Inside a container `laolvctl` detects that case
+and stops instead of writing a bad value.
 </details>
 
 <details>

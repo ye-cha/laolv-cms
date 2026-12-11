@@ -102,13 +102,16 @@
 <summary>没装 Node？用 Docker 跑同一条命令</summary>
 
 ```bash
-# 在 opensource/ 目录里执行。把仓库根挂进容器，让 node 镜像跑 laolvctl
-docker run --rm -v "$PWD/..":/w -w /w/opensource \
-  -u "$(id -u):$(id -g)" node:22-alpine node ./laolvctl init
+# 在 opensource/ 目录里执行。容器里算不出宿主机路径，所以显式告诉它：
+ABS="$(cd .. && pwd)"
+docker run --rm -v "$ABS":/w -w /w/opensource \
+  -u "$(id -u):$(id -g)" -e LAOLV_SRC="$ABS" \
+  node:22-alpine node ./laolvctl init
 ```
 
-注意带 `-u`：不加的话 `.env` 会变成 root 所有（600），普通用户接下来
-`docker compose` 读不到它。
+`-e LAOLV_SRC` 这一项是必须的：没有它，`.env` 里会写进容器内的 `/w`，
+宿主机上没有这个路径，接着 `docker compose up` 会报一个看不出原因的挂载错误。
+在容器里 `laolvctl` 检测到这种情况会直接停下来，不会写错值。
 </details>
 
 <details>

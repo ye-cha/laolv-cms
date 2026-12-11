@@ -273,7 +273,42 @@ function cmdInit() {
      也就是 opensource/ 的上一级。示例里写的是相对 `../..`，
      只有在 opensource 位于 src/opensource 这种两层结构下才对。
      这里直接写绝对路径，省掉一类"路径猜错"的启动失败。 */
-  const root = path.dirname(dir);
+  /* ★★ 为什么容器里必须显式给 LAOLV_SRC（2026-12-11 端到端闸门抓出来的真故障）：
+     在容器里跑 `node ./laolvctl init` 时 __dirname 是 `/w/opensource`，
+     算出来写进 .env 的 LAOLV_SRC=/w —— 那是**容器内**的路径，宿主机上不存在。
+     接着 `docker compose up` 会把宿主机一个空目录挂成 `/app:ro`，再往 `/app/data`
+     挂第二次，报：
+       make mountpoint "/app/data": mkdirat ... read-only file system
+     这个报错完全看不出跟路径有关，能查一整天。
+
+     ★ 注意：**不能**用"这个目录底下有没有 blogsrv/ 四个目录"来判真假 ——
+       容器内 /w 底下四个目录都在（就是同一个仓库），判据永远为真。
+       在容器里没法验证宿主机路径，所以只能要求人显式给，不给就停下来。 */
+  const envSrc = (process.env.LAOLV_SRC || '').trim();
+  const inDocker = fs.existsSync('/.dockerenv');
+  if (inDocker && !envSrc) {
+    console.error('检测到在 Docker 容器里运行：没法自动判断宿主机上的仓库根在哪。');
+    console.error('  现在算出来的会是容器内路径（比如 /w），写进 .env 后宿主机上不存在，');
+    console.error('  接下来 `docker compose up` 会报 make mountpoint "/app/data": read-only file system。');
+    console.error('');
+    console.error('  加一个环境变量告诉它就行：  -e LAOLV_SRC="$(cd .. && pwd)"');
+    process.exit(1);
+  }
+
+  const root = envSrc || path.dirname(dir);
+  if (!inDocker) {
+    /* 宿主机上可以真去对账：仓库根必须含这四个目录，缺一个就别把错值写进文件 */
+    const missing = ['blogsrv', 'bbssrv', 'stat2', 'accountd'].filter(function (d) {
+      return !fs.existsSync(path.join(root, d));
+    });
+    if (missing.length) {
+      console.error('LAOLV_SRC 指向的目录不像仓库根：' + root);
+      console.error('  缺：' + missing.join(' / '));
+      console.error('  正常情况它应该是 opensource/ 的上一级，里面直接就有这四个目录。');
+      process.exit(1);
+    }
+  }
+
   if (/^LAOLV_SRC=/m.test(txt)) txt = txt.replace(/^LAOLV_SRC=.*$/m, 'LAOLV_SRC=' + root);
   else txt += '\nLAOLV_SRC=' + root + '\n';
 
