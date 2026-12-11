@@ -51,11 +51,35 @@ def down(shell):
                timeout=180)
 
 
-def port_of(svc, inner):
-    r = run("sudo -n docker compose --profile core --profile %s port %s %s" %
-            ("x", svc, inner))  # profile 不影响 port 查询，但 compose 需要文件解析
-    # 直接查任意 profile 都能拿到，这里只取最后一段
-    r = run("sudo -n docker port $(sudo -n docker compose ps -q %s) %s/tcp" % (svc, inner))
+def wait_ready(shell, svc, inner, timeout=45):
+    """等到「端口拿得到 + HTTP 有响应」为止。
+
+    为什么不能 `up` 之后 sleep 7 就查：这一轮每壳都是 `down -v` 之后 `up`，
+    删了数据卷，`laolv-data-init` 要先重建 data 目录，之后服务才起来。
+    固定 sleep 的写法会把「还在初始化」判成「起不来」—— 判据报的错必须是产品的错，
+    不能是判据自己等得不够。
+    """
+    t0 = time.time()
+    last = None
+    while time.time() - t0 < timeout:
+        p = port_of(shell, svc, inner)
+        if p:
+            r = run("curl -s -o /dev/null -w '%%{http_code}' -m 3 http://127.0.0.1:%s/" % p)
+            code = (r.stdout or "").strip()
+            if code and code != "000":
+                return p
+            last = code
+        time.sleep(2)
+    return None
+
+
+def port_of(shell, svc, inner):
+    """用 compose 自己的 port 子命令 —— 它认 profile，输出 `127.0.0.1:8082`。
+
+    不要改成 `docker port $(compose ps -q svc)`：`ps -q` 在子进程里会漏掉
+    profile 过滤，拿到的 ID 可能是空或别的容器，症状是「容器明明 Up 却判成起不来」。
+    """
+    r = run("sudo -n docker compose --profile core --profile %s port %s %s" % (shell, svc, inner))
     out = (r.stdout or "").strip().splitlines()
     if not out:
         return None
@@ -118,10 +142,9 @@ def main():
         total += 1
         down(shell)
         up(shell)
-        time.sleep(7)
-        port = port_of(svc, inner)
+        port = wait_ready(shell, svc, inner)
         if not port:
-            print("  FAIL %-6s 起不来 / 拿不到端口" % shell)
+            print("  FAIL %-6s 起不来 / 拿不到端口（等了 45 秒）" % shell)
             down(shell)
             continue
         vals, problems = check(shell, port)
