@@ -155,7 +155,21 @@ function isCorpLayout() {
     if (String(D.opt('site.kind', '') || '') === 'corp') return true;
     /* ★ 2026-12-02：企业站有四个主题（corp / corp-sujian / corp-huojia / corp-yeshan），
        写死等于 'corp' 会让另外三个主题下的站点首页不被接管 —— 不报错、只是首页变博客。 */
-    return require('./theme-css').isCorp(D.opt('blog.layout', '') || 'laolv');
+    const lay = String(D.opt('blog.layout', '') || '');
+    /* 显式设成某套企业站主题（corp / corp-sujian / corp-huojia / corp-yeshan）→ 就是企业站 */
+    if (lay && require('./theme-css').isCorp(lay)) return true;
+    /* ★★ 2026-12-11（开源版 G1c 抓到的）：版式不是企业站主题时，看**装了哪些模块**。
+       只装 corp、没装 blog 的部署，本站身份就是企业站 —— 这时候还退回博客版式，
+       会让 `/` 被博客首页接管：装完企业站看到的是「首页 / 文章分类 / 标签 / 还没有内容」，
+       而企业站的路由（/product /case /contact）其实全都在。G1c 抓到的证据是
+       "首页 title 是『我的站点』、正文没有产品/案例/关于"，与 modules 里只有 corp 对不上。
+       ★ 为什么不能靠"blog.layout 为空"来判断：全新安装时它会被写成 `default`
+         （实测库值就是 "default"，不是空串），所以按空串判断永远进不来。
+       ★ 为什么加 `!has('blog')`：blog+corp 都装时（向导里的「两个都要」），
+         首页给博客还是官网要由用户自己定（blog.layout），不能替他选。 */
+    const I = require('./installed');
+    if (I.has('corp') && !I.has('blog')) return true;
+    return false;
   } catch (e) { return false; }
 }
 

@@ -11,7 +11,7 @@
    （行高本来就是 px 定死的），但可读性的差别在手机上是一眼的事。
    ============================================================================ */
 /* ============================================================================
-   老吕论坛 · DeepBlue（与 laolv.org 博客 themes/deepblue 同一套皮肤）
+   论坛前端样式（与博客的主题皮肤同一套变量，深蓝配色）
    ----------------------------------------------------------------------------
    【2026-11-23 全面 DP 化】上一版是"通用后台灰蓝"（白顶栏 + #1a56b8 + 10px 圆角），
    跟博客摆在一起根本不像一家人。这一版按博客的实测量值重做：
@@ -484,6 +484,26 @@ h1,h2,h3,h4{font-weight:700;margin:0}
 .pager-mid{display:flex;align-items:center;gap:11px;font-variant-numeric:tabular-nums}
 .pager-mid b{color:var(--ink);font-weight:700}
 .pager-mid i{font-style:normal;color:var(--ink-4)}
+
+/* ── P1-2 无限滚动（2026-12-12）─────────────────────────────────────────────
+   两个类名分工明确，别混：
+   · `.is-js` 由 feed.js 加上 —— 脚本真的跑起来了才藏 pager。
+     脚本没跑（禁用/加载失败/报错在加类之前）时，页面必须还是原来那个能翻页的样子。
+   · `.feed-more-js` 里的按钮和状态条默认不显示，靠 `.is-js` 放出来。
+     这样无 JS 的浏览器看到的只有 <noscript> 里那条「一次显示全部」。
+   ★ 不要用 display:none 藏 pager 而留着占位 —— 加载更多接上去时，
+     底下会顶出一片空白，看起来像内容加载不出来了。 */
+.feed.is-js .pager{display:none}
+.feed-more{display:block;margin:14px 0 0}
+/* 列表页那条状态条在无 JS 时是空的 —— 留着只会顶出一段空白。
+   楼层页那条不能这样藏：它里面装着 <noscript> 的「一次显示全部」。 */
+.feed:not(.is-js) .feed-more-list{display:none}
+.feed-more-js{display:none;align-items:center;gap:10px}
+.feed.is-js .feed-more-js{display:flex}
+.feed-more-t{font-size:12.5px;color:var(--ink-3)}
+.feed-more .btn[hidden]{display:none}
+/* 楼层下方那条「继续加载」不要跟回帖框黏在一起 */
+.feed-floors .feed-more{margin:14px 0 18px}
 
 /* ── 右栏：身份卡 / 社区数据 / 热门主题 / 快捷入口 ──
    （容器的 sticky 与 gap 在左栏那段统一给了，这里只管卡片内部） */
@@ -1476,4 +1496,43 @@ h1,h2,h3,h4{font-weight:700;margin:0}
   .guide{padding:16px 14px 12px}
   .guide-why{display:block;margin:2px 0 0}
   .guide-cats{margin:6px 0 0;display:flex}
+}
+
+/* ── P2-3 积分与徽章（2026-12-12）───────────────────────────────────────────
+   ★ 颜色只用主题变量（palettes.css 会换 --brand-* 一套），不写死色值：
+     写死的话换配色方案时这里不跟着变，浅底会变成一片看不清的浅蓝。
+   ★ 等级徽章只分**两档视觉**（浅底 / 实底）：五档各一个颜色的话，
+     在五套配色 × 深浅两种底色下要验 50 种组合，而它们本来就只差一个数字。 */
+.lvl{
+  display:inline-block;margin-left:6px;padding:0 6px;border-radius:var(--r-sm,6px);
+  font-size:11.5px;line-height:17px;font-weight:600;letter-spacing:.02em;
+  background:var(--brand-l,#eaf6fe);color:var(--brand-d,#2f6fdc);
+  border:1px solid var(--brand-line,#cfe8fb);
+}
+.lvl-3,.lvl-4,.lvl-5{background:var(--brand-d,#2f6fdc);color:#fff;border-color:transparent}
+
+.pt-card{
+  margin:14px 0 4px;padding:14px 16px;
+  border:1px solid var(--line-2,#e3e7ee);border-radius:var(--r-md,10px);
+  background:var(--card,#fff);
+}
+.pt-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.pt-score b{font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pt-score i{font-style:normal;margin-left:4px;font-size:12.5px;color:var(--ink-3,#8a94a6)}
+.pt-top .lvl{margin-left:0}
+.pt-next{margin-left:auto;font-size:12.5px;color:var(--ink-3,#8a94a6)}
+.pt-h{margin:12px 0 6px;font-size:12.5px;font-weight:600;color:var(--ink-3,#8a94a6);letter-spacing:.02em}
+.pt-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.pt-list li{display:flex;align-items:baseline;gap:8px;font-size:13.5px}
+.pt-list .pt-n{min-width:5em}
+.pt-list .pt-c{color:var(--ink-3,#8a94a6);font-size:12.5px}
+.pt-list .pt-s{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--brand-ink,#1f6ad4)}
+.pt-badges{display:flex;flex-wrap:wrap;gap:6px}
+.pt-badge{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 9px;
+  border:1px solid var(--line-2,#e3e7ee);border-radius:999px;
+  background:var(--brand-soft,#f8fcfe);font-size:12.5px;color:var(--ink,#1f2328);
+}
+@media (max-width:640px){
+  .pt-next{margin-left:0;flex-basis:100%}
 }

@@ -1,4 +1,4 @@
-/* AUTO-GENERATED from shared/nav.json (0ce81bd1c64d) + shared/chrome.js (cd6d666c5b2d) — 不要直接改这个文件，改 shared/nav.json / shared/chrome.js 后跑 node shared/gen-nav.js */
+/* AUTO-GENERATED from shared/nav.json (0ce81bd1c64d) + shared/chrome.js (22665e253f80) — 不要直接改这个文件，改 shared/nav.json / shared/chrome.js 后跑 node shared/gen-nav.js */
 'use strict';
 
 const CHANNELS = require('./nav.data.json').channels;
@@ -51,6 +51,20 @@ function chText(lang) { return CH_TEXT[lang] || CH_TEXT.zh; }
 */
 const SITE_CHANNELS = String(process.env.SITE_CHANNELS || '').trim();
 const SITE_HOME = String(process.env.SITE_HOME || '').trim();
+
+/* ── 显式关闭频道条（2026-12-11 开源版）───────────────────────────────────
+   ★ 为什么需要这个：nav.json 是 **laolv.org 自己七个频道**的唯一真源
+     （博客 / 源码 / 论坛 / 博客集 / WordPress / Typecho / 统计）。
+     开源版是给别人装的，别人站上出现一排指向 laolv.org / bbs.laolv.org
+     的频道，就是拿人家的页头给我们的站做导流 —— 品牌泄漏，不能有。
+   ★ 为什么不直接把 nav.json 清空：那是老吕七个生产站的唯一真源，
+     清空就把 laolv.org 自己的顶栏一起抹了。
+   ★ 为什么不靠 `SITE_CHANNELS=不存在的key`：下面 channelsOf() 里有一条
+     "一个都没匹配上就退回全量"的保护（防空白频道条），所以那样反而全出来。
+     必须有一个**语义明确**的关闭值。
+   ★ 取值：off / none / - / 0 / false。不配 = 行为逐字节不变，七个生产站零影响。
+*/
+const CH_OFF = /^(off|none|-|0|false)$/i.test(SITE_CHANNELS);
 
 /* 虚拟「首页」频道。名字要 9 语言齐 —— 少一种就退回 zh，
    在 /en 页面上频道条会冒出中文（顶栏是最容易被截图挑出来的地方）。 */
@@ -121,6 +135,9 @@ const SITE_EXTRA = (function () {
 })();
 
 function channelsOf() {
+  /* 显式关闭：一条频道都不给（开源版默认）。必须在最前面返回，
+     否则下面的 SITE_HOME 还会插一个「首页」进去。 */
+  if (CH_OFF) return [];
   let list = CHANNELS;
   if (SITE_CHANNELS) {
     const keep = SITE_CHANNELS.split(',').map(s => s.trim()).filter(Boolean);
@@ -188,9 +205,14 @@ function bar(current, opts) {
       + `>${label}</a>`;
   };
 
+  /* ★ 一条频道都没有时**整条不渲染**，不留空的 <nav>：
+     空频道条会在顶栏第二行留一条白杠，看着不像"这站没有频道"，
+     只像"这站坏了"。 */
+  const LIST = channelsOf();
+  if (!LIST.length) return '';
   const html = o.sep === false
-    ? channelsOf().map(link).join('')
-    : channelsOf().map(link).join(sep);
+    ? LIST.map(link).join('')
+    : LIST.map(link).join(sep);
   return `<nav class="${esc(cls)}" aria-label="${esc(lang === 'en' ? 'Channels' : '频道')}">${html}</nav>`;
 }
 
@@ -377,8 +399,7 @@ function searchTabs(o) {
     return out;
   })();
   const searchBase = (ch) => (SEARCH_AT[ch.key] ? baseOf({ href: SEARCH_AT[ch.key] }) : baseOf(ch));
-  /* 兜底用站内相对路径，不写死品牌域名（2026-12-11）。 */
-  const blogBase = searchBase(LIST.find(c => c.key === 'blog') || { href: '/' });
+  const blogBase = searchBase(LIST.find(c => c.key === 'blog') || { href: 'https://laolv.org/' });
   const rows = [{ key: 'all', label: lang === 'en' ? 'All' : '全部', href: `${blogBase}search?q=${qq}&ch=all` }];
   for (const ch of LIST) {
     if (allowed.indexOf(ch.key) < 0) continue;

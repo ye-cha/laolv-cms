@@ -1,7 +1,18 @@
 'use strict';
 
 const H = require('./html');
-const { BLOG } = require('../lib/origins');
+const { BLOG, STAT: STAT_ORIGIN_RAW } = require('../lib/origins');
+
+/* ── 站名与站点地址（2026-12-11 开源版）───────────────────────────────────
+   ★ 原来这一页的 title / description / keywords / canonical / og:url
+     全是写死的「老吕统计」+ `https://stat.laolv.org/`。
+     别人装了统计站，页面 source 里 canonical 指着我们的域名 ——
+     等于告诉搜索引擎"这页的正版在 stat.laolv.org"，是最伤的一种错。
+   ★ 默认值保持原样（不改生产行为）：STAT_SITE_NAME 不设 = 仍是「老吕统计」，
+     PUBLIC_ORIGIN 不设 = 仍退回 stat.laolv.org。
+   ★ 开源版在 compose 里传 STAT_SITE_NAME + PUBLIC_ORIGIN 即可换成自己的。 */
+const SITE_NAME = String(process.env.STAT_SITE_NAME || '').trim() || '老吕统计';
+const ORIGIN = String(STAT_ORIGIN_RAW || '').replace(/\/+$/, '') || 'https://stat.laolv.org';
 const i18n = require('../lib/i18n');
 const { t } = i18n;
 const esc = H.esc;
@@ -19,7 +30,7 @@ function hpNav(o) {
     : '';
 
   return S.header({
-    skin: { ...SK.skinOf('stat'), name: t('老吕统计'), home: '/', mark: '/mark-white.svg' },
+    skin: { ...SK.skinOf('stat'), name: SITE_NAME, home: '/', mark: '/mark-white.svg' },
     current: 'stat',
     lang: 'zh',
     search: { action: '/search', placeholder: t('搜索站点或页面') },
@@ -172,15 +183,15 @@ function layoutHome(db, opt) {
   return `<!DOCTYPE html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${T.boot()}
-<title>${esc(t('老吕统计'))} · ${esc(t('看得清每一个访客的网站统计'))}</title>
+<title>${esc(SITE_NAME)} · ${esc(t('看得清每一个访客的网站统计'))}</title>
 ${ICONS.HEAD_LINKS}
-<meta name="description" content="老吕统计是自建的网站统计系统：实时在线访客、AI 来路精确归因、点击热区、屏幕录制、事件埋点。不写 Cookie、不存明文 IP、代码贴一次永不用改。免费申请，人工审核后开通。">
-<meta name="keywords" content="网站统计,流量统计,访问统计,AI来路,热力图,屏幕录制,老吕统计">
-<link rel="canonical" href="https://stat.laolv.org/">
+<meta name="description" content="${esc(SITE_NAME)}是自建的网站统计系统：实时在线访客、AI 来路精确归因、点击热区、屏幕录制、事件埋点。不写 Cookie、不存明文 IP、代码贴一次永不用改。免费申请，人工审核后开通。">
+<meta name="keywords" content="网站统计,流量统计,访问统计,AI来路,热力图,屏幕录制,${esc(SITE_NAME)}">
+<link rel="canonical" href="${esc(ORIGIN)}/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="老吕统计 · 看得清每一个访客">
+<meta property="og:title" content="${esc(SITE_NAME)} · 看得清每一个访客">
 <meta property="og:description" content="实时在线、AI 来路归因、点击热区、屏幕录制。不写 Cookie、不存明文 IP。">
-<meta property="og:url" content="https://stat.laolv.org/">
+<meta property="og:url" content="${esc(ORIGIN)}/">
 ${ctx.inlineStyle || `<link rel="stylesheet" href="${H.asset('/admin.css')}">
 <link rel="stylesheet" href="${H.asset('/home.css')}">`}
 <style>${T.inlineCss()}</style>
@@ -412,7 +423,7 @@ function legalPage(kind, opt) {
   const title = isTerms ? t('用户协议') : t('隐私政策');
   const body = isTerms ? `
     <h2>1. 这是什么</h2>
-    <p>「老吕统计」（stat.laolv.org）是老吕自建的网站访问统计服务，免费提供给你使用。
+    <p>「${esc(SITE_NAME)}」（${esc(ORIGIN)}）是自建的网站访问统计服务，免费提供给你使用。
     它不是商业产品，没有客服团队，也没有付费版本。</p>
 
     <h2>2. 你能做什么</h2>
@@ -489,7 +500,7 @@ function legalPage(kind, opt) {
 
   return `<!DOCTYPE html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} · 老吕统计</title>
+<title>${title} · ${esc(SITE_NAME)}</title>
 ${ICONS.HEAD_LINKS}
 <meta name="robots" content="index">
 ${ctx.inlineStyle || `<link rel="stylesheet" href="${H.asset('/admin.css')}">
@@ -513,12 +524,12 @@ ${hpNav({
 <main class="legal-wrap">
   <a class="legal-back" href="/">← 回到首页</a>
   <h1>${title}</h1>
-  <p class="legal-meta">最后更新：${new Date().toISOString().slice(0, 10)}　适用于 stat.laolv.org</p>
+  <p class="legal-meta">最后更新：${new Date().toISOString().slice(0, 10)}　适用于 ${esc(ORIGIN)}</p>
   ${body}
 </main>
 <footer class="hp-foot">
   <div class="hp-foot-bottom" style="border:0">
-    <span>© ${new Date().getFullYear()} 老吕统计 · stat.laolv.org</span>
+    <span>© ${new Date().getFullYear()} ${esc(SITE_NAME)} · ${esc(ORIGIN)}</span>
     <span><a href="/terms" style="color:var(--ink3)">用户协议</a> · <a href="/privacy" style="color:var(--ink3)">隐私政策</a></span>
   </div>
 </footer>

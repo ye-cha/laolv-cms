@@ -155,6 +155,11 @@ services:
       # 这两个是**论坛/统计没装时也不该报错**的空值；装了对应 profile 再填。
       CH_BBS: http://bbssrv:3400
       CH_STAT: http://mini-stats:3100
+      # ★ 开源版默认**不显示频道条**（off）。shared/nav.json 里那七个频道
+      #   （博客/源码/论坛/博客集/WordPress/Typecho/统计）是 laolv.org 自己的，
+      #   出现在别人站上就是把人家页头拿来做导流。要显示就在 .env 里改成
+      #   SITE_CHANNELS=blog,bbs 这样筛，或删掉这一行恢复全量（老吕七个站的行为）。
+      SITE_CHANNELS: ${SITE_CHANNELS:-off}
     volumes:
       - ${LAOLV_SRC:-../..}/blogsrv:/app:ro
       - ${LAOLV_DATA:-./data}/blog:/app/data:rw
@@ -191,6 +196,7 @@ services:
       BBS_ADMIN_KEY: ${BBS_ADMIN_KEY:?先在 .env 里设一个随机串}
       CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
       AUTH_TIMEOUT_MS: "800"
+      SITE_CHANNELS: ${SITE_CHANNELS:-off}
     volumes:
       - ${LAOLV_SRC:-../..}/bbssrv:/app:ro
       - ${LAOLV_DATA:-./data}/bbs:/app/data:rw
@@ -224,6 +230,7 @@ services:
       BBS_ADMIN_KEY: ${BBS_ADMIN_KEY}
       CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
       SITE_CONFIG: /shell/site.config.js
+      SITE_CHANNELS: ${SITE_CHANNELS:-off}
     volumes:
       - ${LAOLV_SRC:-../..}/blogsrv:/app:ro
       - ${LAOLV_DATA:-./data}/forum:/app/data:rw
@@ -254,6 +261,7 @@ services:
       #   第一次部署生成一次，之后必须保持不变（写进 .env，别每次现编）。
       SALT: ${STAT_SALT:?先在 .env 里设一个随机串，之后永不改动}
       CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
+      SITE_CHANNELS: ${SITE_CHANNELS:-off}
     volumes:
       - ${LAOLV_SRC:-../..}/stat2:/app:ro
       - ${LAOLV_DATA:-./data}/stat:/app/data:rw
@@ -280,6 +288,7 @@ services:
       CH_ACCOUNT: http://accountd:3200
       CHANNEL_ADMIN_KEY: ${CHANNEL_ADMIN_KEY}
       SITE_CONFIG: /shell/site.config.js
+      SITE_CHANNELS: ${SITE_CHANNELS:-off}
     volumes:
       - ${LAOLV_SRC:-../..}/blogsrv:/app:ro
       - ${LAOLV_DATA:-./data}/corp:/app/data:rw
