@@ -11,7 +11,7 @@
 <div class="wrap">
 
 <aside class="side">
-  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <a class="brand" href="index.html">laolv<span>four packages, one core</span></a>
   <nav>
     <a href="index.html">Overview</a>
     <a href="quickstart.html">Quick start</a>
@@ -34,9 +34,10 @@
   <h2>Status</h2>
   <table>
     <tr><th>Area</th><th>State</th><th>How it was verified</th></tr>
-    <tr><td>Four shells boot</td><td>Works</td><td>Each shell opens <code>/login</code> in under 3 s on a cold start (7 checks)</td></tr>
+    <tr><td>Four packages boot</td><td>Works</td><td>Each package is unpacked, initialised, started, and asserted to serve <code>/login</code> and <code>/</code> with 200, then torn down</td></tr>
+    <tr><td>Installing a channel</td><td>Works</td><td>A clean blog package downloaded the forum channel from the release, verified its sha256, started 8083 and 8084, both 200</td></tr>
     <tr><td>Login path</td><td>Works</td><td>Form submits, session set on the local domain, <code>/api/me</code> agrees, wrong password rejected (6 checks)</td></tr>
-    <tr><td>Module gating</td><td>Works</td><td>Menu entry counts 16 / 12 / 12 / 26 across the four shells</td></tr>
+    <tr><td>Module gating</td><td>Works</td><td>Per package: no menu entry missing for an installed channel, none leaked for an uninstalled one, and every admin link's owner is installed</td></tr>
     <tr><td>Backup</td><td>Works</td><td>Five databases, consistent snapshot while writing, window about 55 ms (7 checks)</td></tr>
     <tr><td>Export</td><td>Works</td><td>Output renders as a Hugo site: posts, pages, comments, media, URL map, original database</td></tr>
     <tr><td>Payments</td><td>Implemented, needs merchant config</td><td>14 checks with real RSA keys and real AES-GCM, only the WeChat server replaced</td></tr>
@@ -68,9 +69,35 @@
   salt turns every returning visitor into a new one, and all history becomes
   incomparable. Generate it once, store it, leave it alone.</p>
 
-  <h2>Do I have to run all four shells?</h2>
-  <p>No. A shell is a <code>modules</code> array. Most installations run one or two.
-  The account service is shared by any combination, so it is always present.</p>
+  <h2>Do I have to install all four packages?</h2>
+  <p>No. Install one. That is the whole point of the 1.1.0 packaging change: the blog
+  package contains the blog, the account service and the admin — not the forum you will
+  never open. Add another channel later from the admin panel, or with
+  <code>./laolvctl channel add</code>; both paths land in the same
+  <code>channels/&lt;key&gt;/</code> layout.</p>
+
+  <h2>Which package should I start with?</h2>
+  <p>The one whose front page you actually want. The admin is identical in all four, so
+  nothing is lost by starting with the smallest one — a second channel does not replace the
+  admin, it extends it.</p>
+
+  <h2>What does one-click install actually do?</h2>
+  <p>Downloads the official channel package, checks it against the sha256 in
+  <code>channels/catalog.json</code>, unpacks it to <code>channels/&lt;key&gt;/</code>,
+  starts that channel's containers, and then — as a separate step you confirm — enables the
+  menu entry. The admin shows the job log while it runs, including the digest comparison.</p>
+
+  <h2>Why is one-click install off by default?</h2>
+  <p>Because it is a container with the Docker socket mounted, which is effectively root on
+  the host. It is opt-in for that reason, it listens on the internal network only, and every
+  request is checked against <code>CHANNEL_ADMIN_KEY</code>. If you would rather not have
+  that container at all, <code>./laolvctl channel add</code> does the same job from a shell
+  with no socket in a container.</p>
+
+  <h2>Does removing a channel delete my data?</h2>
+  <p>No. <code>channel remove</code> stops the containers and drops the menu entry. The
+  database stays under <code>channels/&lt;key&gt;/src/data/</code>; installing the channel
+  again continues from the same data. Deleting is a separate, deliberate act.</p>
 
   <h2>Is there a hosted version?</h2>
   <p>No. This is software you run. The project's position is that a self-hosted product
@@ -84,9 +111,9 @@
   failure, because in a green log a skip and a pass look the same.</p>
 
   <div class="note">
-    <p><b>Reporting a problem.</b> Include which shell (what <code>modules</code>), which
-    step, and expected versus actual. A screenshot of a page without styles is most useful
-    with the response code of the stylesheet request next to it.</p>
+    <p><b>Reporting a problem.</b> Include which package you installed and which channels
+    the admin lists, which step, and expected versus actual. A screenshot of a page without
+    styles is most useful with the response code of the stylesheet request next to it.</p>
   </div>
 
   <h2>License</h2>

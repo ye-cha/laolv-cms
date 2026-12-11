@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Architecture — laolv documentation</title>
-<meta name="description" content="How one core serves four shells: the module table, three-stage gating, one admin with a channel bar, and where the single sources of truth live.">
+<meta name="description" content="Why four release packages are still one codebase: the channel table, the compose overlay used to add a channel, three-stage gating, the trust boundary of one-click install, and the single sources of truth.">
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <div class="wrap">
 
 <aside class="side">
-  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <a class="brand" href="index.html">laolv<span>four packages, one core</span></a>
   <nav>
     <a href="index.html">Overview</a>
     <a href="quickstart.html">Quick start</a>
@@ -28,31 +28,91 @@
 <main>
 <article>
   <h1>Architecture</h1>
-  <p class="lead">A shell is a <code>modules</code> array. Everything else — login,
-  admin frame, media library, taxonomy, theme engine — is shared code that reads that
-  array.</p>
+  <p class="lead">A package is "one core plus one channel". A channel is a row in a table
+  and a compose fragment. Nothing is compiled per package, and nothing is forked.</p>
 
-  <h2>Why not four products</h2>
-  <p>The first version was four independent programs: 110k lines, 415 files. The line
-  count was not the problem. The problem was that <b>the same feature was written four
-  times</b>, so fixing one copy left three behind, and the four sites slowly stopped
-  behaving the same way.</p>
+  <h2>Why not four separate products</h2>
+  <p>The first version was four independent programs: 110k lines, 415 files. The line count
+  was not the problem. The problem was that <b>the same feature was written four times</b>,
+  so fixing one copy left three behind, and the four sites slowly stopped behaving the same
+  way.</p>
 
-  <p>The rewrite kept one copy of each shared concern and made the difference between
-  products a configuration value:</p>
+  <p>So there is one copy of each shared concern, and the difference between products is a
+  configuration value plus a list of services:</p>
 
   <pre><code>        +---------------- laolvcore (one copy of the code) ----------------+
         |  accounts - permissions - admin frame - media - taxonomy        |
         |  theme engine - audit - backup - export - install wizard        |
         +------------------------------+----------------------------------+
-                                       |  four site.config.js files
+                                       |  one site.config.js per package
         +--------------+---------------+--------------+------------------+
-     laolvblog      laolvforum                  laolvstat          laolvcom
-     modules:       modules:                    modules:           modules:
-     [blog]         [bbs]                       [stat]             [corp]</code></pre>
+     laolv-blog    laolv-forum                   laolv-stat        laolv-corp
+     channels:     channels:                     channels:         channels:
+     [blog]        [forum]                       [stat]            [corp]</code></pre>
+
+  <p>Releasing four packages instead of one is not a reversal of that. It is the same code
+  tree, cut four ways at build time, so that the thing you download contains the channel
+  you asked for and none of the others.</p>
+
+  <h2>What a package contains</h2>
+  <pre><code>laolv-blog-1.1.0/
+├── compose.yml            services for this channel only
+├── compose.install.yml    the one-click installer (off by default)
+├── compose.tools.yml      runs laolvctl in the image when the host has no Node
+├── laolvctl               sh entry point; picks host Node or the image
+├── src/                   the core + this channel's directories
+├── shells/blog/           module list for this package
+├── channels/catalog.json  the channels that can be installed later, with sha256
+└── Dockerfile</code></pre>
+
+  <p><code>src/</code> holds the core (<code>accountd</code>, <code>shared</code>,
+  <code>blogsrv</code>) plus whichever channel directory this package ships. A forum
+  package puts <code>bbssrv</code> there; a company package puts <code>corpsrv</code>.</p>
+
+  <h2>How a channel is added without reinstalling</h2>
+  <p>Installing a channel does not touch <code>src/</code>. It layers a second compose file
+  on top of the first and puts that channel's code beside it:</p>
+
+  <pre><code>channels/forum/
+├── compose.yml          # the services for this channel
+├── channel.json         # key, name, services, modules
+└── src/bbssrv/          # only this channel's directories
+    └── data/            # its own database</code></pre>
+
+  <p>From then on the stack is started as
+  <code>docker compose -f compose.yml -f channels/forum/compose.yml up -d</code>. Core
+  directories keep pointing at <code>./src</code>; channel directories point at
+  <code>./channels/&lt;key&gt;/src</code>. The forum process binds <code>8083</code> and its
+  admin process <code>8084</code>, exactly as it would in a forum package — the layout of
+  the files changed, the runtime did not.</p>
+
+  <p><b>Install and enable are two steps.</b> Install puts the files on disk and starts the
+  containers. Enable adds the channel to the menu and route table. They are separate because
+  "the containers are up" and "the site offers this channel" are different decisions; a
+  channel can be installed and hidden while you move data into it.</p>
+
+  <h2>The trust boundary of one-click install</h2>
+  <p>The installer is a container with the Docker socket mounted, which is the most powerful
+  thing in the deployment. It is therefore:</p>
+  <ul>
+    <li><b>Off by default.</b> <code>compose.install.yml</code> is not started by
+    <code>docker compose up</code>. <code>./laolvctl web-install on</code> starts it;
+    <code>off</code> removes it.</li>
+    <li><b>Not reachable from the internet.</b> It listens on the internal network only —
+    no published port, no route from Caddy.</li>
+    <li><b>Keyed.</b> Every request carries <code>x-laolv-key</code> matching
+    <code>CHANNEL_ADMIN_KEY</code>, and the admin endpoint that calls it requires an
+    administrator session and a same-origin POST.</li>
+    <li><b>Pinned.</b> The package is verified against the sha256 in
+    <code>channels/catalog.json</code> before it is unpacked; the archive is rejected if it
+    contains an absolute path or a <code>..</code> segment.</li>
+  </ul>
+
+  <p>Nothing is installed from an unchecked URL. If the digest does not match, the job fails
+  and says so; it does not fall back to "probably fine".</p>
 
   <h2>Three-stage gating</h2>
-  <p>The rule is <b>no module, no admin</b>. It has to hold in three separate places,
+  <p>The rule is <b>no channel, no admin</b>. It has to hold in three separate places,
   because each one alone can be defeated:</p>
 
   <table>
@@ -60,7 +120,7 @@
     <tr>
       <td>Menu</td>
       <td><code>menuFor()</code> in <code>shared/modules.js</code></td>
-      <td>Every module's menu entry appears even when the module is not installed.</td>
+      <td>Every channel's menu entry appears even when the channel is not installed.</td>
     </tr>
     <tr>
       <td>Routing</td>
@@ -74,14 +134,18 @@
     </tr>
   </table>
 
-  <p>All three are measured: running <code>menuFor</code> against the four shells yields
-  16 / 12 / 12 / 26 menu entries. That number is a check in the test suite, so a module
-  that silently stops contributing its entries fails the build.</p>
+  <p>All three are measured. The gate loads every package's <code>site.config.js</code> and
+  asserts two things per package: no entry is missing for an installed channel, and no entry
+  leaks for one that is not installed. It also walks every admin link and checks that its
+  owning module is installed — the "you can see it, so you can get into it" property. A
+  channel that stops contributing its entries fails the build instead of quietly
+  disappearing from the admin.</p>
 
   <h2>One admin, switchable</h2>
-  <p>The admin is one shell with a channel bar (<code>channelBar()</code> in
-  <code>blogsrv/lib/admin.js</code>):</p>
-  <pre><code>[site]  [Blog] [Business] [Forum] [Analytics]     View site   Help       + Write   Logout</code></pre>
+  <p>The admin is one layout with a channel bar (<code>channelBar()</code> in
+  <code>blogsrv/lib/admin.js</code>), served by whichever channel process you are on and
+  shared across all of them:</p>
+  <pre><code>[site]  [Blog] [Company] [Forum] [Analytics]     View site   Help       + Write   Logout</code></pre>
   <ul>
     <li>Only installed channels appear.</li>
     <li>With one channel the bar is not rendered — a single-channel install should not
@@ -102,6 +166,7 @@
     <tr><td>Navigation entries</td><td><code>nav_items</code> table, seeded from theme defaults</td></tr>
     <tr><td>Time conversion</td><td><code>blogsrv/lib/time.js</code></td></tr>
     <tr><td>Payment channel contract</td><td><code>blogsrv/lib/pay/index.js</code></td></tr>
+    <tr><td>Channel specs and package composition</td><td><code>pack/spec.js</code>, consumed by <code>pack/build.js</code></td></tr>
   </table>
 
   <div class="note">
@@ -111,22 +176,25 @@
     file fails the build rather than surviving until the next regeneration.</p>
   </div>
 
-  <h2>The four shells are not forks</h2>
+  <h2>The packages are not forks</h2>
   <p>Nothing in <code>shells/</code> duplicates code. Each directory holds a
   <code>site.config.js</code> with a <code>modules</code> array plus that deployment's
-  identity (name, origin, palette). Upgrading is replacing the core; the four
-  configurations stay as they are.</p>
+  identity (name, origin, palette). Upgrading is replacing <code>src/</code>; the channel
+  list and <code>.env</code> stay as they are.</p>
 
   <h2>Extending with a module</h2>
   <ol>
     <li>Add a row to the module table in <code>shared/modules.js</code>: key, label,
     and the admin paths it owns.</li>
-    <li>Register those paths in <code>ROUTE_OWNER</code> so uninstalled deployments 404
-    instead of leaking an admin page.</li>
+    <li>Register those paths in <code>ROUTE_OWNER</code> so deployments without the channel
+    404 instead of leaking an admin page.</li>
     <li>Add a <code>NAV</code> entry with a <code>needs</code> field for the personal
     dashboard.</li>
     <li>Add the module key to the shells that should have it, and a gate that asserts the
     menu count for at least one shell.</li>
+    <li>If it is a new channel rather than a feature: add it to <code>CHANNELS</code> in
+    <code>pack/spec.js</code>, then <code>node pack/pack-release.js</code> produces its
+    package and its channel package with fresh digests.</li>
   </ol>
 
   <div class="pager">

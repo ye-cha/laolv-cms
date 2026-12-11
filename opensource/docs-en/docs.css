@@ -1,9 +1,3 @@
-/* laolv English docs — single stylesheet, no build step, no external requests.
-   Design constraints:
-   - Readable measure (~72ch). English prose at 17px/1.7 is comfortable; wider is not.
-   - Links must look clickable at rest (colour + underline), never hover-only.
-   - No webfonts: a docs site that blocks on a font CDN reads as "slow" on first visit. */
-
 :root {
   --ink: #1f2328;
   --ink-2: #4a5361;
@@ -35,8 +29,6 @@ a { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 
 a:hover { text-decoration-color: var(--brand-ink); }
 
 .wrap { display: flex; align-items: flex-start; max-width: 1180px; margin: 0 auto; }
-
-/* ── left rail ─────────────────────────────────────────────────────────── */
 .side {
   flex: 0 0 246px;
   position: sticky;
@@ -69,8 +61,6 @@ a:hover { text-decoration-color: var(--brand-ink); }
 .side nav a.on { background: var(--brand-soft); color: var(--brand-ink); font-weight: 600; }
 .side .lang { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); }
 .side .lang a { font-size: 13px; }
-
-/* ── main ──────────────────────────────────────────────────────────────── */
 main { flex: 1 1 auto; min-width: 0; padding: 30px 40px 90px; }
 article { max-width: 720px; }
 
@@ -142,12 +132,6 @@ footer.foot { max-width: 720px; margin-top: 40px; padding-top: 18px; border-top:
   .side .lang { margin-top: 14px; padding-top: 12px; }
   main { padding: 22px 20px 60px; }
   h1 { font-size: 25px; }
-
-  /* Tables are the one thing that reliably overflow a 390px viewport:
-     a table cannot shrink below the longest unbreakable token in a cell
-     (`blogsrv/lib/installed.js` is 24 characters before it can wrap).
-     Making the table a scroll container keeps the page from scrolling sideways,
-     which is the failure mode that makes a docs page feel broken on a phone. */
   table { display: block; overflow-x: auto; }
   td code, th code { word-break: break-word; }
   article { max-width: 100%; }

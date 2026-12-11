@@ -11,7 +11,7 @@
 <div class="wrap">
 
 <aside class="side">
-  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <a class="brand" href="index.html">laolv<span>four packages, one core</span></a>
   <nav>
     <a href="index.html">Overview</a>
     <a href="quickstart.html">Quick start</a>
@@ -34,9 +34,9 @@
 
   <h2>Backups</h2>
   <p>One command backs up all installed databases and verifies each copy immediately:</p>
-  <pre><code>node laolvctl backup --all --keep 7     # all databases, keep 7 generations
-node laolvctl backup --db blog          # one database
-node laolvctl list                      # what exists</code></pre>
+  <pre><code>./laolvctl backup --all --keep 7     # all installed databases, keep 7 generations
+./laolvctl backup --db blog          # one database
+./laolvctl list                      # what exists</code></pre>
 
   <h3>Why <code>VACUUM INTO</code> instead of <code>cp</code></h3>
   <p>Copying a live SQLite file — which in WAL mode also has <code>-wal</code> and
@@ -58,10 +58,26 @@ node laolvctl list                      # what exists</code></pre>
   <b>55 ms</b>. Claiming a true single instant would be a stronger promise than the storage
   engine can keep.</p>
 
-  <p>A database that does not exist is <b>skipped, not failed</b>, so a two-shell install
-  backs up cleanly and cron does not go red every night.</p>
+  <p>A database that does not exist is <b>skipped, not failed</b>, so a single-channel
+  install backs up cleanly and cron does not go red every night.</p>
 
-  <pre><code>20 4 * * * cd /opt/laolv/opensource && node laolvctl backup --all --keep 14 >> /var/log/laolv-backup.log 2>&1</code></pre>
+  <pre><code>20 4 * * * cd /opt/laolv-blog-1.1.0 &amp;&amp; ./laolvctl backup --all --keep 14 &gt;&gt; /var/log/laolv-backup.log 2&gt;&amp;1</code></pre>
+
+  <h3>Channels added later are included automatically</h3>
+  <p><code>backup --all</code> walks the layout rather than a hardcoded list: the core
+  database in <code>src/</code> and every database under <code>channels/&lt;key&gt;/</code>.
+  Install the forum six months after the blog and its database appears in the next backup
+  with no configuration change. The same is true of <code>status</code> — it reports what is
+  actually on disk, not what it expects to find.</p>
+
+  <h3>Upgrading</h3>
+  <pre><code>./laolvctl backup --all
+docker compose down
+# replace everything except data/ , .env and channels/ with the new package
+docker compose up -d --build</code></pre>
+  <p><code>data/</code>, <code>.env</code> and <code>channels/</code> are never touched by
+  an upgrade. Channels you added stay where they are; the new package only replaces the
+  core and the channel it ships.</p>
 
   <h2>The login entry point</h2>
   <p>There is one login page. Which domain serves it is decided by a single variable:</p>
@@ -88,7 +104,7 @@ node laolvctl list                      # what exists</code></pre>
   </div>
 
   <p>Single-site mode is <b>not</b> a second account system. Password checks, lockouts and
-  audit all stay in the account service; the other shell only sets the session on its own
+  audit all stay in the account service; the other site only sets the session on its own
   domain. With <code>AUTH_LOCAL=1</code> (reading a shared read-only account database) no
   login form is rendered at all, since only the main site can create a session in that
   deployment and a form that cannot submit is dishonest.</p>
@@ -109,7 +125,7 @@ node laolvctl list                      # what exists</code></pre>
     response code for the stylesheet before touching templates.</li>
     <li><b>Restore the previous release directory, not individual files.</b> Partial copies
     are how a working site turns into a half-updated one.</li>
-    <li><b>Re-run the gate suite</b> for the shell you touched. A single green page load
+    <li><b>Re-run the gate suite</b> for the package you touched. A single green page load
     proves less than one failing gate.</li>
   </ol>
 

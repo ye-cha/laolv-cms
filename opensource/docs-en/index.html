@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>laolv documentation — one core, four shells</title>
-<meta name="description" content="Self-hosted blog, forum, analytics and business-site software that share one core. Install guide, architecture, themes and operations.">
+<title>laolv documentation — four packages, one core</title>
+<meta name="description" content="Self-hosted blog, forum, analytics and company-site packages that install separately and share one core and one admin panel. Install guide, architecture, themes and operations.">
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <div class="wrap">
 
 <aside class="side">
-  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <a class="brand" href="index.html">laolv<span>four packages, one core</span></a>
   <nav>
     <a class="on" href="index.html">Overview</a>
     <a href="quickstart.html">Quick start</a>
@@ -28,36 +28,48 @@
 <main>
 <article>
   <h1>laolv documentation</h1>
-  <p class="lead">Four self-hosted programs — blog, forum, analytics, business site —
-  that share one core instead of four copies of the same login screen.</p>
+  <p class="lead">Four site programs — blog, forum, analytics, company site — that install
+  separately, each carrying the same core and the same admin panel.</p>
 
-  <p>This is not a bundle of separate products glued together. It is one piece of code
-  with a module table, deployed four ways. Install one module and you get a blog.
-  Install three and you get a site with a forum and analytics attached, with a single
-  account, a single admin, one media library and one taxonomy.</p>
+  <p>Since 1.1.0 the project ships as <b>four packages</b>. Download the one you need,
+  unpack it, start it. You get a working site and an admin panel. Install a second package
+  later and it joins the first one: one account, one admin, one media library, one
+  taxonomy. Nothing is reinstalled and no existing data is touched.</p>
 
   <div class="cards">
-    <a class="card" href="quickstart.html"><b>Quick start</b><span>From clone to a running blog in five minutes.</span></a>
-    <a class="card" href="architecture.html"><b>Architecture</b><span>How one core serves four shells without forking.</span></a>
+    <a class="card" href="quickstart.html"><b>Quick start</b><span>From download to a running blog in five minutes.</span></a>
+    <a class="card" href="architecture.html"><b>Architecture</b><span>Why four packages are still one codebase, and how a channel is added.</span></a>
     <a class="card" href="operations.html"><b>Operations</b><span>Backups, the login entry point, and why time is stored in UTC.</span></a>
   </div>
 
   <h2>What you get</h2>
   <table>
-    <tr><th>Shell</th><th>What it is</th><th>Module</th></tr>
-    <tr><td><b>laolvblog</b></td><td>Posts, pages, comments, media library, six layouts</td><td><code>blog</code></td></tr>
-    <tr><td><b>laolvforum</b></td><td>Boards, threads, direct messages, reports, bans, trust levels</td><td><code>bbs</code></td></tr>
-    <tr><td><b>laolvstat</b></td><td>Analytics with 29 reports: hostnames, referrers, visitor profile</td><td><code>stat</code></td></tr>
-    <tr><td><b>laolvcom</b></td><td>Business site: products, cases, custom pages, contact form</td><td><code>corp</code></td></tr>
+    <tr><th>Package</th><th>What it is</th><th>Channel key</th></tr>
+    <tr><td><b>laolv-blog</b></td><td>Posts, pages, categories, comments, subscriptions, media library, six layouts</td><td><code>blog</code></td></tr>
+    <tr><td><b>laolv-forum</b></td><td>Boards, threads, replies, reports, bans, moderation queue, moderators, direct messages</td><td><code>forum</code></td></tr>
+    <tr><td><b>laolv-stat</b></td><td>Analytics with 29 reports: hostnames, referrers, AI-source attribution, visitor profile</td><td><code>stat</code></td></tr>
+    <tr><td><b>laolv-corp</b></td><td>Company site: products, cases, custom pages, contact form, careers, shop</td><td><code>corp</code></td></tr>
   </table>
+
+  <p>Every package contains the account service and the shared admin. That is why the first
+  install already has the full back office, and why the second install only adds a channel
+  instead of adding a second product you have to log into separately.</p>
+
+  <h2>One admin, whoever you installed first</h2>
+  <p>Install the forum on its own and the admin is the forum's admin. Add the blog and the
+  same admin grows a channel bar — same login, same user table, same session. The bar lists
+  only what is actually installed; with one channel it is not rendered at all, because a
+  switcher with one choice is decoration.</p>
+  <pre><code>[site]  [Blog] [Company] [Forum] [Analytics]     View site   Help       + Write   Logout</code></pre>
 
   <h2>What makes it different</h2>
   <ul>
+    <li><b>Install what you use.</b> The package you download contains one channel, not
+    four. A blog deployment has no forum tables, no analytics collector running, and no
+    forum menu entry. Adding a channel adds the files for that channel only.</li>
     <li><b>No module, no admin.</b> Not a hidden button — the menu is generated from the
-    module table, the route table returns 404 for uninstalled modules, and the personal
+    channel table, the route table returns 404 for uninstalled channels, and the personal
     dashboard hides its tabs the same way. All three stages are measured, not assumed.</li>
-    <li><b>One admin, switchable.</b> Install three channels and the admin top bar offers
-    three entries. Install one and the bar is not rendered at all.</li>
     <li><b>Your data leaves intact.</b> One command exports posts, pages, comments, media,
     a URL map and the original database into a directory that Hugo renders as a real site.</li>
     <li><b>MIT, no closed features.</b> Payment channels are a file plus a registration —
@@ -67,7 +79,8 @@
   <div class="note">
     <p><b>Honest about what is not ready.</b> Forum open registration is off by default
     because the moderation queue has never seen real traffic. Payments work but need your
-    own merchant credentials. See <a href="faq.html">FAQ and status</a>.</p>
+    own merchant credentials. One-click install is off until you switch it on, because it
+    needs access to the Docker socket. See <a href="faq.html">FAQ and status</a>.</p>
   </div>
 
   <div class="pager">

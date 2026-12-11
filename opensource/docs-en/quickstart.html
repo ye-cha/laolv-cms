@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quick start — laolv documentation</title>
-<meta name="description" content="Install laolv with Docker Compose: required environment variables, profiles, loopback ports and the first account.">
+<meta name="description" content="Install one laolv package with Docker Compose: unpack, run the init command, start, create the first account, then add a second channel.">
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <div class="wrap">
 
 <aside class="side">
-  <a class="brand" href="index.html">laolv<span>one core, four shells</span></a>
+  <a class="brand" href="index.html">laolv<span>four packages, one core</span></a>
   <nav>
     <a href="index.html">Overview</a>
     <a class="on" href="quickstart.html">Quick start</a>
@@ -28,83 +28,119 @@
 <main>
 <article>
   <h1>Quick start</h1>
-  <p class="lead">Requirements: Docker with Compose v2, and a checkout of the repository
-  (the four shells are configurations, not copies of the code).</p>
+  <p class="lead">Requirement: Docker with Compose v2. Node on the host is optional — the
+  init command falls back to the Node inside the application image.</p>
 
-  <h2>1. Configure</h2>
-  <pre><code>cd opensource
-cp .env.example .env
-openssl rand -hex 24   # CHANNEL_ADMIN_KEY
-openssl rand -hex 24   # BBS_ADMIN_KEY  (must differ)
-openssl rand -hex 24   # STAT_SALT      (generate once, never change)
-$EDITOR .env</code></pre>
-
-  <p>Those three values have no defaults on purpose. Compose uses
-  <code>${VAR:?...}</code>, so a missing value stops the stack instead of silently
-  starting with an empty admin key.</p>
-
-  <div class="warn">
-    <p><b><code>LAOLV_SRC</code></b> must point at the repository root — the directory
-    containing <code>blogsrv/</code>, <code>bbssrv/</code>, <code>stat2/</code> and
-    <code>accountd/</code>. If you copy <code>opensource/</code> out on its own, use an
-    absolute path.</p>
-  </div>
-
-  <h2>2. Start</h2>
-  <pre><code># Blog only (core is the shared account service; every combination needs it)
-docker compose --profile core --profile blog up -d
-
-# Blog plus business site
-docker compose --profile core --profile blog --profile corp up -d
-
-# All four
-docker compose --profile core --profile blog --profile forum --profile stat --profile corp up -d
-
-# Public, with per-domain routing and automatic certificates
-docker compose --profile core --profile blog --profile proxy up -d</code></pre>
-
-  <p>Four shells, four profiles, one core. Each shell reads its own
-  <code>site.config.js</code> from <code>shells/</code>; nothing is compiled per shell.</p>
-
-  <h2>3. Open it</h2>
-  <p>For local testing skip Caddy and use the loopback ports directly:</p>
+  <h2>1. Pick a package</h2>
+  <p>Four packages, one channel each. Start with the one you actually need; the others can
+  be added later from the admin panel.</p>
   <table>
-    <tr><th>Shell</th><th>Address</th></tr>
-    <tr><td>accounts</td><td><code>http://127.0.0.1:8081</code></td></tr>
-    <tr><td>blog</td><td><code>http://127.0.0.1:8082</code></td></tr>
-    <tr><td>forum (public)</td><td><code>http://127.0.0.1:8083</code></td></tr>
-    <tr><td>forum (admin)</td><td><code>http://127.0.0.1:8084</code></td></tr>
-    <tr><td>analytics</td><td><code>http://127.0.0.1:8085</code></td></tr>
-    <tr><td>business site</td><td><code>http://127.0.0.1:8086</code></td></tr>
+    <tr><th>Package</th><th>Gives you</th></tr>
+    <tr><td><code>laolv-blog-1.1.0.tgz</code></td><td>A blog, plus the admin</td></tr>
+    <tr><td><code>laolv-forum-1.1.0.tgz</code></td><td>A forum, plus the admin</td></tr>
+    <tr><td><code>laolv-stat-1.1.0.tgz</code></td><td>Analytics, plus the admin</td></tr>
+    <tr><td><code>laolv-corp-1.1.0.tgz</code></td><td>A company site, plus the admin</td></tr>
   </table>
 
-  <h2>4. Create the first account</h2>
-  <p>The first visit goes through the install wizard at <code>/install</code>. You are
-  required to set a real password there; there is no default admin password to forget to
-  change.</p>
+  <h2>2. Unpack and initialise</h2>
+  <pre><code>tar xzf laolv-blog-1.1.0.tgz
+cd laolv-blog-1.1.0
+cp .env.example .env
+./laolvctl init</code></pre>
 
-  <p>Accounts live in <code>accountd</code> and all four shells share one
-  <code>users</code> table. That is the whole implementation of "one account, four sites" —
-  there is no per-shell account store and no sync job.</p>
+  <p><code>init</code> asks for the install directory, generates the random secrets that
+  have no safe default, writes them into <code>.env</code> and sets the file mode to
+  <code>600</code>. It refuses to overwrite an existing <code>.env</code>.</p>
 
-  <h2>5. Check it works</h2>
-  <p>The repository ships the gates used to verify a fresh deployment. They are ordinary
-  scripts, not a CI service:</p>
-  <pre><code># Each shell opens /login within 3 seconds on a cold start
-bash tools/check-g1-compose.sh
+  <p>The two secrets worth knowing about:</p>
+  <ul>
+    <li><code>CHANNEL_ADMIN_KEY</code> — authorises the installer. Generate a new one per
+    deployment.</li>
+    <li><code>STAT_SALT</code> — the analytics visitor hash. Generate it once and never
+    change it; changing it makes every returning visitor new and all history
+    incomparable.</li>
+  </ul>
 
-# The login form actually submits, sets a session on the local domain, and rejects a wrong password
-bash tools/check-g1b-login.sh</code></pre>
+  <div class="warn">
+    <p><b>Do not edit <code>.env</code> with a value that only looks empty.</b> The container
+    reads configuration as strings, and an empty string is not the same as an unset
+    variable. A port left as <code>PORT=</code> becomes port 0, not the default.</p>
+  </div>
+
+  <h2>3. Start</h2>
+  <pre><code>docker compose up -d
+
+# Public, with per-domain routing and automatic certificates
+docker compose --profile proxy up -d</code></pre>
+
+  <p>Two containers for a single channel: the account service and the application. A forum
+  package starts three, because the public forum and the admin panel are separate
+  processes. The analytics package starts three for the same reason.</p>
+
+  <h2>4. Open it</h2>
+  <p>For local testing skip Caddy and use the loopback ports directly:</p>
+  <table>
+    <tr><th>Service</th><th>Address</th><th>In which package</th></tr>
+    <tr><td>accounts</td><td><code>http://127.0.0.1:8081</code></td><td>all four</td></tr>
+    <tr><td>blog / company site</td><td><code>http://127.0.0.1:8082</code> / <code>:8086</code></td><td>blog, corp</td></tr>
+    <tr><td>forum (public)</td><td><code>http://127.0.0.1:8083</code></td><td>forum</td></tr>
+    <tr><td>forum (admin)</td><td><code>http://127.0.0.1:8084</code></td><td>forum</td></tr>
+    <tr><td>analytics</td><td><code>http://127.0.0.1:8085</code></td><td>stat</td></tr>
+    <tr><td>analytics (admin)</td><td><code>http://127.0.0.1:8087</code></td><td>stat</td></tr>
+  </table>
+
+  <p>Every port binds <code>127.0.0.1</code> only. Public access goes through the reverse
+  proxy, never through an exposed container port.</p>
+
+  <h2>5. Create the first account</h2>
+  <p>The first visit goes through the install wizard. You are required to set a real
+  password there; there is no default admin password to forget to change.</p>
+
+  <p>Accounts live in the account service and all channels share one <code>users</code>
+  table. That is the whole implementation of "one account, four sites" — there is no
+  per-channel account store and no sync job.</p>
+
+  <h2>6. Add a second channel</h2>
+  <p>Admin → Modules → the channel you want → <b>Install</b>. It downloads the official
+  channel package, verifies its sha256, unpacks it to <code>channels/&lt;key&gt;/</code>,
+  starts the containers and enables the menu.</p>
+
+  <p>That capability is off until you switch it on, because it needs the Docker socket:</p>
+  <pre><code>./laolvctl web-install on      # internal network only, no public port
+./laolvctl web-install off     # stop it and remove the container</code></pre>
+
+  <p>Prefer the command line? Same result, no installer container:</p>
+  <pre><code>./laolvctl channel list         # installed / available
+./laolvctl channel add forum
+./laolvctl channel remove forum  # stops the containers, keeps the data</code></pre>
 
   <div class="note">
-    <p>Both scripts tear down what they started. If a check reports <b>skipped</b>, it is
-    not a pass — the suite treats "0 checks passed" and "some checks skipped" as failure,
-    because a skipped check and a passing check look identical in a green log.</p>
+    <p><b>Removing a channel is not deleting it.</b> The containers stop and the menu entry
+    disappears; the database stays under <code>channels/&lt;key&gt;/</code>. Installing it
+    again resumes from the same data.</p>
+  </div>
+
+  <h2>7. Check it works</h2>
+  <pre><code>./laolvctl status       # services, ports, channels, and which database each uses</code></pre>
+
+  <p>Then open <code>/login</code> and sign in. A deployment that reports healthy but whose
+  login form does not submit is not healthy; the form is the check.</p>
+
+  <div class="note">
+    <p><b>The release gates are not in the package.</b> A package is what you deploy, not a
+    test harness. The gates that verify a release — unpack each of the four packages, start
+    it, assert <code>/login</code> and <code>/</code> both return 200, scan for branding
+    leftovers, count containers, tear down — live in the source repository under
+    <code>tools/check-pack.sh</code>, and the internal scripts they call live in
+    <code>devtools/</code>. If a gate reports <b>skipped</b>, it is not a pass: the suite
+    treats "0 checks passed" and "some checks skipped" as failure, because a skipped check
+    and a passing check look identical in a green log.</p>
   </div>
 
   <h2>Next</h2>
-  <p>Read <a href="architecture.html">architecture</a> to see how module gating works, or
-  jump to <a href="operations.html">operations</a> if you are deploying for real.</p>
+  <p>Read <a href="architecture.html">architecture</a> to see how a channel is added without
+  reinstalling, or jump to <a href="operations.html">operations</a> if you are deploying for
+  real.</p>
 
   <div class="pager">
     <a href="index.html">← Overview</a>
