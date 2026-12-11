@@ -23,3 +23,9 @@ _tmp/
 # 发行包产物（不进仓库，走 Release 资产）
 dist/
 *.tgz
+
+# 调试残留（截图 / curl cookie 文件 / 临时探测输出）
+preview-*.png
+_p_ck.txt
+_p_*.txt
+_probe*
