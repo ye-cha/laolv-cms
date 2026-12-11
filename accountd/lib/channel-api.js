@@ -1,4 +1,4 @@
-
+/* AUTO-GENERATED from shared/channel-api.js (5893e247d6b7) — 不要直接改这个文件，改 shared/channel-api.js 后跑 node shared/gen-channel-api.js */
 'use strict';
 
 const fs = require('fs');
