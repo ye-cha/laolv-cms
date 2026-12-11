@@ -88,12 +88,28 @@
 
 ### 1. 准备
 
+**前提**：Docker（含 `docker compose`）。另外 `laolvctl` 是一个 Node 脚本，
+所以要么装 **Node 22+**，要么用下面那条 Docker 命令替代——两种效果完全一样。
+
 ```bash
 ./laolvctl init
 ```
 
 一条命令生成 `.env`：三个密钥自动填成随机值（24 字节 hex），`LAOLV_SRC`
 自动指向仓库根（`opensource/` 的上一级），文件权限 600。密钥不会打印到终端。
+
+<details>
+<summary>没装 Node？用 Docker 跑同一条命令</summary>
+
+```bash
+# 在 opensource/ 目录里执行。把仓库根挂进容器，让 node 镜像跑 laolvctl
+docker run --rm -v "$PWD/..":/w -w /w/opensource \
+  -u "$(id -u):$(id -g)" node:22-alpine node ./laolvctl init
+```
+
+注意带 `-u`：不加的话 `.env` 会变成 root 所有（600），普通用户接下来
+`docker compose` 读不到它。
+</details>
 
 <details>
 <summary>想自己掌控密钥（或已经有 .env）</summary>

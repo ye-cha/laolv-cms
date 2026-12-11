@@ -19,3 +19,6 @@ uploads/
 .DS_Store
 tmp/
 _tmp/
+
+# 发行包产物（不进仓库，走 Release 资产）
+dist/

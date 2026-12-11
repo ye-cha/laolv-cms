@@ -36,6 +36,9 @@ docker compose --profile core --profile blog up -d     # 只做博客
 # docker compose --profile core --profile blog --profile forum --profile stat --profile corp up -d   # 四款全要
 ```
 
+需要 Docker 和 **Node 22+**（`laolvctl` 是 Node 脚本）。没装 Node 的话，
+`opensource/README.md` 里有一条等价的 Docker 命令，效果一样。
+
 第一次访问走安装向导 `/install`，建的第一个账号自动是超管。
 账号真源在 `accountd`，四个壳共用一份 `users` 表 —— 这就是「一个账号登四个站」。
 

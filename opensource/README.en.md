@@ -95,6 +95,33 @@ the same implementation):
 
 ### 4.1 Prepare
 
+**Prerequisites**: Docker with `docker compose`. `laolvctl` is a Node script, so you
+also need **Node 22+** — or use the Docker one-liner below instead. Both do the same thing.
+
+```bash
+./laolvctl init
+```
+
+One command writes `.env`: three secrets filled with random values (24 bytes hex),
+`LAOLV_SRC` pointed at the repository root (the parent of `opensource/`), file mode 600.
+Secrets are never printed.
+
+<details>
+<summary>No Node? Run the same command in Docker</summary>
+
+```bash
+# Run from inside opensource/. Mounts the repository root so node can run laolvctl.
+docker run --rm -v "$PWD/..":/w -w /w/opensource \
+  -u "$(id -u):$(id -g)" node:22-alpine node ./laolvctl init
+```
+
+Keep the `-u`: without it `.env` is written as root with mode 600, and your
+non-root `docker compose` cannot read it afterwards.
+</details>
+
+<details>
+<summary>Prefer to manage the secrets yourself (or you already have a .env)</summary>
+
 ```bash
 cp .env.example .env
 # Three values are required (compose uses ${X:?...}, not defaults):
@@ -107,6 +134,7 @@ $EDITOR .env
 `LAOLV_SRC` must point at the repository root (the directory containing `blogsrv/`,
 `bbssrv/`, `stat2/`, `accountd/`). If you copy `opensource/` out on its own, use an
 absolute path.
+</details>
 
 ### 4.2 Start
 
